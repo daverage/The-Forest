@@ -13,3 +13,7 @@ coverage/
 *.blend
 *.blend1
 *.fbx
+
+# Python virtualenv for tools/make-whispers.py (platform-specific, ~280 MB)
+.venv*/
+__pycache__/

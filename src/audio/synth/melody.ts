@@ -30,6 +30,26 @@ export const TWINKLE: readonly Note[] = (() => {
   ];
 })();
 
+const mk = (midis: number[], beats: number[]): Note[] => midis.map((midi, i) => ({ midi, beats: beats[i] }));
+
+/** London Bridge Is Falling Down (traditional English nursery rhyme, in C major). */
+export const LONDON_BRIDGE: readonly Note[] = (() => {
+  const C = 60, D = 62, E = 64, F = 65, G = 67, A = 69;
+  const first = mk([G, A, G, F, E, F, G, D, E, F, E, F, G], [1.5, 0.5, 1, 1, 1, 1, 2, 1, 1, 2, 1, 1, 2]);
+  const last = mk([G, A, G, F, E, F, G, D, G, E, C], [1.5, 0.5, 1, 1, 1, 1, 2, 1, 1, 1, 2]);
+  return [...first, ...last];
+})();
+
+/** Row, Row, Row Your Boat (traditional; first printed 1852, so well out of copyright). */
+export const ROW_BOAT: readonly Note[] = (() => {
+  const C = 60, D = 62, E = 64, F = 65, G = 67, C5 = 72;
+  const t = 1 / 3;
+  return mk(
+    [C, C, C, D, E, E, D, E, F, G, C5, C5, C5, G, G, G, E, E, E, C, C, C, G, F, E, D, C],
+    [1, 1, 0.75, 0.25, 1, 0.75, 0.25, 0.75, 0.25, 2, t, t, t, t, t, t, t, t, t, t, t, t, 0.75, 0.25, 0.75, 0.25, 2],
+  );
+})();
+
 export type Instrument = "musicBox" | "guitar";
 
 export interface RenderOptions {
@@ -171,4 +191,40 @@ export function rhymeVariantFor(distress: number, distortion: number, pick: numb
   if (level < 60) return pick < 0.5 ? "wobble" : "winding";
   if (level < 85) return pick < 0.5 ? "clash" : "winding";
   return pick < 0.4 ? "lowSlow" : pick < 0.8 ? "reversed" : "clash";
+}
+
+export type RhymeTune = "twinkle" | "london" | "boat";
+
+/**
+ * The tunes that drift past, and which variants of each are built. Twinkle has all six; the
+ * others have the four that matter most, to keep memory down on a phone (each variant is
+ * 1.5 to 3 MB of audio). A variant a tune lacks falls back through `FALLBACKS`, then to Twinkle.
+ */
+export const RHYME_TUNES: Record<RhymeTune, { notes: readonly Note[]; variants: readonly RhymeVariant[] }> = {
+  twinkle: { notes: TWINKLE, variants: ["inTune", "wobble", "winding", "clash", "lowSlow", "reversed"] },
+  london: { notes: LONDON_BRIDGE, variants: ["inTune", "wobble", "winding", "lowSlow"] },
+  boat: { notes: ROW_BOAT, variants: ["inTune", "wobble", "winding", "lowSlow"] },
+};
+
+const FALLBACKS: Record<RhymeVariant, readonly RhymeVariant[]> = {
+  inTune: [],
+  wobble: ["winding"],
+  winding: ["wobble"],
+  clash: ["wobble", "winding"],
+  lowSlow: ["winding"],
+  reversed: ["lowSlow", "winding"],
+};
+
+/** The variant this tune can actually play for a wanted one, or null if it can't stand in. */
+export function variantFor(tune: RhymeTune, wanted: RhymeVariant): RhymeVariant | null {
+  const have = RHYME_TUNES[tune].variants;
+  if (have.includes(wanted)) return wanted;
+  return FALLBACKS[wanted].find((v) => have.includes(v)) ?? null;
+}
+
+/** Pick which tune to play (0–1 pick), avoiding an immediate repeat of `last`. */
+export function pickTune(pick: number, last: RhymeTune | null): RhymeTune {
+  const all = Object.keys(RHYME_TUNES) as RhymeTune[];
+  const options = all.filter((t) => t !== last);
+  return options[Math.min(options.length - 1, Math.floor(pick * options.length))];
 }

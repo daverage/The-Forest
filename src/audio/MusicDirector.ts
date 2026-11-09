@@ -16,7 +16,7 @@ import { atmosphereMix, type Mix, type MixInput } from "./mix";
 import { loadAmbience } from "./ambienceFiles";
 import { createRng, type Rng } from "./rng";
 import { synthCreak, synthDrone, synthHeartbeat, synthPad, synthStrings, synthWind } from "./synth/beds";
-import { GUITAR_RECIPE, RHYME_RECIPES, TWINKLE, rhymeVariantFor, startMelody, type RhymeVariant } from "./synth/melody";
+import { GUITAR_RECIPE, RHYME_RECIPES, RHYME_TUNES, TWINKLE, pickTune, rhymeVariantFor, startMelody, variantFor, type RhymeTune, type RhymeVariant } from "./synth/melody";
 import type { Tuning } from "../state/StateModel";
 import type { Listener } from "./VoiceDirector";
 
@@ -57,7 +57,8 @@ export class MusicDirector {
   private beatMuffled!: StaticSound;
   private beatTimer = 1;
   private skipNext = false;
-  private readonly rhymes = new Map<RhymeVariant, StaticSound>();
+  private readonly rhymes = new Map<string, StaticSound>(); // key: `${tune}/${variant}`
+  private lastTune: RhymeTune | null = null;
   private guitar: StaticSound | null = null;
   private creaks: StaticSound[] = [];
   private rhymeTimer = 12;
@@ -138,14 +139,16 @@ export class MusicDirector {
   /** Render the rhyme variants a few notes at a time, so a phone never freezes. */
   private async buildRhymesInBackground(toBuffer: (s: Float32Array) => AudioBuffer): Promise<void> {
     const sr = this.tuning.atmosphere.synthRate;
-    for (const variant of Object.keys(RHYME_RECIPES) as RhymeVariant[]) {
-      const job = startMelody(TWINKLE, sr, RHYME_RECIPES[variant], createRng(31 + variant.length));
-      for (let i = 0; i < job.steps; i++) {
-        job.step(i);
-        if (i % 2 === 1) await tick();
+    for (const tune of Object.keys(RHYME_TUNES) as RhymeTune[]) {
+      for (const variant of RHYME_TUNES[tune].variants) {
+        const job = startMelody(RHYME_TUNES[tune].notes, sr, RHYME_RECIPES[variant], createRng(31 + variant.length + tune.length));
+        for (let i = 0; i < job.steps; i++) {
+          job.step(i);
+          if (i % 2 === 1) await tick();
+        }
+        this.rhymes.set(`${tune}/${variant}`, await this.engine.createSoundAsync(`rhyme-${tune}-${variant}`, toBuffer(job.finish()), { ...this.spatial(), outBus: this.musicBus }));
+        await tick();
       }
-      this.rhymes.set(variant, await this.engine.createSoundAsync(`rhyme-${variant}`, toBuffer(job.finish()), { ...this.spatial(), outBus: this.musicBus }));
-      await tick();
     }
     const g = startMelody(TWINKLE, sr, GUITAR_RECIPE, createRng(77));
     for (let i = 0; i < g.steps; i++) {
@@ -153,6 +156,12 @@ export class MusicDirector {
       if (i % 3 === 2) await tick();
     }
     this.guitar = await this.engine.createSoundAsync("guitar", toBuffer(g.finish()), { ...this.spatial(), outBus: this.musicBus });
+  }
+
+  /** A built rhyme for this tune and variant, standing in a near variant, or Twinkle's, if it isn't built yet. */
+  private findRhyme(tune: RhymeTune, want: RhymeVariant): StaticSound | undefined {
+    const v = variantFor(tune, want);
+    return (v && this.rhymes.get(`${tune}/${v}`)) || this.rhymes.get(`twinkle/${variantFor("twinkle", want) ?? "inTune"}`) || this.rhymes.get("twinkle/inTune");
   }
 
   update(dt: number, input: MixInput, listener: Listener, distortion: number, gains: MixGains): void {
@@ -215,11 +224,13 @@ export class MusicDirector {
     if (mix.rhymesAllowed && this.rhymeTimer <= 0 && this.rhymes.size > 0) {
       this.rhymeTimer = between(this.rng, a.rhymeEverySeconds) * (1 - 0.5 * d);
       const want = rhymeVariantFor(input.distress, distortion, this.rng());
-      const sound = this.rhymes.get(want) ?? this.rhymes.get("inTune");
+      const tune = pickTune(this.rng(), this.lastTune);
+      this.lastTune = tune;
+      const sound = this.findRhyme(tune, want);
       if (sound) this.playSpatial(sound, a.rhymeVolume * mix.rhymeLevel * gains.rhymes * gains.master, between(this.rng, a.rhymeDistance), 120 + this.rng() * 120, 14, true);
       // At the top, a second rhyme in a different key plays over the first.
       if (input.distress >= 60 && this.rng() < 0.4) {
-        const other = this.rhymes.get(rhymeVariantFor(input.distress, distortion, this.rng() < 0.5 ? 0.9 : 0.1));
+        const other = this.findRhyme(pickTune(this.rng(), tune), rhymeVariantFor(input.distress, distortion, this.rng() < 0.5 ? 0.9 : 0.1));
         if (other && other !== sound) this.playSpatial(other, a.rhymeVolume * 0.7 * mix.rhymeLevel * gains.rhymes * gains.master, between(this.rng, a.rhymeDistance), 100 + this.rng() * 160, 14, true);
       }
     }

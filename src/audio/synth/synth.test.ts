@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { synthCreak, synthDrone, synthHeartbeat, synthPad, synthStrings, synthWind } from "./beds";
-import { GUITAR_RECIPE, RHYME_RECIPES, TWINKLE, renderMelody, rhymeVariantFor } from "./melody";
+import { GUITAR_RECIPE, LONDON_BRIDGE, RHYME_RECIPES, RHYME_TUNES, ROW_BOAT, TWINKLE, pickTune, renderMelody, rhymeVariantFor, variantFor } from "./melody";
 import { createRng } from "../rng";
 
 const SR = 22050; // a lower rate keeps the tests quick; the maths is the same
@@ -120,5 +120,44 @@ describe("nursery rhymes", () => {
     expect(["lowSlow", "reversed", "clash"]).toContain(rhymeVariantFor(95, 1, 0.5));
     // Gentle's mild distortion never gets past a wobble even at full Distress
     for (const pick of [0, 0.3, 0.6, 0.9]) expect(["inTune", "wobble", "winding"]).toContain(rhymeVariantFor(100, 0.33, pick));
+  });
+
+  it("has more than one traditional tune, each of a sensible length and in range", () => {
+    expect(LONDON_BRIDGE).toHaveLength(24);
+    expect(ROW_BOAT).toHaveLength(27);
+    for (const notes of [LONDON_BRIDGE, ROW_BOAT]) {
+      for (const n of notes) {
+        expect(n.midi).toBeGreaterThanOrEqual(60);
+        expect(n.midi).toBeLessThanOrEqual(72);
+        expect(n.beats).toBeGreaterThan(0);
+      }
+      const total = notes.reduce((t, n) => t + n.beats, 0);
+      expect(total).toBeGreaterThan(14);
+      expect(total).toBeLessThan(40);
+    }
+  });
+
+  it("renders audible, finite audio for every tune and the variants it builds", () => {
+    for (const [name, tune] of Object.entries(RHYME_TUNES)) {
+      for (const v of tune.variants) {
+        const buf = renderMelody(tune.notes.slice(0, 3), 8000, RHYME_RECIPES[v], createRng(5));
+        let peak = 0;
+        for (const x of buf) {
+          expect(Number.isFinite(x)).toBe(true);
+          peak = Math.max(peak, Math.abs(x));
+        }
+        expect(peak, `${name}/${v}`).toBeGreaterThan(0.1);
+      }
+    }
+  });
+
+  it("lets a tune without a variant stand in a near one, and picks without repeating", () => {
+    expect(variantFor("london", "clash")).toBe("wobble");
+    expect(variantFor("boat", "reversed")).toBe("lowSlow");
+    expect(variantFor("twinkle", "reversed")).toBe("reversed");
+    for (const last of ["twinkle", "london", "boat"] as const) {
+      for (const pick of [0, 0.4, 0.99]) expect(pickTune(pick, last)).not.toBe(last);
+    }
+    expect(new Set([0, 0.5, 0.99].map((p) => pickTune(p, null))).size).toBe(3);
   });
 });
