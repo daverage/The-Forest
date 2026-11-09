@@ -19,9 +19,10 @@ import type { GuideId } from "../state/StateModel";
 
 const MAX_ALPHA = 0.8;
 
-/** Premade, animated models (CC0 and CC-BY: see CREDITS.md). Any guide without one, or whose file fails to load, keeps its built animal. */
+/** Premade, animated models (Quaternius, CC0: see CREDITS.md). Any guide without one, or whose file fails to load, keeps its built animal. */
 const MODELS: Partial<Record<GuideId, { file: string; walk: string; idle: string; faceBack: boolean }>> = {
-  support: { file: "models/fox.glb", walk: "Walk", idle: "Survey", faceBack: true },
+  support: { file: "models/fox.glb", walk: "Walk", idle: "Idle", faceBack: false },
+  deer: { file: "models/deer.glb", walk: "Walk", idle: "Idle", faceBack: false },
 };
 
 /** What a shape hands back so the model can animate it: legs swing, the tail sways, the ears flick, the head nods. */
