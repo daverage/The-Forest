@@ -35,7 +35,7 @@ describe("endless forest tiles", () => {
 
 describe("resolveTrunks", () => {
   it("pushes the player out of a trunk and slides along it", () => {
-    const tree = { x: 0, z: 5, scale: 1 };
+    const tree = { x: 0, z: 5, scale: 1, r: 0 };
     const pos = { x: 0.1, z: 4.5 }; // overlapping
     resolveTrunks(pos, [tree], 0.25, 0.4);
     expect(Math.hypot(pos.x - tree.x, pos.z - tree.z)).toBeGreaterThanOrEqual(0.65 - 1e-9);
@@ -43,7 +43,7 @@ describe("resolveTrunks", () => {
 
   it("leaves a free player alone", () => {
     const pos = { x: 0, z: 0 };
-    resolveTrunks(pos, [{ x: 10, z: 10, scale: 1 }], 0.25, 0.4);
+    resolveTrunks(pos, [{ x: 10, z: 10, scale: 1, r: 0 }], 0.25, 0.4);
     expect(pos).toEqual({ x: 0, z: 0 });
   });
 });

@@ -120,7 +120,7 @@ No score, no completion time, no "share your result" button.
 | --- | --- | --- |
 | Rabbit | Medication, as prescribed | Small, quick, easy to lose; works best when followed consistently |
 | Deer | Talking therapy (CBT / ERP) | Slower, steadier; the effect builds the longer you follow |
-| Third guide (e.g. a bird or fox) | Friends and family: reaching out and letting people help | Shows recovery is not only clinical |
+| Third guide (working choice: fox; a bird is possible) | Friends and family: reaching out and letting people help | Shows recovery is not only clinical |
 
 The guides stay unlabelled during play. The meaning is revealed only at the end, so nobody is told they must take medication to get out. The end card says plainly that different people need different combinations, and decisions about medication belong with a GP or psychiatrist.
 
@@ -178,8 +178,8 @@ The whole game runs on one hidden number, **Distress (0–100)**, and one earned
 | 2. Spiral | 3:00–6:00 | Voices overlap, get louder, closer. Standing still blurs vision. Chasing a voice makes it jump behind you. Running gives partial relief. | 35 → 75 | 0 |
 | 3. Glimmer | from \~4:00 | A faint glowing rabbit appears at the edge of vision, then the deer, then the third guide. They wait briefly, then move. | varies | starts rising |
 | 4. Following | 6:00–12:00 | Following one guide helps a little. Two helps more. Only all three, sustained, opens the way. Losing them lets the dark creep back slowly. | falls | 0 → 100 |
-| 5. Edge | Light ≥ 85 for 60 s, and every guide followed at least once | Trees thin, warm light breaks through, the voices are reduced to a distant murmur, never fully silent. | \~15 | 100 |
-| 6. Field | end | Open sunlit meadow, long grass, flowers, birdsong, warm music. The player can walk freely as long as they like. The end card reveals what the guides meant, then shows the support page. | \~5 | 100 |
+| 5. Edge | Light ≥ 85 for 60 s, and every guide followed at least once | From the moment the exit unlocks, trees thin out ahead along the guides' path (full forest within 10 m, none by 70 m) and warm light breaks through. Distress eases to about 15 and Light stays full. The voices shrink to one distant, quiet, echoey line every 9–14 s, never fully silent. | ~15 | 100 |
+| 6. Field | end | At 75 m along the path the meadow begins: open sunlit grass, wildflowers, birdsong every few seconds. Distress eases to about 5. The guides settle 5–9 m away and rest. The player can walk freely for as long as they like; the dark tree line stays behind them. After 20 s a quiet button, "I'm ready to finish", appears; nothing ends by itself (no timers). It leads to aftercare, which reveals what the guides meant. | ~5 | 100 |
 
 **Why the voices never fully stop:** recovery from anxiety and OCD usually means thoughts lose their power, not that they vanish. A faint, ignorable murmur in the field makes this point without a single word of text.
 
@@ -212,6 +212,12 @@ Three glowing animals each fix a different part of the experience, so the player
 | Deer (therapy) | Voices weaken: fewer, quieter, further away, less processed | Distress −2.5 / s at full effect, easing Distress down to a floor of 25 but not erasing it; effect builds from 30% to 100% over 30 s of following; voice count −1 every 20 s of following | Slow and steady; turns to look back at you; effect builds the longer you stay | Tall, pale blue-silver glow, calm idle |
 | Third guide, e.g. robin or fox (friends and family) | Warmth: a gentle melodic layer, birdsong returns in fragments, blur clears faster | Distress floor drops from 40 to 10 | Appears near the other guides; sometimes leads you towards them | Warm amber glow |
 
+**Working choice for the third guide: a fox** (low, long, pointed ears, a brush of a tail, warm amber). It reuses the four-legged guide system and is told apart from the deer by shape and motion. Robin and owl stay open (see Open questions); only the model and its chime would change.
+
+**Rabbit movement.** Darting: it moves for 2.5 s at 2.2 m/s, then pauses for 1.5 s (so it averages slower than a walking player). It never pauses while the player is within 3 m, so it can't be overtaken by accident.
+
+**Convergence.** Each guide's path drifts towards the centre of the others whenever it is more than 7 m from them. Later guides appear 5–9 m from a guide that is already there. In testing, a player keeping up with the group follows two or three at once after about a minute.
+
 **How guides appear.** The rabbit appears first, around 4 minutes in (2 minutes at Gentle) or when Distress first passes 60, whichever comes first. The deer follows about 60 s later, then the third guide. Each first appears at the edge of vision and waits about 5 s (10 s at Gentle) before moving, so it is noticed but not forced.
 
 **Following more than one.** Guides drift towards each other over time so the player can follow two or three at once. Paths are generated so their routes converge within about 2 minutes of following.
@@ -237,13 +243,13 @@ The look is stylised low-poly with heavy fog, not photoreal. This is cheaper to 
 
 | Effect | Driven by | Range |
 | --- | --- | --- |
-| Fog density and colour | Distress ↑, Light ↓ | Visibility 30 m → 12 m; Light pushes it out to 60 m and warms the colour |
+| Fog density and colour | Distress ↑, Light ↓ | Visibility 38 m → 16 m (first playtest: brighter than the original 30 → 12); Light pushes it out to 60 m and warms the colour; the rabbit thins it up to a further 40%; the meadow clears it to 140 m |
 | Blur (depth of field + slight radial blur) | Stillness × Distress | 0 → 60% |
 | Vignette and tunnel vision | Distress | 0 → 0.6 strength |
 | Desaturation | Distress | 20% → 70% |
 | Film grain | Distress | Light → moderate |
 | Static (edges only) | Distress | None → intensity cap (max 40% of the screen); updates at about 8 Hz with low contrast, never full-frame flicker |
-| Ambient and sky light | Light | Night → dawn gold |
+| Ambient and sky light | Light | Dusk → dawn gold; the meadow is a bright blue sky over green grass, the highest saturation in the experience. All of these ramp over at least 1 s, using smoothed copies of Distress and Light, so chase spikes never flash the screen |
 | Light shafts through canopy | Light > 50 | Off → on (desktop only) |
 
 **The field (ending).** Open meadow under a high sun, long green grass moving in wind, scattered wildflowers, a few trees on the horizon, the guides resting nearby. Saturation and warmth are the highest in the game. The dark tree line stays visible behind the player.
@@ -545,7 +551,7 @@ Total: about 18 weeks part-time.
 
 - [ ] Which animal is which? Current draft: rabbit = medication, deer = therapy, third guide = friends and family.
 - [ ] Final name. Options: The Forest, Undergrowth, Follow the Light, The Way Out.
-- [ ] Third guide animal: robin, fox or owl?
+- [ ] Third guide animal: robin, fox or owl? (Working choice: fox.)
 - [ ] Who records the voices, and how many speakers can you get?
 - [ ] Will you compose the music stems yourself?
 - [ ] Which clinician and which lived-experience group will review the voice script (OCD-UK, Mind, a local NHS talking-therapies service)?

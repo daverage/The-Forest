@@ -2,20 +2,23 @@
  * Pause and Eject (GDD: Responsible design → Get-outs during play).
  * Eject is an always-visible button with a word label, never asks "are you
  * sure", and has no keyboard shortcut. Esc and losing focus open Pause.
- * The aftercare screen here is a placeholder: the full one (meadow, breathing,
- * messages, country help) is milestone 5.
+ * Eject and finishing both go to the aftercare screen (ui/aftercare.ts).
  */
-import helplines from "./helplines.json";
+import { showAftercare } from "./aftercare";
 
 export interface HudHandlers {
   onPause: () => void;
   onResume: () => void;
   onEject: () => void;
+  /** The player chose to finish in the meadow. */
+  onFinish: () => void;
 }
 
 export interface Hud {
   /** Open the pause menu (idempotent). */
   pause: () => void;
+  /** Offer a calm "finish" button (shown in the meadow, never earlier). */
+  showFinish: () => void;
 }
 
 export function createHud(root: HTMLElement, handlers: HudHandlers): Hud {
@@ -74,27 +77,19 @@ export function createHud(root: HTMLElement, handlers: HudHandlers): Hud {
     if (document.hidden) pause();
   });
 
-  return { pause };
-}
+  // Finishing is always the player's choice: a quiet button that appears in the meadow.
+  const finish = document.createElement("button");
+  finish.type = "button";
+  finish.className = "hud-finish";
+  finish.textContent = "I'm ready to finish";
+  finish.hidden = true;
+  finish.addEventListener("click", () => {
+    finish.hidden = true;
+    bar.remove();
+    handlers.onFinish();
+    showAftercare(root);
+  });
+  bar.appendChild(finish);
 
-/** Placeholder aftercare: calm screen plus help (GB until country detection lands). */
-function showAftercare(root: HTMLElement): void {
-  const gb = helplines.countries.GB;
-  const items = gb.talkNow
-    .map((h) => ("phone" in h ? `${h.name}: <strong>${h.phone}</strong>` : `${h.name}: text <strong>${(h as { text: string }).text}</strong>`))
-    .map((x) => `<li>${x}</li>`)
-    .join("");
-  const screen = document.createElement("section");
-  screen.className = "aftercare";
-  screen.innerHTML = `
-    <div class="panel">
-      <h2>You're safe. Take a moment.</h2>
-      <p>What you just felt is a small taste of what some people live with every day.
-         If it felt familiar, you're not alone, and help works.</p>
-      <p>Showing help for: ${gb.name}. If life is at risk, call <strong>${gb.emergency}</strong>.</p>
-      <ul>${items}</ul>
-      <p>Elsewhere: <a href="${helplines.fallback.url}" target="_blank" rel="noopener">${helplines.fallback.name}</a>.</p>
-      <p class="small">Placeholder aftercare screen. The full one comes later.</p>
-    </div>`;
-  root.appendChild(screen);
+  return { pause, showFinish: () => (finish.hidden = false) };
 }

@@ -13,10 +13,11 @@ import type { Camera } from "@babylonjs/core/Cameras/camera";
 import { VoiceDirector, emitterPosition, type Emitter, type Listener } from "./VoiceDirector";
 import { synthWhisper } from "./whisper";
 import { synthChime } from "./chime";
+import { synthChirp } from "./birdsong";
 import { createRng } from "./rng";
 import { VOICE_LINES, type VoiceLine } from "./voiceLines";
 import type { IntensitySettings } from "../state/intensity";
-import type { Tuning } from "../state/StateModel";
+import type { GuideId, Tuning } from "../state/StateModel";
 
 const dbToGain = (db: number) => 10 ** (db / 20);
 
@@ -32,7 +33,10 @@ export interface AudioFrame {
   running?: boolean;
   /** Voices the deer has quietened. */
   voiceReduction?: number;
-  guide?: GuideAudio | null;
+  /** The guides that are visible, by id, so each chimes from its own place. */
+  guides?: Partial<Record<GuideId, GuideAudio>>;
+  /** Seconds between bird chirps (fragments near the third guide, steady in the field); null for none. */
+  birdEverySeconds?: number | null;
 }
 
 export class AudioDirector {
@@ -44,14 +48,17 @@ export class AudioDirector {
   private readonly durations = new Map<string, number>();
   private readonly playing = new Map<number, StaticSound>();
   private paused = false;
-  private chime!: StaticSound;
-  private chimeTimer = 0;
+  private readonly chimes = new Map<GuideId, { sound: StaticSound; timer: number }>();
+  private birds: StaticSound[] = [];
+  private birdTimer = 0;
+  private readonly birdRng = createRng(99);
   private busGain = 1;
   private ceilingGain = 1;
 
   constructor(
     private intensity: IntensitySettings,
     private readonly tuning: Tuning,
+    private readonly mobile = false,
     seed = Date.now(),
   ) {
     this.voices = new VoiceDirector(intensity, tuning, createRng(seed), (line, wet) =>
@@ -76,18 +83,43 @@ export class AudioDirector {
     this.voicesBus = await this.engine.createBusAsync("voices", { volume: this.busGain });
     const ctx = this.ctx;
     const guidesBus = await this.engine.createBusAsync("guides", { volume: this.tuning.audio.chimeVolume });
-    const chimeSamples = synthChime(ctx.sampleRate);
-    const chimeBuffer = ctx.createBuffer(1, chimeSamples.length, ctx.sampleRate);
-    chimeBuffer.copyToChannel(chimeSamples as Float32Array<ArrayBuffer>, 0);
-    this.chime = await this.engine.createSoundAsync("guide-chime", chimeBuffer, {
-      spatialEnabled: true,
-      spatialPanningModel: "HRTF",
-      spatialDistanceModel: "inverse",
-      spatialMinDistance: 2,
-      spatialRolloffFactor: 0.5,
-      maxInstances: 2,
-      outBus: guidesBus,
-    });
+    // One chime per guide, each a different pitch. On phones only the rabbit's is
+    // HRTF (the budget is shared; GDD: Mobile limits), the others use cheaper panning.
+    const pitches: Record<GuideId, number> = { rabbit: 1175, deer: 880, support: 659 };
+    for (const id of ["rabbit", "deer", "support"] as const) {
+      const samples = synthChime(ctx.sampleRate, pitches[id]);
+      const buffer = ctx.createBuffer(1, samples.length, ctx.sampleRate);
+      buffer.copyToChannel(samples as Float32Array<ArrayBuffer>, 0);
+      const sound = await this.engine.createSoundAsync(`chime-${id}`, buffer, {
+        spatialEnabled: true,
+        spatialPanningModel: this.mobile && id !== "rabbit" ? "equalpower" : "HRTF",
+        spatialDistanceModel: "inverse",
+        spatialMinDistance: 2,
+        spatialRolloffFactor: 0.5,
+        maxInstances: 2,
+        outBus: guidesBus,
+      });
+      this.chimes.set(id, { sound, timer: 0 });
+    }
+
+    // Birdsong: a handful of short chirps on an ambience bus (lowest HRTF priority: equal-power).
+    const ambienceBus = await this.engine.createBusAsync("ambience", { volume: this.tuning.audio.birdVolume });
+    const birdRng = createRng(4242);
+    for (let i = 0; i < 6; i++) {
+      const samples = synthChirp(ctx.sampleRate, birdRng);
+      const buffer = ctx.createBuffer(1, samples.length, ctx.sampleRate);
+      buffer.copyToChannel(samples as Float32Array<ArrayBuffer>, 0);
+      this.birds.push(
+        await this.engine.createSoundAsync(`bird-${i}`, buffer, {
+          spatialEnabled: true,
+          spatialPanningModel: "equalpower",
+          spatialDistanceModel: "inverse",
+          spatialMinDistance: 3,
+          spatialRolloffFactor: 0.4,
+          outBus: ambienceBus,
+        }),
+      );
+    }
     const rng = createRng(12345);
     for (const line of VOICE_LINES) {
       for (const wet of [false, true]) {
@@ -136,7 +168,8 @@ export class AudioDirector {
     this.busGain += (target - this.busGain) * (1 - Math.exp(-dt / this.tuning.audio.busSmoothSeconds));
     this.voicesBus.volume = this.busGain;
 
-    this.updateGuideChime(dt, extras.guide ?? null);
+    this.updateGuideChimes(dt, extras.guides ?? {});
+    this.updateBirds(dt, listener, extras.birdEverySeconds ?? null);
     const { spawned, ended } = this.voices.update(dt, listener, distress, extras.voiceReduction ?? 0);
     for (const e of ended) this.playing.delete(e.id);
     for (const e of spawned) this.start(e, listener);
@@ -148,19 +181,39 @@ export class AudioDirector {
     }
   }
 
-  /** A soft chime from the guide, so players can find it by ear (spatial). */
-  private updateGuideChime(dt: number, guide: GuideAudio | null): void {
-    if (!guide || guide.alpha < 0.3) {
-      this.chimeTimer = 0;
+  /** Soft chimes from each visible guide, so players can find them by ear (spatial). */
+  private updateGuideChimes(dt: number, guides: Partial<Record<GuideId, GuideAudio>>): void {
+    for (const [id, c] of this.chimes) {
+      const g = guides[id];
+      if (!g || g.alpha < 0.3) {
+        c.timer = 0;
+        continue;
+      }
+      c.sound.spatial.position.set(g.x, g.y, g.z);
+      c.timer -= dt;
+      if (c.timer <= 0) {
+        c.sound.volume = g.alpha;
+        c.sound.play();
+        c.timer = this.tuning.audio.chimeEverySeconds * (id === "rabbit" ? 0.7 : 1);
+      }
+    }
+  }
+
+  /** Birdsong returns in fragments near the third guide, and steadily in the field. */
+  private updateBirds(dt: number, l: Listener, every: number | null): void {
+    if (every === null || this.birds.length === 0) {
+      this.birdTimer = 0;
       return;
     }
-    this.chime.spatial.position.set(guide.x, guide.y, guide.z);
-    this.chimeTimer -= dt;
-    if (this.chimeTimer <= 0) {
-      this.chime.volume = guide.alpha;
-      this.chime.play();
-      this.chimeTimer = this.tuning.audio.chimeEverySeconds;
-    }
+    this.birdTimer -= dt;
+    if (this.birdTimer > 0) return;
+    this.birdTimer = every * (0.6 + 0.8 * this.birdRng());
+    const bird = this.birds[Math.floor(this.birdRng() * this.birds.length)];
+    const angle = this.birdRng() * Math.PI * 2;
+    const dist = 8 + this.birdRng() * 14;
+    bird.spatial.position.set(l.x + Math.sin(angle) * dist, 3 + this.birdRng() * 4, l.z + Math.cos(angle) * dist);
+    bird.volume = 0.6 + 0.4 * this.birdRng();
+    bird.play();
   }
 
   private start(e: Emitter, listener: Listener): void {

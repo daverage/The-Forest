@@ -38,14 +38,37 @@ describe("touchTurn", () => {
 });
 
 describe("visualParams", () => {
+  const base = { distress: 0, light: 0, rabbit: 0, field: 0, brightness: 1 };
   it("is brighter at calm than at peak, and brightness scales it", () => {
-    const calm = visualParams(0, tuning, 1);
-    const peak = visualParams(100, tuning, 1);
+    const calm = visualParams({ ...base, distress: 0 }, tuning);
+    const peak = visualParams({ ...base, distress: 100 }, tuning);
     expect(calm.ambient).toBeGreaterThan(peak.ambient);
     expect(calm.fogDensity).toBeLessThan(peak.fogDensity);
-    expect(visualParams(50, tuning, 1.5).ambient).toBeGreaterThan(visualParams(50, tuning, 1).ambient);
+    expect(visualParams({ ...base, distress: 50, brightness: 1.5 }, tuning).ambient).toBeGreaterThan(
+      visualParams({ ...base, distress: 50 }, tuning).ambient,
+    );
   });
   it("never goes fully black", () => {
-    expect(Math.max(...visualParams(100, tuning, 1).sky)).toBeGreaterThan(0.05);
+    expect(Math.max(...visualParams({ ...base, distress: 100 }, tuning).sky)).toBeGreaterThan(0.05);
+  });
+  it("Light pushes the fog back and warms the sky", () => {
+    const dark = visualParams({ ...base, distress: 60, light: 0 }, tuning);
+    const lit = visualParams({ ...base, distress: 60, light: 100 }, tuning);
+    expect(lit.fogDensity).toBeLessThan(dark.fogDensity);
+    expect(lit.sky[0] / lit.sky[2]).toBeGreaterThan(dark.sky[0] / dark.sky[2]); // warmer: more red per blue
+  });
+  it("the rabbit thins the fog by up to 40%", () => {
+    const a = visualParams({ ...base, distress: 60 }, tuning);
+    const b = visualParams({ ...base, distress: 60, rabbit: 1 }, tuning);
+    expect(b.fogDensity / a.fogDensity).toBeCloseTo(0.6, 1);
+    expect(b.ambient).toBeGreaterThan(a.ambient);
+  });
+  it("the meadow is the brightest and clearest place, with green ground", () => {
+    const forest = visualParams({ ...base, distress: 20, light: 100 }, tuning);
+    const meadow = visualParams({ ...base, distress: 5, light: 100, field: 1 }, tuning);
+    expect(meadow.ambient).toBeGreaterThan(forest.ambient);
+    expect(meadow.fogDensity).toBeLessThan(forest.fogDensity);
+    expect(meadow.ground[1]).toBeGreaterThan(meadow.ground[0]); // green
+    expect(Math.max(...meadow.sky)).toBeLessThanOrEqual(1);
   });
 });

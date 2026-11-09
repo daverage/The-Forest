@@ -12,7 +12,7 @@ import type { Rng } from "../audio/rng";
 import { wrapAngle } from "../audio/VoiceDirector";
 import type { Tuning } from "../state/StateModel";
 
-export type GuideState = "hidden" | "fadingIn" | "waiting" | "leading" | "looking" | "fadingOut";
+export type GuideState = "hidden" | "fadingIn" | "waiting" | "leading" | "looking" | "fadingOut" | "resting";
 
 export interface GuideParams {
   speed: number;
@@ -23,6 +23,8 @@ export interface GuideParams {
   spawnConeDeg: number;
   lookBackEverySeconds: number;
   lookBackSeconds: number;
+  /** Darting movement (the rabbit): move for a while, pause for a while. */
+  dart?: { moveSeconds: number; pauseSeconds: number };
 }
 
 export interface Pose {
@@ -53,6 +55,7 @@ export class GuideBehaviour {
   private lookTimer = 0;
   private wander = 0;
   private wanderTimer = 0;
+  private dartClock = 0;
 
   constructor(
     private readonly params: GuideParams,
@@ -81,11 +84,42 @@ export class GuideBehaviour {
     this.autoRespawn = true;
   }
 
+  /** Appear near another guide (the third guide joins the others), heading the same way. */
+  summonNear(anchor: { x: number; z: number; heading: number }, player: Pose): void {
+    const g = this.tuning.guides;
+    const a = this.rng() * Math.PI * 2;
+    const dist = lerp(g.spawnNearAnchorMin, g.spawnNearAnchorMax, this.rng());
+    this.summon(player);
+    this.x = anchor.x + Math.sin(a) * dist;
+    this.z = anchor.z + Math.cos(a) * dist;
+    this.heading = anchor.heading + (this.rng() * 2 - 1) * 15 * DEG;
+    this.facing = this.heading;
+  }
+
+  /** In the field the guides settle close by and rest, calm and unhurried. */
+  rest(around: { x: number; z: number }): void {
+    const g = this.tuning.guides;
+    const a = this.rng() * Math.PI * 2;
+    const dist = lerp(g.restRadiusMin, g.restRadiusMax, this.rng());
+    this.x = around.x + Math.sin(a) * dist;
+    this.z = around.z + Math.cos(a) * dist;
+    this.state = "resting";
+    this.moving = false;
+    this.farSeconds = 0;
+    this.autoRespawn = false;
+  }
+
   /**
    * Advance one frame. `collide` lets the world push the guide out of trunks.
    * Returns whether the player is following (near enough and roughly behind).
    */
-  update(dt: number, player: Pose, collide?: (pos: { x: number; z: number }) => void): boolean {
+  update(
+    dt: number,
+    player: Pose,
+    collide?: (pos: { x: number; z: number }) => void,
+    /** Where the other guides are: the path drifts towards them so the routes converge. */
+    attractor?: { x: number; z: number } | null,
+  ): boolean {
     const p = this.params;
     const g = this.tuning.guides;
 
@@ -104,6 +138,10 @@ export class GuideBehaviour {
     this.moving = false;
 
     switch (this.state) {
+      case "resting":
+        this.alpha = Math.min(1, this.alpha + dt / p.fadeSeconds);
+        this.facing += wrapAngle(towardPlayer - this.facing) * Math.min(1, dt * 2);
+        return false;
       case "fadingIn":
         this.alpha = Math.min(1, this.alpha + dt / p.fadeSeconds);
         if (this.alpha >= 1) {
@@ -131,13 +169,23 @@ export class GuideBehaviour {
           break;
         }
         // Pause if the player has fallen back beyond the follow radius.
-        if (dist <= g.followRadiusMax) {
+        // A darting guide (the rabbit) pauses between dashes, except when the player is close.
+        let darting = true;
+        if (p.dart) {
+          this.dartClock = (this.dartClock + dt) % (p.dart.moveSeconds + p.dart.pauseSeconds);
+          darting = this.dartClock < p.dart.moveSeconds || dist < g.followRadiusMin;
+        }
+        if (dist <= g.followRadiusMax && darting) {
           this.wanderTimer -= dt;
           if (this.wanderTimer <= 0) {
             this.wander = (this.rng() * 2 - 1) * 12 * DEG; // radians per second
             this.wanderTimer = 3 + this.rng() * 4;
           }
           this.heading += this.wander * dt;
+          if (attractor && Math.hypot(attractor.x - this.x, attractor.z - this.z) > g.convergeDistance) {
+            const bearing = Math.atan2(attractor.x - this.x, attractor.z - this.z);
+            this.heading += wrapAngle(bearing - this.heading) * Math.min(1, dt * g.attractPerSecond);
+          }
           this.x += Math.sin(this.heading) * p.speed * dt;
           this.z += Math.cos(this.heading) * p.speed * dt;
           if (collide) {

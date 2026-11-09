@@ -123,3 +123,32 @@ describe("StateModel", () => {
     expect(m.distress).toBeGreaterThanOrEqual(10);
   });
 });
+
+describe("StateModel: build-up and settling", () => {
+  it("each guide builds up the longer it is followed", () => {
+    const m = new StateModel(INTENSITY_PRESETS.standard);
+    run(m, 10, { following: new Set<GuideId>(["rabbit", "support"]) });
+    expect(m.rabbitFactor).toBeCloseTo(0.5);
+    expect(m.supportFactor).toBeCloseTo(10 / 15);
+    run(m, 30, {});
+    expect(m.rabbitFactor).toBe(0);
+  });
+
+  it("settling glides Distress to the target and ignores stillness and chases", () => {
+    const m = new StateModel(INTENSITY_PRESETS.full);
+    m.distress = 80;
+    m.settleTarget = 15;
+    run(m, 5, { moving: false, chases: 1 });
+    expect(m.distress).toBeCloseTo(65, 0); // 3 per second
+    run(m, 60, { moving: false });
+    expect(m.distress).toBeCloseTo(15, 0);
+  });
+
+  it("once locked, Light climbs to full and never drains", () => {
+    const m = new StateModel(INTENSITY_PRESETS.standard);
+    m.light = 86;
+    m.lightLocked = true;
+    run(m, 60, {});
+    expect(m.light).toBe(100);
+  });
+});

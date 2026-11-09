@@ -22,6 +22,17 @@ Issues found while reviewing `docs/game-design-document.md` and setting up the p
 | 14 | Bundle size. | No design change. Import Babylon from deep paths only (in CLAUDE.md). | CLAUDE.md |
 | 15 | Controls assumed gamers (WASD with side-step, mouse-look with pointer lock, twin-stick on phones), but the audience is mostly non-gamers. | **Decision: assume non-gamers for every decision.** Simple controls are the default: arrows or A/D turn, no pointer lock, the view drifts back to level; one thumb on phones (hold to walk, slide to turn, slide up to run). Game-style controls are an option. Landscape on phones. Assisted follow on by default. Smooth sliding past trees. No gaming jargon. A 10 s controls card plus one hint if the player hasn't moved. | GDD Controls, Accessibility; `controls.*`; `main.ts` |
 
+## Found while building M3
+
+- **Light would have drained in the meadow.** The guides rest there, so nobody is "followed" and Light falls by 0.5 / s, which would dim the sky just when it should be brightest. From the moment the exit unlocks Light is locked at full (`StateModel.lightLocked`).
+- **Distress needed its own way down at the edge.** Following guides, standing still and voice chases all push Distress around. At the edge it now glides to a target (15, then 5 in the meadow) and ignores them (`settleTarget`).
+- **"The player can walk freely as long as they like" needed an end.** The GDD has no way to leave the meadow except Eject, and Eject is meant for distress. A quiet "I'm ready to finish" button now appears after 20 s in the meadow. Nothing ends by itself, because the rules forbid timers.
+- **The meaning of the guides is told in aftercare, for every exit,** as the GDD's Afterwards list says (items 3 and 4). So someone who ejects early still hears that help works and what the animals stood for. The copy is written, but needs the same clinical and lived-experience review as the voice script.
+- **Mobile 3D-sound budget.** With three chimes, voices and birds, a phone could exceed 6 positioned sounds. On phones only the rabbit's chime is positioned in 3D; the deer's and fox's use simpler left-right panning, and birds always do.
+- **Guide order changed from M2.** The GDD says the rabbit comes first; M2 had only the deer. The rabbit now leads, the deer follows 60 s later, then the fox.
+- **Third guide.** The fox is a working choice so the system could be built. Robin or owl would change the model and chime only.
+- **Birdsong and the field's warm music are still placeholders.** Chirps are synthesised; the guitar-and-music-box nursery rhyme from the GDD is for M4.
+
 ## Found while building M2
 
 - **The deer's −2.5 / s erases Distress within about 30 s of following** (70 to 0), which would silence the voices and make one guide look like a cure. The GDD says the voices never fully stop and that only all three guides open the way. The deer now eases Distress down to a floor of 25 (`guides.deer.distressFloor`, provisional), and its effect builds over 30 s. Set the floor by playing.

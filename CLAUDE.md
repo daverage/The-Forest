@@ -96,18 +96,18 @@ docs/            GDD and design review
 
 ## Milestone status
 
-Currently: **Milestone 2, core loop, built**; awaiting a playtest on a real phone. Milestones 0 and 1 are done (first playtest on a phone done; peak Distress set to 80, brightness 0.95).
+Currently: **Milestone 3, all guides and the ending, built**: the experience is playable start to finish with placeholder art and audio. Awaiting a playtest on a phone. Milestones 0 to 2 are done (peak Distress 80, brightness 0.95).
 
 What exists:
 
-- State: `state/StateModel.ts` (pure, tested): Distress and Light; walking, stillness, running with floors, voice-chase spikes, the deer easing Distress to a floor and building over time, Light from followed guides, exit rule.
-- Movement and input: `player/controller.ts`, `player/input.ts` (arrows/WASD, Shift to run; one-thumb touch: hold to walk, slide to turn, slide up to run), `player/stamina.ts` (8 s run, 6 s recover). Mouse drag-to-look on desktop. Phones held upright get a rotate card.
-- World: `world/tiles.ts`, endless 40 m tiles, trunk collision with sliding.
-- Voices: `audio/VoiceDirector.ts` (pure) places, paces and picks lines from Distress; capped by intensity and the phone cap of 4; the deer reduces them. `audio/AudioDirector.ts` plays them as HRTF sounds; voices drop to half volume while running; a spatial chime lets players find the guide by ear. Gaze: `player/gaze.ts`. Placeholder audio is synthesised (`audio/whisper.ts`, `audio/chime.ts`); real recordings come in M5.
-- Guides: `guides/GuideBehaviour.ts` (pure): appears at the edge of vision, waits, leads, looks back, pauses if you fall back, fades if you stray, returns later; never approaches the player. `guides/DeerModel.ts` is a grey-box glowing deer. The rabbit and third guide reuse the behaviour in M3.
-- Visuals: `visual/VisualDirector.ts` (fog, sky, ambient), `visual/blur.ts` and `visual/PostFX.ts` (stillness blur and tunnel vision, smoothed, capped by intensity), `visual/quality.ts` (automatic step-down on slow devices).
-- UI: title screen with the condensed content note and intensity choice; Pause (Esc, button, tab switch) and Eject (button only); placeholder aftercare (UK only).
-- Tuning panel (`ui/devPanel.ts`; tick "Show tuning panel" on the title screen): hold Distress, intensity, brightness, peak, summon the deer, and readouts for Distress, Light, voices, stamina, deer, fps and quality. `window.__forest` exposes internals for debugging.
+- State: `state/StateModel.ts` (pure, tested): Distress and Light; walking, stillness, running with floors, voice-chase spikes; per-guide build-up (rabbit fog, deer effect, third-guide blur and birdsong); Light from followed guides; the exit rule; `settleTarget` (Distress glides to 15 at the edge, 5 in the meadow) and `lightLocked` (Light stays full once the exit unlocks).
+- Movement and input: `player/controller.ts`, `player/input.ts` (arrows/WASD, Shift to run; one-thumb touch: hold to walk, slide to turn, slide up to run), `player/stamina.ts`. Mouse drag-to-look on desktop. Phones held upright get a rotate card.
+- World: `world/tiles.ts` (endless 40 m tiles, trunk collision, wildflowers), `world/edge.ts` (once the exit unlocks, trees thin out along the guides' path and the meadow begins at 75 m).
+- Guides: `guides/GuideBehaviour.ts` (pure: appear at the edge of vision, wait, lead, look back, pause, fade if you stray, rabbit darts, rest in the field), `guides/GuideDirector.ts` (pure: rabbit, deer 60 s later, fox 60 s after that; paths converge; they rest in the meadow), `guides/GuideModel.ts` (grey-box glowing rabbit, deer and fox). The fox is the working choice for the third guide.
+- Voices: `audio/VoiceDirector.ts` (pure): placement, pacing and line choice from Distress, intensity and phone caps, deer reduction, and a distant murmur mode for the edge and meadow. `audio/AudioDirector.ts`: HRTF voices, a chime per guide (only the rabbit's is 3D on phones), birdsong (placeholder chirps), voices at half volume while running. Placeholder audio is synthesised (`whisper.ts`, `chime.ts`, `birdsong.ts`); real recordings come in M5.
+- Visuals: `visual/VisualDirector.ts` (pure: Distress darkens, Light pushes fog back and warms the sky, rabbit thins fog, meadow is bright green and blue; all driven from smoothed values), `visual/blur.ts`, `visual/PostFX.ts` (stillness blur, vignette), `visual/quality.ts` (step-down on slow devices).
+- UI: title screen (condensed content note, intensity choice); Pause (Esc, button, tab switch); Eject (button only); "I'm ready to finish" appears in the meadow; `ui/aftercare.ts` for every exit (breathing, what the animals meant, supporter tips, UK help with Find A Helpline).
+- Tuning panel (tick "Show tuning panel" on the title screen): hold Distress, intensity, brightness, peak, summon the next guide, skip to the way out, readouts. `window.__forest` exposes internals in dev and with the panel.
 - Packaging for hosting: `npm run build`, then `node tools/package-artifact.mjs <dir>`.
 
-Not yet: heartbeat, music, ambience, grain and static, the rabbit and third guide, the field ending, full aftercare, controls card. Next is **Milestone 3, all guides and the ending** (see the GDD Milestones table).
+Not yet: heartbeat, music (including the nursery-rhyme payoff), real ambience, grain and static, the 60 s silent preview, controls card, country detection and picker, subtitles, settings screen, auto-save and "Continue", real voices and models. Next is **Milestone 4, art and music pass**, though M5 safety items (country-based help, full content note, settings) matter before anyone outside the team plays.

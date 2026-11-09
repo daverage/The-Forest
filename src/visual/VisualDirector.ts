@@ -1,7 +1,6 @@
 /**
- * Maps Distress and Light to what the player sees (GDD: Visual responses).
- * `visualParams` is pure and tested; `VisualDirector` applies it to a Babylon scene.
- * Light is not used yet (guides arrive in later milestones).
+ * Maps Distress, Light and the meadow to what the player sees (GDD: Visual
+ * responses). Pure and tested; main.ts applies the result to the scene.
  */
 import type { Tuning } from "../state/StateModel";
 
@@ -9,18 +8,55 @@ export interface VisualParams {
   fogDensity: number;
   sky: [number, number, number];
   ambient: number;
+  ground: [number, number, number];
+}
+
+export interface VisualInputs {
+  distress: number;
+  /** 0–100. Pushes visibility out and warms the sky towards dawn gold. */
+  light: number;
+  /** 0–1 build-up of the rabbit: thins the fog and lifts the ambient light. */
+  rabbit: number;
+  /** 0–1: forest (0) to sunlit meadow (1). */
+  field: number;
+  brightness: number;
 }
 
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
+const mix3 = (a: number[], b: number[], t: number): [number, number, number] => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)];
+const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
 
-export function visualParams(distress: number, tuning: Tuning, brightness: number): VisualParams {
+/**
+ * Distress darkens and closes in; Light pushes the fog back and warms the sky
+ * (GDD: Visual responses); the rabbit thins the fog further; the meadow is the
+ * brightest and most saturated place in the experience.
+ */
+export function visualParams(i: VisualInputs, tuning: Tuning): VisualParams {
   const v = tuning.visual;
-  const t = Math.min(1, Math.max(0, distress / 100));
-  const visibility = lerp(v.visibilityCalm, v.visibilityPeak, t);
-  const sky = v.skyCalm.map((c, i) => lerp(c, v.skyPeak[i], t) * brightness) as [number, number, number];
+  const d = clamp01(i.distress / 100);
+  const l = clamp01(i.light / 100);
+  const f = clamp01(i.field);
+
+  let visibility = lerp(v.visibilityCalm, v.visibilityPeak, d);
+  visibility = lerp(visibility, v.lightVisibility, l);
+  visibility = lerp(visibility, v.fieldVisibility, f);
+  const fogScale = 1 - tuning.guides.rabbit.fogReduction * clamp01(i.rabbit);
+
+  // Dusk colour by Distress, warmed towards dawn by Light, then to a bright sky in the meadow.
+  let sky = mix3(v.skyCalm, v.skyPeak, d);
+  sky = mix3(sky, v.skyDawn, l * 0.8);
+  sky = mix3(sky, v.skyField, f);
+  const sky3 = sky.map((c) => Math.min(1, c * i.brightness)) as [number, number, number];
+
+  let ambient = lerp(v.ambientCalm, v.ambientPeak, d);
+  ambient = lerp(ambient, v.ambientCalm + 0.2, l);
+  ambient += tuning.guides.rabbit.ambientBoost * clamp01(i.rabbit);
+  ambient = lerp(ambient, v.ambientField, f);
+
   return {
-    fogDensity: 2 / visibility,
-    sky: sky.map((c) => Math.min(1, c)) as [number, number, number],
-    ambient: Math.min(2, lerp(v.ambientCalm, v.ambientPeak, t) * brightness),
+    fogDensity: 2 / (visibility / fogScale),
+    sky: sky3,
+    ambient: Math.min(2, ambient * i.brightness),
+    ground: mix3(v.groundColor, v.groundField, f),
   };
 }

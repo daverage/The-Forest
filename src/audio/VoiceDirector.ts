@@ -63,6 +63,7 @@ export class VoiceDirector {
   private nextId = 1;
   private spawnTimer = 0;
   private readonly lastPlayed = new Map<string, number>();
+  private murmur = false;
 
   constructor(
     private intensity: IntensitySettings,
@@ -75,6 +76,14 @@ export class VoiceDirector {
 
   setIntensity(settings: IntensitySettings): void {
     this.intensity = settings;
+  }
+
+  /**
+   * At the forest edge and in the field the voices shrink to a distant murmur:
+   * one far-off line every so often, never fully silent (GDD: Core loop).
+   */
+  setMurmur(on: boolean): void {
+    this.murmur = on;
   }
 
   /** How many voices may be active at this Distress (1 → intensity cap). */
@@ -118,14 +127,16 @@ export class VoiceDirector {
 
     this.spawnTimer -= dt;
     if (
-      distress >= this.tuning.voices.startDistress &&
+      (this.murmur || distress >= this.tuning.voices.startDistress) &&
       this.spawnTimer <= 0 &&
-      this.emitters.length < this.targetVoices(distress, reduction)
+      this.emitters.length < (this.murmur ? 1 : this.targetVoices(distress, reduction))
     ) {
       const e = this.spawn(listener, distress, reduction);
       if (e) {
         spawned.push(e);
-        this.spawnTimer = this.gapSeconds(distress) * (0.7 + 0.6 * this.rng());
+        this.spawnTimer = this.murmur
+          ? lerp(this.tuning.voices.murmurGapMin, this.tuning.voices.murmurGapMax, this.rng())
+          : this.gapSeconds(distress) * (0.7 + 0.6 * this.rng());
       }
     }
     return { spawned, ended };
@@ -146,7 +157,7 @@ export class VoiceDirector {
   }
 
   private spawn(listener: Listener, distress: number, reduction: number): Emitter | null {
-    const line = this.pickLine(distress);
+    const line = this.pickLine(this.murmur ? 0 : distress); // murmur: only the mildest lines
     if (!line) return null;
     const v = this.tuning.voices;
     const t = clamp01(distress / 100);
@@ -162,6 +173,7 @@ export class VoiceDirector {
       distance = lerp(v.distanceFar, v.distanceNear, t) * (0.8 + 0.4 * this.rng()) * 1.12 ** reduction;
     }
     const wet = !shoulder && (distance > v.wetDistance || this.rng() < 0.2);
+    if (this.murmur) return this.spawnMurmur(line, listener);
     const drift = lerp(v.driftMinDegPerSec, v.driftMaxDegPerSec, this.rng()) * DEG * (this.rng() < 0.5 ? -1 : 1);
 
     const emitter: Emitter = {
@@ -177,6 +189,28 @@ export class VoiceDirector {
       driftRate: drift,
       slide: null,
       shoulder,
+    };
+    this.emitters.push(emitter);
+    this.lastPlayed.set(line.id, this.clock);
+    return emitter;
+  }
+
+  /** A far-off, quiet, echoey line from behind. */
+  private spawnMurmur(line: VoiceLine, listener: Listener): Emitter {
+    const v = this.tuning.voices;
+    const emitter: Emitter = {
+      id: this.nextId++,
+      line,
+      wet: true,
+      angle: listener.yaw + lerp(v.behindMinDeg, v.behindMaxDeg, this.rng()) * DEG,
+      distance: lerp(v.murmurDistanceMin, v.murmurDistanceMax, this.rng()),
+      height: 1.7,
+      volume: v.murmurVolume,
+      age: 0,
+      duration: this.lineDuration(line, true),
+      driftRate: (this.rng() < 0.5 ? -1 : 1) * lerp(v.driftMinDegPerSec, v.driftMaxDegPerSec, this.rng()) * DEG,
+      slide: null,
+      shoulder: false,
     };
     this.emitters.push(emitter);
     this.lastPlayed.set(line.id, this.clock);

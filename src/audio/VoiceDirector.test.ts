@@ -144,3 +144,41 @@ describe("deer voice reduction", () => {
     expect(mean(b.map((e) => e.distance))).toBeGreaterThan(mean(a.map((e) => e.distance)));
   });
 });
+
+describe("murmur (edge and field)", () => {
+  it("one distant, quiet, mild line at a time, never fully silent, even at Distress 0", () => {
+    const d = make(INTENSITY_PRESETS.full, 5);
+    d.setMurmur(true);
+    const all: ReturnType<VoiceDirector["update"]>["spawned"] = [];
+    let maxActive = 0;
+    for (let t = 0; t < 120; t += 0.1) {
+      all.push(...d.update(0.1, here, 0).spawned);
+      maxActive = Math.max(maxActive, d.emitters.length);
+    }
+    expect(all.length).toBeGreaterThan(5); // still there
+    expect(all.length).toBeLessThan(15); // but sparse
+    expect(maxActive).toBe(1);
+    for (const e of all) {
+      expect(e.distance).toBeGreaterThanOrEqual(tuning.voices.murmurDistanceMin);
+      expect(e.volume).toBeLessThanOrEqual(tuning.voices.murmurVolume + 1e-9);
+      expect(e.line.level).toBe(1);
+    }
+  });
+});
+
+import { synthChirp } from "./birdsong";
+import { synthChime } from "./chime";
+import { synthWhisper } from "./whisper";
+
+describe("placeholder audio synthesis", () => {
+  const peak = (a: Float32Array) => a.reduce((m, x) => Math.max(m, Math.abs(x)), 0);
+  it("produces audible, finite, non-clipping samples", () => {
+    const rng = createRng(1);
+    for (const buf of [synthChirp(44100, rng), synthChime(44100), synthWhisper("You're making it all up.", 44100, rng, true)]) {
+      expect(buf.length).toBeGreaterThan(1000);
+      expect(Number.isFinite(peak(buf))).toBe(true);
+      expect(peak(buf)).toBeGreaterThan(0.05);
+      expect(peak(buf)).toBeLessThanOrEqual(1);
+    }
+  });
+});

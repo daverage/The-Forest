@@ -11,6 +11,7 @@ import { Matrix, Quaternion, Vector3 } from "@babylonjs/core/Maths/math.vector";
 import { Color3, Color4 } from "@babylonjs/core/Maths/math.color";
 import { CreateGround } from "@babylonjs/core/Meshes/Builders/groundBuilder";
 import { CreateCylinder } from "@babylonjs/core/Meshes/Builders/cylinderBuilder";
+import { CreateSphere } from "@babylonjs/core/Meshes/Builders/sphereBuilder";
 import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial";
 import type { FreeCameraMouseInput } from "@babylonjs/core/Cameras/Inputs/freeCameraMouseInput";
 import "@babylonjs/core/Meshes/thinInstanceMesh";
@@ -24,12 +25,13 @@ import { GazeChecker } from "./player/gaze";
 import { InputSources } from "./player/input";
 import { stepPlayer } from "./player/controller";
 import { Stamina } from "./player/stamina";
-import { GuideBehaviour } from "./guides/GuideBehaviour";
-import { DeerModel } from "./guides/DeerModel";
+import { GuideDirector, GUIDE_ORDER } from "./guides/GuideDirector";
+import { GuideModel } from "./guides/GuideModel";
 import { PostFX } from "./visual/PostFX";
 import { QualityGovernor } from "./visual/quality";
 import { blurTarget, vignetteTarget, smooth } from "./visual/blur";
-import { treesAround, resolveTrunks, tileOf, type Tree, type TileConfig } from "./world/tiles";
+import { treesAround, flowersForTile, resolveTrunks, tileOf, type Flower, type Tree, type TileConfig } from "./world/tiles";
+import { along, fieldMix, inField, thinTrees, type EdgeLine } from "./world/edge";
 import { visualParams } from "./visual/VisualDirector";
 import { createHud } from "./ui/hud";
 import { watchOrientation } from "./ui/orientation";
@@ -91,7 +93,32 @@ function createForest() {
     trunk.thinInstanceSetBuffer("matrix", matrices, 16, true);
   };
 
-  return { scene, camera, light, ground, setTrees };
+  // Wildflowers for the meadow: tiny thin instances with a colour each.
+  const flowerMat = new StandardMaterial("flower", scene);
+  flowerMat.diffuseColor = Color3.White();
+  flowerMat.emissiveColor = new Color3(0.25, 0.25, 0.25);
+  flowerMat.specularColor = Color3.Black();
+  const flower = CreateSphere("flower", { diameter: 0.28, segments: 4 }, scene);
+  flower.material = flowerMat;
+  flower.alwaysSelectAsActiveMesh = true;
+  flower.setEnabled(false);
+  const palette = [[1, 0.9, 0.3], [1, 1, 1], [1, 0.6, 0.75], [0.75, 0.65, 1], [1, 0.6, 0.3]];
+  const setFlowers = (flowers: readonly Flower[]) => {
+    flower.setEnabled(flowers.length > 0);
+    if (flowers.length === 0) return;
+    const matrices = new Float32Array(flowers.length * 16);
+    const colors = new Float32Array(flowers.length * 4);
+    const q = Quaternion.Identity();
+    flowers.forEach((f, i) => {
+      Matrix.Compose(new Vector3(f.size, f.size, f.size), q, new Vector3(f.x, 0.14 * f.size, f.z)).copyToArray(matrices, i * 16);
+      const c = palette[Math.floor(f.hue * palette.length) % palette.length];
+      colors.set([c[0], c[1], c[2], 1], i * 4);
+    });
+    flower.thinInstanceSetBuffer("matrix", matrices, 16, true);
+    flower.thinInstanceSetBuffer("color", colors, 4, true);
+  };
+
+  return { scene, camera, light, ground, groundMat, setTrees, setFlowers };
 }
 
 async function start(options: BeginOptions): Promise<void> {
@@ -101,9 +128,9 @@ async function start(options: BeginOptions): Promise<void> {
   const intensityFor = (name: IntensityName) =>
     capForPlatform(INTENSITY_PRESETS[name], platform, tuning.audio.maxVoicesMobile);
 
-  const { scene, camera, light, ground, setTrees } = createForest();
+  const { scene, camera, light, ground, groundMat, setTrees, setFlowers } = createForest();
   const state = new StateModel(intensityFor(options.intensity));
-  const audio = new AudioDirector(state.intensity, tuning);
+  const audio = new AudioDirector(state.intensity, tuning, platform === "mobile");
   // The start button is the user gesture that unlocks Web Audio (GDD: Mobile limits).
   await audio.init(camera);
   const gaze = new GazeChecker(tuning);
@@ -112,28 +139,22 @@ async function start(options: BeginOptions): Promise<void> {
   const postFx = new PostFX(scene, camera, tuning);
   const governor = new QualityGovernor(tuning);
 
-  // The deer: appears at the edge of vision after a while, or when Distress first passes 60.
-  const deerCfg = tuning.guides.deer;
-  const deer = new GuideBehaviour(
-    {
-      speed: deerCfg.speed,
-      waitSeconds: state.intensity.guideWaitSeconds,
-      fadeSeconds: deerCfg.fadeSeconds,
-      spawnDistanceMin: deerCfg.spawnDistanceMin,
-      spawnDistanceMax: deerCfg.spawnDistanceMax,
-      spawnConeDeg: deerCfg.spawnConeDeg,
-      lookBackEverySeconds: deerCfg.lookBackEverySeconds,
-      lookBackSeconds: deerCfg.lookBackSeconds,
-    },
-    tuning,
-    Math.random,
-  );
-  const deerModel = new DeerModel(scene, deerCfg.height);
-  let deerSummoned = false;
+  // The guides: rabbit first, then the deer a minute later, then the fox (GDD: How guides appear).
+  const guides = new GuideDirector(tuning, state.intensity, Math.random);
+  const guideHeight = { rabbit: tuning.guides.rabbit.height, deer: tuning.guides.deer.height, support: tuning.guides.support.height };
+  const models = Object.fromEntries(GUIDE_ORDER.map((id) => [id, new GuideModel(scene, id, guideHeight[id])])) as Record<GuideId, GuideModel>;
   let elapsed = 0;
   let blurAmount = 0;
   let vignetteAmount = 0;
   let qualityLevel = 0;
+  // Visuals follow smoothed copies, so nothing changes faster than about a second.
+  let visDistress = 0;
+  let visLight = 0;
+  let fieldAmount = 0;
+  // The way out: set when the exit unlocks (GDD: phases 5 and 6).
+  let edge: EdgeLine | null = null;
+  let phase: "forest" | "edge" | "field" = "forest";
+  let fieldSeconds = 0;
 
   let dragging = false;
   let menuPaused = false;
@@ -147,7 +168,12 @@ async function start(options: BeginOptions): Promise<void> {
   window.addEventListener("pointerup", () => (dragging = false));
   const pitchLimit = (tuning.controls.pitchLimitDegrees * Math.PI) / 180;
 
-  createHud(ui, {
+  const hud = createHud(ui, {
+    onFinish: () => {
+      menuPaused = true;
+      audio.stopAll();
+      engine.stopRenderLoop();
+    },
     onPause: () => {
       menuPaused = true;
       applyPause();
@@ -180,7 +206,7 @@ async function start(options: BeginOptions): Promise<void> {
     intensity: options.intensity,
     peakDistress: tuning.safety.peakDistress,
     brightness: tuning.visual.brightness,
-    readout: { distress: 0, light: 0, voices: 0, stamina: 1, deer: "not yet", fps: 0, quality: 0 },
+    readout: { distress: 0, light: 0, voices: 0, stamina: 1, guides: "none yet", phase: "forest", fps: 0, quality: 0 },
   };
   if (import.meta.env.DEV || options.devPanel) {
     const { createDevPanel } = await import("./ui/devPanel");
@@ -191,24 +217,41 @@ async function start(options: BeginOptions): Promise<void> {
         audio.setIntensity(state.intensity);
       },
       {
-        summonDeer: () => {
-          deerSummoned = true;
-          deer.summon({ x: camera.position.x, z: camera.position.z, yaw: camera.rotation.y });
+        summonNextGuide: () => {
+          guides.summonNext({ x: camera.position.x, z: camera.position.z, yaw: camera.rotation.y }, elapsed);
+        },
+        skipToTheWayOut: () => {
+          // Testing shortcut: Light full, every guide counted as followed, hold time served.
+          state.light = 100;
+          state.exitHoldSeconds = tuning.exit.holdSeconds + 1;
+          for (const id of GUIDE_ORDER) state.everFollowed.add(id);
         },
       },
     );
-    (window as unknown as { __forest: unknown }).__forest = { state, audio, dev, camera, deer, stamina, tuning, debug: () => ({ blurAmount, vignetteAmount, qualityLevel }) };
+    (window as unknown as { __forest: unknown }).__forest = { state, audio, dev, camera, guides, stamina, tuning, debug: () => ({ blurAmount, vignetteAmount, qualityLevel, phase, edge, fieldAmount, visLight }) };
   }
 
-  // Endless forest: the block of tiles around the player is rebuilt when they cross a tile edge.
+  // Endless forest: the block of tiles around the player is rebuilt when they cross a tile edge,
+  // and when the exit unlocks (trees thin out ahead, wildflowers appear in the meadow).
   let trees: Tree[] = [];
   let tileKey = "";
-  const refreshTiles = (x: number, z: number) => {
+  const refreshTiles = (x: number, z: number, force = false) => {
     const key = `${tileOf(x, tileCfg.tileSize)},${tileOf(z, tileCfg.tileSize)}`;
-    if (key === tileKey) return;
+    if (key === tileKey && !force) return;
     tileKey = key;
-    trees = treesAround(x, z, tileCfg);
+    trees = thinTrees(treesAround(x, z, tileCfg), edge, tuning);
     setTrees(trees);
+    const flowers: Flower[] = [];
+    if (edge) {
+      const cx = tileOf(x, tileCfg.tileSize);
+      const cz = tileOf(z, tileCfg.tileSize);
+      for (let dx = -1; dx <= 1; dx++)
+        for (let dz = -1; dz <= 1; dz++)
+          for (const f of flowersForTile(cx + dx, cz + dz, tuning.visual.flowersPerTile, tileCfg.tileSize)) {
+            if (along(edge, f.x, f.z) >= tuning.edge.thinEnd) flowers.push(f);
+          }
+    }
+    setFlowers(flowers);
   };
   refreshTiles(camera.position.x, camera.position.z);
 
@@ -244,33 +287,63 @@ async function start(options: BeginOptions): Promise<void> {
       const chased = gaze.update(dt, listener, audio.voices.emitters);
       for (const e of chased) audio.voices.relocate(e, listener);
 
-      // Guides: the deer appears after a while or when Distress first passes 60, then leads.
-      if (!deerSummoned && (elapsed >= state.intensity.guideFirstAppearSeconds || state.distress >= tuning.guides.firstAppearDistress)) {
-        deerSummoned = true;
-        deer.summon(pose);
-      }
-      const following = new Set<GuideId>();
-      if (deer.update(dt, pose, (pos) => resolveTrunks(pos, trees, tuning.world.trunkRadius, 0.35))) following.add("deer");
-      deerModel.update(dt, deer);
+      // Guides: the rabbit appears first, then the deer, then the fox; paths drift together.
+      const following = guides.update(dt, elapsed, state.distress, pose, (pos) => resolveTrunks(pos, trees, tuning.world.trunkRadius, 0.35));
+      for (const id of GUIDE_ORDER) models[id].update(dt, guides.guides[id]);
 
       tuning.safety.peakDistress = dev.peakDistress; // the panel can retune "peak" while playing
       state.update({ dt, moving, running, chases: chased.length, following });
-      if (dev.override) state.distress = dev.distress;
-      audio.update(dt, listener, state.distress, {
-        running,
-        voiceReduction: state.voiceReduction,
-        guide: deer.visible ? { x: deer.x, y: tuning.guides.deer.height, z: deer.z, alpha: deer.alpha } : null,
-      });
 
-      // VisualDirector (placeholder): fog, sky and ambient light follow Distress.
-      const vis = visualParams(state.distress, tuning, dev.brightness);
+      // The way out: once the exit unlocks, the edge appears ahead along the guides' path.
+      if (!edge && state.exitUnlocked) {
+        const visible = GUIDE_ORDER.map((id) => guides.guides[id]).filter((g) => g.visible && g.alpha > 0.3);
+        const heading = visible.length
+          ? Math.atan2(visible.reduce((a, g) => a + Math.sin(g.heading), 0), visible.reduce((a, g) => a + Math.cos(g.heading), 0))
+          : pose.yaw;
+        edge = { ox: pose.x, oz: pose.z, heading };
+        phase = "edge";
+        state.settleTarget = tuning.edge.distressAtEdge;
+        state.lightLocked = true;
+        audio.voices.setMurmur(true);
+        refreshTiles(pose.x, pose.z, true);
+      }
+      const distanceOut = edge ? along(edge, pose.x, pose.z) : 0;
+      if (phase === "edge" && edge && inField(distanceOut, tuning)) {
+        phase = "field";
+        state.settleTarget = tuning.edge.distressInField;
+        guides.restAll(pose); // the guides settle nearby, resting
+      }
+      if (phase === "field") {
+        fieldSeconds += dt;
+        if (fieldSeconds >= tuning.edge.finishButtonAfterSeconds) hud.showFinish();
+      }
+      if (dev.override && phase === "forest") state.distress = dev.distress;
+
+      const guideAudio: Partial<Record<GuideId, { x: number; y: number; z: number; alpha: number }>> = {};
+      for (const id of GUIDE_ORDER) {
+        const g = guides.guides[id];
+        if (g.visible) guideAudio[id] = { x: g.x, y: guideHeight[id], z: g.z, alpha: g.alpha };
+      }
+      let birdEverySeconds: number | null = null;
+      if (phase === "field") birdEverySeconds = 2.5;
+      else if (fieldAmount > 0.3) birdEverySeconds = 4;
+      else if (state.supportFactor > 0) birdEverySeconds = tuning.guides.support.chirpEverySeconds * (1 + 1.3 * (1 - state.supportFactor));
+      audio.update(dt, listener, state.distress, { running, voiceReduction: state.voiceReduction, guides: guideAudio, birdEverySeconds });
+
+      // Visuals: Distress darkens, Light pushes the fog back and warms the sky, the rabbit thins
+      // the fog, and the meadow is the brightest place. All smoothed.
+      visDistress = smooth(visDistress, state.distress, dt, tuning.visual.blurRampSeconds);
+      visLight = smooth(visLight, state.light, dt, tuning.visual.lightRampSeconds);
+      fieldAmount = smooth(fieldAmount, edge ? fieldMix(distanceOut, tuning) : 0, dt, tuning.visual.fieldRampSeconds);
+      const vis = visualParams({ distress: visDistress, light: visLight, rabbit: state.rabbitFactor, field: fieldAmount, brightness: dev.brightness }, tuning);
       scene.fogDensity = vis.fogDensity;
       scene.fogColor = new Color3(...vis.sky);
       scene.clearColor = new Color4(...vis.sky, 1);
       light.intensity = vis.ambient;
+      groundMat.diffuseColor.copyFromFloats(...vis.ground);
 
       // Stillness blur and tunnel vision, always smoothed, stepped down on slow devices.
-      blurAmount = smooth(blurAmount, blurTarget(state.distress, state.stillSeconds, state.intensity, tuning), dt, tuning.visual.blurRampSeconds);
+      blurAmount = smooth(blurAmount, blurTarget(state.distress, state.stillSeconds, state.intensity, tuning) * (1 - tuning.guides.support.blurClear * state.supportFactor), dt, tuning.visual.blurRampSeconds);
       vignetteAmount = smooth(vignetteAmount, vignetteTarget(state.distress, tuning), dt, tuning.visual.blurRampSeconds);
       const level = governor.update(dt);
       if (level !== qualityLevel) {
@@ -283,7 +356,8 @@ async function start(options: BeginOptions): Promise<void> {
       dev.readout.light = state.light;
       dev.readout.voices = audio.voices.emitters.length;
       dev.readout.stamina = stamina.level;
-      dev.readout.deer = `${deer.state}${following.has("deer") ? ", following" : ""}`;
+      dev.readout.guides = GUIDE_ORDER.map((id) => `${id[0].toUpperCase()}:${guides.guides[id].visible ? (following.has(id) ? "follow" : guides.guides[id].state) : "-"}`).join(" ");
+      dev.readout.phase = phase;
       dev.readout.fps = engine.getFps();
       dev.readout.quality = qualityLevel;
     }

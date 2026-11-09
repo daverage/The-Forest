@@ -12,6 +12,8 @@ export interface Tree {
   z: number;
   /** Trunk scale multiplier (thickness), 0.8–1.3. */
   scale: number;
+  /** Stable 0–1 value used to thin trees out near the forest edge. */
+  r: number;
 }
 
 export interface TileConfig {
@@ -38,8 +40,9 @@ export function treesForTile(cx: number, cz: number, cfg: TileConfig, seed = 1):
     const x = (cx + rng()) * cfg.tileSize;
     const z = (cz + rng()) * cfg.tileSize;
     const scale = 0.8 + rng() * 0.5;
+    const r = rng();
     if (Math.hypot(x, z) < cfg.clearingRadius) continue;
-    trees.push({ x, z, scale });
+    trees.push({ x, z, scale, r });
   }
   return trees;
 }
@@ -59,6 +62,24 @@ export function treesAround(px: number, pz: number, cfg: TileConfig, radiusTiles
  * part of the movement that goes into the trunk, the player slides around trees
  * instead of stopping dead (GDD: Accessibility, "no getting stuck").
  */
+export interface Flower {
+  x: number;
+  z: number;
+  /** 0–1 index into the flower palette. */
+  hue: number;
+  size: number;
+}
+
+/** Wildflowers for a tile, generated from its coordinates (used in the field). */
+export function flowersForTile(cx: number, cz: number, count: number, tileSize: number, seed = 7): Flower[] {
+  const rng = createRng(hashTile(cx, cz, seed));
+  const out: Flower[] = [];
+  for (let i = 0; i < count; i++) {
+    out.push({ x: (cx + rng()) * tileSize, z: (cz + rng()) * tileSize, hue: rng(), size: 0.7 + rng() * 0.6 });
+  }
+  return out;
+}
+
 export function resolveTrunks(
   pos: { x: number; z: number },
   trees: readonly Tree[],

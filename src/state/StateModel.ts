@@ -33,8 +33,15 @@ export class StateModel {
   exitHoldSeconds = 0;
   /** Seconds Distress has been at peak (drives check-in and auto-ease). */
   peakSeconds = 0;
-  /** Seconds the deer has been followed (decays when not). Drives its build-up and voice reduction. */
-  deerFollowSeconds = 0;
+  /** Seconds each guide has been followed (decays when not). Drives each guide's build-up. */
+  readonly followSeconds: Record<GuideId, number> = { rabbit: 0, deer: 0, support: 0 };
+  /**
+   * When set, Distress eases towards this value and nothing else moves it:
+   * the forest edge and the field (GDD: phases 5 and 6). Null in the forest.
+   */
+  settleTarget: number | null = null;
+  /** At the edge and in the field Light stays full: the guides rest and nothing drains it. */
+  lightLocked = false;
   readonly everFollowed = new Set<GuideId>();
 
   constructor(
@@ -45,12 +52,20 @@ export class StateModel {
   /** 0.3 → 1 over 30 s of following: the effect builds the longer you stay. */
   get deerFactor(): number {
     const d = this.tuning.guides.deer;
-    return Math.min(1, d.startFactor + ((1 - d.startFactor) * this.deerFollowSeconds) / d.buildSeconds);
+    return Math.min(1, d.startFactor + ((1 - d.startFactor) * this.followSeconds.deer) / d.buildSeconds);
+  }
+
+  /** 0–1 build-up of the rabbit (fog thins) and the third guide (blur clears, birdsong). */
+  get rabbitFactor(): number {
+    return Math.min(1, this.followSeconds.rabbit / this.tuning.guides.rabbit.buildSeconds);
+  }
+  get supportFactor(): number {
+    return Math.min(1, this.followSeconds.support / this.tuning.guides.support.buildSeconds);
   }
 
   /** How many voices the deer has quietened: one fewer every 20 s of following. */
   get voiceReduction(): number {
-    return Math.floor(this.deerFollowSeconds / this.tuning.guides.deer.voiceDropEverySeconds);
+    return Math.floor(this.followSeconds.deer / this.tuning.guides.deer.voiceDropEverySeconds);
   }
 
   get exitUnlocked(): boolean {
@@ -90,9 +105,16 @@ export class StateModel {
     // The deer's effect builds the longer it is followed, and eases Distress
     // down to a floor rather than erasing it.
     const deer = input.following.has("deer");
-    this.deerFollowSeconds = deer ? this.deerFollowSeconds + dt : Math.max(0, this.deerFollowSeconds - 2 * dt);
+    for (const id of ['rabbit', 'deer', 'support'] as const) {
+      this.followSeconds[id] = input.following.has(id) ? this.followSeconds[id] + dt : Math.max(0, this.followSeconds[id] - 2 * dt);
+    }
     if (deer && next > g.deer.distressFloor) {
       next = Math.max(g.deer.distressFloor, next - g.deer.distressFall * this.deerFactor * dt);
+    }
+    if (this.settleTarget !== null) {
+      // Edge and field: Distress glides to the target, whatever else is going on.
+      const rate = this.tuning.edge.settleRate * dt;
+      next = this.distress + Math.max(-rate, Math.min(rate, this.settleTarget - this.distress));
     }
     this.distress = clamp(next, 0, 100);
 
@@ -100,8 +122,9 @@ export class StateModel {
     // Every guide helps; together they help more. Drains only with no guide.
     const l = this.tuning.light;
     const count = input.following.size;
-    const lightDelta =
-      count === 0
+    const lightDelta = this.lightLocked
+      ? Math.max(0, Math.min(1, (100 - this.light) / Math.max(dt, 1e-6)))
+      : count === 0
         ? -l.lostGuideDrain
         : count * l.perGuideRise + (count === 3 ? l.allThreeBonus : 0);
     this.light = clamp(this.light + lightDelta * dt, 0, 100);

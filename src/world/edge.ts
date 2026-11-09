@@ -1,0 +1,43 @@
+/**
+ * The way out (GDD: phases 5 and 6). When the exit unlocks, an origin and a
+ * heading are fixed. Measured along that heading, the trees thin out and give
+ * way to a sunlit meadow, so the forest edge appears ahead along the guides'
+ * path. Pure maths, no Babylon.
+ */
+import type { Tuning } from "../state/StateModel";
+import type { Tree } from "./tiles";
+
+export interface EdgeLine {
+  ox: number;
+  oz: number;
+  /** Heading in radians; direction = (sin, cos). */
+  heading: number;
+}
+
+const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
+
+/** Signed distance along the edge heading from the origin. */
+export function along(edge: EdgeLine, x: number, z: number): number {
+  return (x - edge.ox) * Math.sin(edge.heading) + (z - edge.oz) * Math.cos(edge.heading);
+}
+
+/** Fraction of trees kept at this distance: 1 in the forest, 0 in the meadow. */
+export function keepFraction(distance: number, tuning: Tuning): number {
+  const e = tuning.edge;
+  return 1 - clamp01((distance - e.thinStart) / (e.thinEnd - e.thinStart));
+}
+
+export function thinTrees(trees: readonly Tree[], edge: EdgeLine | null, tuning: Tuning): Tree[] {
+  if (!edge) return trees.slice();
+  return trees.filter((t) => t.r < keepFraction(along(edge, t.x, t.z), tuning));
+}
+
+/** 0 in the forest, 1 in the meadow: drives sky, ground and light. */
+export function fieldMix(distance: number, tuning: Tuning): number {
+  const e = tuning.edge;
+  return clamp01((distance - e.thinStart * 2) / (e.fieldStart - e.thinStart * 2));
+}
+
+export function inField(distance: number, tuning: Tuning): boolean {
+  return distance >= tuning.edge.fieldStart;
+}
