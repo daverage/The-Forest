@@ -25,7 +25,6 @@ import { WindPlugin, windState } from "./wind";
 import { speciesAt, treeLook, type Cover, type Species, type Tuft } from "../world/scatter";
 import type { Flower, Tree } from "../world/tiles";
 import flowerData from "./flowerData.json";
-import propData from "./propData.json";
 
 type Rgb = readonly number[];
 const tint = (c: Rgb, k: number, v: number): number[] => {
@@ -197,8 +196,8 @@ export class Scenery {
   private readonly grass: Instanced;
   private readonly flowers: Instanced[];
   private readonly hills: Mesh;
-  private readonly clouds: Mesh;
-  private readonly cloudsMat: StandardMaterial;
+  private readonly farHills: Mesh;
+  private readonly farHillsMat: StandardMaterial;
   private readonly hillsMat: StandardMaterial;
   private readonly sunGlow: Mesh;
   private readonly sunGlowMat: StandardMaterial;
@@ -425,6 +424,14 @@ export class Scenery {
     }
     const grassMesh = Mesh.MergeMeshes(blades, true, true) as Mesh;
     grassMesh.name = "grass";
+    // Darker at the root, lighter at the tip: the cheapest way to give a meadow depth and shade.
+    const gp = grassMesh.getVerticesData("position") as number[];
+    const gc: number[] = [];
+    for (let i = 1; i < gp.length; i += 3) {
+      const t = 0.5 + 0.5 * Math.min(1, Math.max(0, gp[i] / 0.7));
+      gc.push(t, t, t, 1);
+    }
+    grassMesh.setVerticesData("color", gc);
     const grassMat = litMaterial(scene, "grass");
     new WindPlugin(grassMat, sc.wind.grassAmount, sc.wind.speed * 1.4);
     grassMat.emissiveColor = new Color3(0.08, 0.12, 0.05);
@@ -448,85 +455,44 @@ export class Scenery {
     });
 
     // Rolling hills far away, so the meadow has a horizon with depth in it. They follow the player (they are very far).
-    // Gobkit's low-poly hills (CC0, baked by tools/make-props.py), laid round the horizon with varied width, height and turn.
-    const vd = new VertexData();
-    const pos: number[] = [];
-    const nrm: number[] = [];
-    const idx: number[] = [];
-    let seed = 77;
-    const rnd = () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296);
-    const kit = sc.hills;
-    for (let i = 0; i < kit.count; i++) {
-      const prop = propData.hills[i % propData.hills.length];
-      const a = ((i + rnd() * 0.5) / kit.count) * Math.PI * 2;
-      const w = kit.width[0] + rnd() * (kit.width[1] - kit.width[0]);
-      const yaw = rnd() * Math.PI * 2;
-      const cy = Math.cos(yaw);
-      const sy = Math.sin(yaw);
-      const hm = kit.heightScale * (0.7 + rnd() * 0.6);
-      for (let k = 0; k < prop.positions.length; k += 3) {
-        const x = prop.positions[k] * w;
-        const z = prop.positions[k + 2] * w;
-        pos.push(Math.sin(a) * kit.radius + x * cy + z * sy, prop.positions[k + 1] * w * hm - 2, Math.cos(a) * kit.radius - x * sy + z * cy);
-        const nx = prop.normals[k];
-        const nz = prop.normals[k + 2];
-        nrm.push(nx * cy + nz * sy, prop.normals[k + 1], -nx * sy + nz * cy);
-        idx.push(idx.length);
+    // Rolling hills far away, in two layers (the far one paler and bluer, as distant land looks), smooth and evenly lit so there are
+    // no hard facets or seams. They follow the player (they are very far).
+    const hillRing = (name: string, radius: number, height: number, phase: number): { mesh: Mesh; mat: StandardMaterial } => {
+      const ring = sc.hills.segments;
+      const pos: number[] = [];
+      const idx: number[] = [];
+      for (let i = 0; i <= ring; i++) {
+        const a = (i / ring) * Math.PI * 2;
+        const h = height * (0.55 + 0.3 * Math.sin(a * 3 + phase) + 0.25 * Math.sin(a * 7 + phase * 3) + 0.12 * Math.sin(a * 13 + phase * 5));
+        for (const [r, y] of [[radius + 40, -2], [radius, h * 0.6], [radius - 35, 0]] as const) pos.push(Math.sin(a) * r, y, Math.cos(a) * r);
       }
-    }
-    vd.positions = pos;
-    vd.normals = nrm;
-    vd.indices = idx;
-    this.hills = new Mesh("hills", scene);
-    vd.applyToMesh(this.hills);
-    this.hillsMat = new StandardMaterial("hillsMat", scene);
-    this.hillsMat.diffuseColor = Color3.FromArray(sc.hills.color);
-    this.hillsMat.specularColor = Color3.Black();
-    this.hillsMat.backFaceCulling = false;
-    this.hills.material = this.hillsMat;
-    this.hills.isPickable = false;
-    this.hills.alwaysSelectAsActiveMesh = true;
-    this.hills.setEnabled(false);
-
-    // Gobkit's low-poly clouds (CC0), a ring of them well inside the far plane, slowly turning unless motion is reduced.
-    const cp: number[] = [];
-    const cn: number[] = [];
-    const ci: number[] = [];
-    for (let i = 0; i < sc.clouds.count; i++) {
-      const prop = propData.clouds[i % propData.clouds.length];
-      const a = ((i + rnd() * 0.6) / sc.clouds.count) * Math.PI * 2;
-      const r = sc.clouds.radius[0] + rnd() * (sc.clouds.radius[1] - sc.clouds.radius[0]);
-      const w = sc.clouds.width[0] + rnd() * (sc.clouds.width[1] - sc.clouds.width[0]);
-      const y = sc.clouds.height[0] + rnd() * (sc.clouds.height[1] - sc.clouds.height[0]);
-      const yaw = rnd() * Math.PI * 2;
-      const cyw = Math.cos(yaw);
-      const syw = Math.sin(yaw);
-      for (let k = 0; k < prop.positions.length; k += 3) {
-        const x = prop.positions[k] * w;
-        const z = prop.positions[k + 2] * w;
-        cp.push(Math.sin(a) * r + x * cyw + z * syw, y + prop.positions[k + 1] * w, Math.cos(a) * r - x * syw + z * cyw);
-        const nx = prop.normals[k];
-        const nz = prop.normals[k + 2];
-        cn.push(nx * cyw + nz * syw, prop.normals[k + 1], -nx * syw + nz * cyw);
-        ci.push(ci.length);
+      for (let i = 0; i < ring; i++) {
+        const o = i * 3;
+        idx.push(o, o + 3, o + 1, o + 1, o + 3, o + 4, o + 1, o + 4, o + 2, o + 2, o + 4, o + 5);
       }
-    }
-    const cvd = new VertexData();
-    cvd.positions = cp;
-    cvd.normals = cn;
-    cvd.indices = ci;
-    this.clouds = new Mesh("clouds", scene);
-    cvd.applyToMesh(this.clouds);
-    this.cloudsMat = new StandardMaterial("cloudsMat", scene);
-    this.cloudsMat.diffuseColor = new Color3(0.92, 0.95, 1);
-    this.cloudsMat.emissiveColor = new Color3(0.55, 0.58, 0.62);
-    this.cloudsMat.specularColor = Color3.Black();
-    this.cloudsMat.backFaceCulling = false;
-    this.cloudsMat.fogEnabled = false;
-    this.clouds.material = this.cloudsMat;
-    this.clouds.isPickable = false;
-    this.clouds.alwaysSelectAsActiveMesh = true;
-    this.clouds.setEnabled(false);
+      const vd = new VertexData();
+      vd.positions = pos;
+      vd.indices = idx;
+      vd.normals = [];
+      VertexData.ComputeNormals(pos, idx, vd.normals);
+      const mesh = new Mesh(name, scene);
+      vd.applyToMesh(mesh);
+      const mat = new StandardMaterial(`${name}Mat`, scene);
+      mat.disableLighting = true; // an even colour: the fog and the sky do the shading
+      mat.specularColor = Color3.Black();
+      mat.backFaceCulling = false;
+      mesh.material = mat;
+      mesh.isPickable = false;
+      mesh.alwaysSelectAsActiveMesh = true;
+      mesh.setEnabled(false);
+      return { mesh, mat };
+    };
+    const near = hillRing("hills", sc.hills.radius, sc.hills.height, 0.7);
+    this.hills = near.mesh;
+    this.hillsMat = near.mat;
+    const far = hillRing("farHills", sc.hills.farRadius, sc.hills.farHeight, 2.4);
+    this.farHills = far.mesh;
+    this.farHillsMat = far.mat;
 
     for (const i of [this.ferns, this.rocks, this.logs, this.grass, ...this.flowers, this.stumps, ...Object.values(this.crownMeshes)]) i.mesh.setEnabled(false);
 
@@ -806,13 +772,15 @@ export class Scenery {
     this.sunGlow.setEnabled(on);
     this.sunGlowMat.alpha = field * field * 0.9;
     this.hills.setEnabled(on);
-    this.clouds.setEnabled(on);
-    this.clouds.position.x = x;
-    this.clouds.position.z = z;
-    this.cloudsMat.alpha = field * field * 0.6;
     this.hills.position.x = x;
     this.hills.position.z = z;
-    this.hillsMat.diffuseColor.copyFromFloats(this.tuning.scenery.hills.color[0] * (0.5 + 0.5 * field), this.tuning.scenery.hills.color[1] * (0.5 + 0.5 * field), this.tuning.scenery.hills.color[2] * (0.5 + 0.5 * field));
+    this.farHills.setEnabled(on);
+    this.farHills.position.x = x;
+    this.farHills.position.z = z;
+    const hc = this.tuning.scenery.hills;
+    const k = 0.45 + 0.55 * field;
+    this.hillsMat.emissiveColor.copyFromFloats(hc.color[0] * k, hc.color[1] * k, hc.color[2] * k);
+    this.farHillsMat.emissiveColor.copyFromFloats(hc.farColor[0] * k, hc.farColor[1] * k, hc.farColor[2] * k);
     this.moteAnchor.set(x, 0, z);
     const wantMotes = field > 0.4 && !this.reducedMotion;
     if (wantMotes && !this.motes.isStarted()) this.motes.start();

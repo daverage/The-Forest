@@ -575,7 +575,11 @@
       "alpha": 0.07,
       "fromLight": 50,
       "moonAlpha": 0.09,
-      "moonColor": [0.62, 0.72, 1],
+      "moonColor": [
+        0.62,
+        0.72,
+        1
+      ],
       "slantDegrees": 18,
       "radius": 14,
       "color": [
@@ -614,19 +618,21 @@
         0.28
       ]
     },
-    "clouds": {
-      "count": 6,
-      "radius": [140, 175],
-      "width": [40, 75],
-      "height": [60, 95]
-    },
     "hills": {
       "radius": 150,
-      "height": 26,
-      "count": 14,
-      "width": [170, 280],
-      "heightScale": 0.45,
-      "color": [0.18, 0.36, 0.24
+      "height": 22,
+      "color": [
+        0.3,
+        0.55,
+        0.38
+      ],
+      "segments": 72,
+      "farRadius": 185,
+      "farHeight": 34,
+      "farColor": [
+        0.5,
+        0.68,
+        0.74
       ]
     },
     "motes": {

@@ -162,3 +162,7 @@ Also decisions for the authors, listed in the GDD's Open questions: final name, 
 - **Meadow.** Flowers come from the Low Poly Nature Pack (custom licence: use allowed, redistributing the asset files is not; see CREDITS.md and re-check if the repository goes public). Hills and clouds come from Gobkit's nature kit (CC0). Both are baked into small JSON files by `tools/make-flowers.py` and `tools/make-props.py`.
 - **Light shafts were not really working.** They were limited to desktop and to Light above 50, and they were placed on trees up to 80 m away, where the fog hides them: a screenshot at full Light showed none. They now sit on the trees nearest the player, 30 of them, faint cold moonlight in the whole forest that warms as Light rises, on phones too.
 - **Shadows.** Contact shadows under every tree and crown shadows exist; there are no real shadow maps (too costly for the phone budget).
+
+### Phone check of the meadow (thirteenth round, afterwards)
+
+A screenshot from the owner's phone showed two faults in what I had just published: the Gobkit cloud was a huge hard-edged white polygon overhead (the owner took it for the sun; the sun is the soft glow behind it), and the Gobkit hills showed faceted, unevenly lit seams. Both were removed. The hills are back to a smooth ring, now in two layers (far one paler and bluer) with even colour, and the grass is shaded dark at the root and light at the tip to give the meadow depth. Lesson: I judged the clouds and hills on a desktop screenshot only.
