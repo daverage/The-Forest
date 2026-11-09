@@ -72,8 +72,29 @@ export function grassForTile(cx: number, cz: number, count: number, tileSize: nu
   return out;
 }
 
-/** A tree's species from where it stands (a separate hash, so forests stay as they were): about a quarter are birch. */
-export function speciesAt(x: number, z: number, birchShare: number): "conifer" | "birch" {
+export type Species = "spruce" | "fir" | "pine" | "birch" | "snag";
+
+/**
+ * A tree's species from where it stands (a separate hash, so forests keep their trees where they were):
+ * `shares` says how common each is, and need not add up to 1. The far tree line only ever uses conifers.
+ */
+export function speciesAt(x: number, z: number, shares: Record<Species, number>, conifersOnly = false): Species {
   const h = hash(Math.floor(x * 8), Math.floor(z * 8), 99) / 4294967296;
-  return h < birchShare ? "birch" : "conifer";
+  const order: Species[] = conifersOnly ? ["spruce", "fir"] : ["spruce", "fir", "pine", "birch", "snag"];
+  const total = order.reduce((t, k) => t + shares[k], 0);
+  let at = h * total;
+  for (const k of order) {
+    at -= shares[k];
+    if (at < 0) return k;
+  }
+  return order[order.length - 1];
+}
+
+/** Lean (radians) and extra height scale for a tree, from where it stands, so no two stand quite alike. */
+export function treeLook(x: number, z: number, maxLeanDegrees: number, heightVariation: number): { leanX: number; leanZ: number; height: number } {
+  const a = hash(Math.floor(x * 8), Math.floor(z * 8), 5) / 4294967296;
+  const b = hash(Math.floor(x * 8), Math.floor(z * 8), 6) / 4294967296;
+  const c = hash(Math.floor(x * 8), Math.floor(z * 8), 7) / 4294967296;
+  const max = (maxLeanDegrees * Math.PI) / 180;
+  return { leanX: (a * 2 - 1) * max, leanZ: (b * 2 - 1) * max, height: 1 + (c * 2 - 1) * heightVariation };
 }

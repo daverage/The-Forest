@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { coverForTile, grassForTile, speciesAt } from "./scatter";
+import { coverForTile, grassForTile, speciesAt, treeLook, type Species } from "./scatter";
+import tuning from "../state/tuning.json";
 
 const counts = { ferns: 14, rocks: 5, logs: 1 };
 
@@ -33,11 +34,33 @@ describe("ground cover and grass", () => {
     }
   });
 
-  it("makes about the requested share of birches, always the same for a place", () => {
-    let birch = 0;
-    for (let i = 0; i < 2000; i++) if (speciesAt(i * 1.37, i * -0.91, 0.25) === "birch") birch++;
-    expect(birch / 2000).toBeGreaterThan(0.18);
-    expect(birch / 2000).toBeLessThan(0.32);
-    expect(speciesAt(12.3, -4.5, 0.25)).toBe(speciesAt(12.3, -4.5, 0.25));
+  it("makes every species, in about the shares asked for, always the same for a place", () => {
+    const shares = tuning.scenery.species;
+    const counts: Record<Species, number> = { spruce: 0, fir: 0, pine: 0, birch: 0, snag: 0 };
+    const n = 6000;
+    for (let i = 0; i < n; i++) counts[speciesAt(i * 1.37, i * -0.91, shares)]++;
+    const total = Object.values(shares).reduce((a, b) => a + b, 0);
+    for (const k of Object.keys(counts) as Species[]) {
+      expect(counts[k] / n, k).toBeGreaterThan((shares[k] / total) * 0.75);
+      expect(counts[k] / n, k).toBeLessThan((shares[k] / total) * 1.25);
+    }
+    expect(speciesAt(12.3, -4.5, shares)).toBe(speciesAt(12.3, -4.5, shares));
+  });
+
+  it("the far tree line is only ever spruce or fir", () => {
+    for (let i = 0; i < 500; i++) expect(["spruce", "fir"]).toContain(speciesAt(i * 3.1, i * 1.7, tuning.scenery.species, true));
+  });
+
+  it("gives every tree its own small lean and height within the limits", () => {
+    const seen = new Set<string>();
+    for (let i = 0; i < 300; i++) {
+      const l = treeLook(i * 2.3, -i * 1.1, 4, 0.18);
+      expect(Math.abs(l.leanX)).toBeLessThanOrEqual((4 * Math.PI) / 180 + 1e-9);
+      expect(Math.abs(l.leanZ)).toBeLessThanOrEqual((4 * Math.PI) / 180 + 1e-9);
+      expect(l.height).toBeGreaterThanOrEqual(0.82 - 1e-9);
+      expect(l.height).toBeLessThanOrEqual(1.18 + 1e-9);
+      seen.add(l.height.toFixed(3));
+    }
+    expect(seen.size).toBeGreaterThan(100);
   });
 });

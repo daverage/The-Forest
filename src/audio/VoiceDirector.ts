@@ -64,6 +64,7 @@ export class VoiceDirector {
   private spawnTimer = 0;
   private readonly lastPlayed = new Map<string, number>();
   private murmur = false;
+  private silent = false;
 
   constructor(
     private intensity: IntensitySettings,
@@ -84,6 +85,19 @@ export class VoiceDirector {
    */
   setMurmur(on: boolean): void {
     this.murmur = on;
+  }
+
+  /**
+   * Once the way out opens the voices stop for good: no new line starts, and the ones sounding are allowed
+   * to finish. (They used to shrink to a far-off murmur, but playtesting found even that frightening in the
+   * meadow; the meadow is calm and has no voices.)
+   */
+  setSilent(on: boolean): void {
+    this.silent = on;
+  }
+
+  get isSilent(): boolean {
+    return this.silent;
   }
 
   /** How many voices may be active at this Distress (1 → intensity cap). */
@@ -127,6 +141,7 @@ export class VoiceDirector {
 
     this.spawnTimer -= dt;
     if (
+      !this.silent &&
       (this.murmur || distress >= this.tuning.voices.startDistress) &&
       this.spawnTimer <= 0 &&
       this.emitters.length < (this.murmur ? 1 : this.targetVoices(distress, reduction))

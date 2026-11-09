@@ -30,6 +30,8 @@ import { blurTarget, vignetteTarget, smooth } from "./visual/blur";
 import { treesAround, flowersForTile, resolveTrunks, steerAround, tileOf, type Flower, type Tree, type TileConfig } from "./world/tiles";
 import { coverForTile, grassForTile, type Cover, type Tuft } from "./world/scatter";
 import { Scenery } from "./visual/scenery";
+import { strideMetres } from "./audio/synth/footsteps";
+import { EdgeStatic, staticAmount } from "./visual/edgeStatic";
 import { along, fieldMix, horizonTrees, inField, keepFraction, thinTrees, type EdgeLine } from "./world/edge";
 import { visualParams } from "./visual/VisualDirector";
 import { createHud } from "./ui/hud";
@@ -93,6 +95,8 @@ async function start(options: BeginOptions): Promise<void> {
   const stamina = new Stamina(tuning);
   const postFx = new PostFX(scene, camera, tuning);
   const governor = new QualityGovernor(tuning);
+  const edgeStatic = new EdgeStatic(tuning);
+  let staticLevel = 0;
 
   // The guides: rabbit first, then the deer a minute later, then the fox (GDD: How guides appear).
   const guides = new GuideDirector(tuning, state.intensity, Math.random);
@@ -101,6 +105,7 @@ async function start(options: BeginOptions): Promise<void> {
   const pulse = new PulseSync(tuning.visual.pulseSeconds);
   const beacon = new Beacon(tuning);
   let elapsed = 0;
+  let walked = 0;
   let blurAmount = 0;
   let vignetteAmount = 0;
   let qualityLevel = 0;
@@ -241,6 +246,13 @@ async function start(options: BeginOptions): Promise<void> {
       camera.position.z = pose.z;
       camera.rotation.y = pose.yaw;
       refreshTiles(pose.x, pose.z);
+      // Footsteps: one each stride of actual walking (not when pushing against a trunk), on leaves in the forest and grass in the meadow.
+      walked += Math.hypot(pose.x - before.x, pose.z - before.z);
+      const stride = strideMetres(tuning.scenery.footsteps.strideMetres, running);
+      if (walked >= stride) {
+        walked = 0;
+        audio.footstep(fieldAmount > 0.5 ? "grass" : "leaves", running);
+      }
       // "Moving" is the player's intent, so pushing against a trunk is not rumination.
       const moving = input.forward !== 0;
 
@@ -283,7 +295,7 @@ async function start(options: BeginOptions): Promise<void> {
         phase = "edge";
         state.settleTarget = tuning.edge.distressAtEdge;
         state.lightLocked = true;
-        audio.voices.setMurmur(true);
+        audio.voices.setSilent(true); // the meadow has no voices (see VoiceDirector.setSilent)
         refreshTiles(pose.x, pose.z, true);
       }
       const distanceOut = edge ? along(edge, pose.x, pose.z) : 0;
@@ -304,14 +316,15 @@ async function start(options: BeginOptions): Promise<void> {
         if (g.visible) guideAudio[id] = { x: g.x, y: guideHeight[id], z: g.z, alpha: g.alpha };
       }
       let birdEverySeconds: number | null = null;
-      if (phase === "field") birdEverySeconds = 2.5;
-      else if (fieldAmount > 0.3) birdEverySeconds = 4;
+      if (phase === "field") birdEverySeconds = tuning.atmosphere.meadow.birdEverySeconds;
+      else if (fieldAmount > 0.3) birdEverySeconds = tuning.atmosphere.meadow.birdEverySeconds * 1.5;
       else if (state.supportFactor > 0) birdEverySeconds = tuning.guides.support.chirpEverySeconds * (1 + 1.3 * (1 - state.supportFactor));
       audio.update(dt, listener, state.distress, {
         running,
         voiceReduction: state.voiceReduction,
         guides: guideAudio,
         birdEverySeconds,
+        birdChorus: fieldAmount > 0.3,
         harmony: state.harmony,
         beacon: help,
         atmosphere: { distress: state.distress, light: state.light, rabbit: state.rabbitFactor, harmony: state.harmony, field: fieldAmount, maxBpm: state.intensity.maxHeartbeatBpm },
@@ -329,6 +342,7 @@ async function start(options: BeginOptions): Promise<void> {
       scene.clearColor = new Color4(...vis.sky, 1);
       light.intensity = vis.ambient;
       scenery.update(pose.x, pose.z, fieldAmount, vis.ground);
+      scenery.animate(dt, visLight, fieldAmount);
 
       // Stillness blur and tunnel vision, always smoothed, stepped down on slow devices.
       blurAmount = smooth(blurAmount, blurTarget(state.distress, state.stillSeconds, state.intensity, tuning) * (1 - tuning.guides.support.blurClear * state.supportFactor), dt, tuning.visual.blurRampSeconds);
@@ -340,6 +354,9 @@ async function start(options: BeginOptions): Promise<void> {
       }
       postFx.apply(blurAmount, vignetteAmount, qualityLevel < 1);
       postFx.grade(vis.grade, qualityLevel);
+      // Static at the screen edges: capped by the intensity, smoothed over seconds, never in the meadow, off on the slowest phones.
+      staticLevel = smooth(staticLevel, qualityLevel >= 2 ? 0 : staticAmount(visDistress, state.intensity.maxStatic, tuning) * (1 - fieldAmount), dt, 2.5);
+      edgeStatic.update(dt, staticLevel, state.intensity.maxStatic);
 
       dev.readout.distress = state.distress;
       dev.readout.light = state.light;

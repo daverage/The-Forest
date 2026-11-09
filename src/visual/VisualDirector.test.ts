@@ -42,3 +42,13 @@ describe("colour grade and grain", () => {
     }
   });
 });
+
+describe("brightness", () => {
+  it("dims the forest but never the meadow", () => {
+    const dim = (o: Partial<VisualInputs>) => visualParams({ ...base, brightness: 0.65, ...o }, tuning);
+    const full = (o: Partial<VisualInputs>) => visualParams({ ...base, brightness: 1, ...o }, tuning);
+    expect(dim({}).ambient).toBeLessThan(full({}).ambient);
+    expect(dim({ field: 1, light: 100 }).ambient).toBeCloseTo(full({ field: 1, light: 100 }).ambient, 6);
+    expect(dim({ field: 1, light: 100 }).sky[2]).toBeCloseTo(full({ field: 1, light: 100 }).sky[2], 6);
+  });
+});

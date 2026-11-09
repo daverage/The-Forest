@@ -70,3 +70,12 @@ The mix rules, the scheduling and the names stay; only the audio source changes.
 ## Acceptance test for this pass
 
 Play the forest on headphones at Standard, and say, for each Distress band (calm, 50, 90): is it uncomfortable in the way it should be? Is the heartbeat too loud or not loud enough? Do the rhymes feel eerie, or annoying? Does the meadow feel like relief when the drone falls away and the guitar comes in? The mix sliders are for exactly this.
+
+## The meadow (ninth playtest: "terrifying and monotonous, not calm beauty")
+
+- **No voices.** The edge and meadow used to keep one far-off murmur; it is gone. `VoiceDirector.setSilent` stops new lines once the way out opens.
+- **Music that does not repeat.** Five guitar phrases (six chord progressions in D major, four fingerpicking patterns, a different few-note tune on top each, a soft reverb) play one after another with 4 to 11 s of rest between, never the same one twice running, and about a quarter of the time one of the familiar tunes (Twinkle, London Bridge, Row Your Boat) returns on guitar, in tune. The wind and the pad swell and ease over about 19 and 27 s.
+- **Birdsong with variety.** Six kinds (warbler, thrush-like whistler, cuckoo-like two notes, wren's trill, dove's coo, tweet), two renderings of each, chosen by weight, never the same kind twice running, now and then a second bird answering from elsewhere.
+- **Footsteps** on leaves and on grass, one a stride (4 variants each, pitch and level varied).
+- **Whisper files.** The loader tries the other format if the first fails, so a browser that claims OGG but cannot decode it still gets the MP4; a line that has to fall back to the synthesised whisper is played at half level. The tuning panel's "voices from" readout shows how many files loaded (36 = all).
+- All placeholders in the sense of this plan: real recordings (guitar, birds, steps) replace these without changing the rules. Judged by numbers and spectrograms only; please listen and say what is wrong.

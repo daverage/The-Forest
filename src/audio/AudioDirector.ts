@@ -14,6 +14,8 @@ import { VoiceDirector, emitterPosition, type Emitter, type Listener } from "./V
 import { synthWhisper } from "./whisper";
 import { synthChime } from "./chime";
 import { synthChirp } from "./birdsong";
+import { synthFootstep, type Surface } from "./synth/footsteps";
+import { BIRD_KINDS, pickBird, synthBird, type BirdKind } from "./synth/meadow";
 import { MusicDirector, DEFAULT_GAINS, type MixGains } from "./MusicDirector";
 import { loadRealVoices } from "./realVoices";
 import { reliefOf, type MixInput } from "./mix";
@@ -41,6 +43,8 @@ export interface AudioFrame {
   guides?: Partial<Record<GuideId, GuideAudio>>;
   /** Seconds between bird chirps (fragments near the third guide, steady in the field); null for none. */
   birdEverySeconds?: number | null;
+  /** True in and near the meadow: then the birds are the full, varied chorus rather than a few fragments. */
+  birdChorus?: boolean;
   /** 0–1: how in step the guides are. Out of step their chimes are detuned and ragged; in step they ring as a chord. */
   harmony?: number;
   /** 0–1: when the player isn't following, chimes get louder, more frequent and carry further. */
@@ -64,6 +68,11 @@ export class AudioDirector {
   private paused = false;
   private readonly chimes = new Map<GuideId, { sound: StaticSound; timer: number }>();
   private birds: StaticSound[] = [];
+  /** The meadow's birds, one or two of each kind, so it sounds like many different birds. */
+  private meadowBirds = new Map<BirdKind, StaticSound[]>();
+  private lastBird: BirdKind | null = null;
+  private readonly steps: Record<Surface, StaticSound[]> = { leaves: [], grass: [] };
+  private stepIndex = 0;
   private birdTimer = 0;
   private chimeClock = 0;
   /** The atmosphere: drone, strings, pad, wind, heartbeat, rhymes, creaks, guitar. */
@@ -139,6 +148,27 @@ export class AudioDirector {
         }),
       );
     }
+    // Footsteps: four of each, so a walk never repeats one step.
+    const stepRng = createRng(31337);
+    for (const surface of ["leaves", "grass"] as const) {
+      for (let i = 0; i < 4; i++) {
+        const samples = synthFootstep(surface, ctx.sampleRate, stepRng);
+        const buffer = ctx.createBuffer(1, samples.length, ctx.sampleRate);
+        buffer.copyToChannel(samples as Float32Array<ArrayBuffer>, 0);
+        this.steps[surface].push(await this.engine.createSoundAsync(`step-${surface}-${i}`, buffer, { outBus: ambienceBus }));
+      }
+    }
+    const meadowRng = createRng(909);
+    for (const kind of BIRD_KINDS) {
+      const list: StaticSound[] = [];
+      for (let v = 0; v < 2; v++) {
+        const samples = synthBird(kind, ctx.sampleRate, meadowRng);
+        const buffer = ctx.createBuffer(1, samples.length, ctx.sampleRate);
+        buffer.copyToChannel(samples as Float32Array<ArrayBuffer>, 0);
+        list.push(await this.engine.createSoundAsync(`meadow-${kind}-${v}`, buffer, { spatialEnabled: true, spatialPanningModel: "equalpower", spatialDistanceModel: "inverse", spatialMinDistance: 3, spatialRolloffFactor: 0.35, outBus: ambienceBus }));
+      }
+      this.meadowBirds.set(kind, list);
+    }
     // Recorded or generated voice files where there are any; the synthesised whisper otherwise.
     const real = await loadRealVoices(this.ctx, new URL("audio/voices/", document.baseURI).href);
     this.realVoiceFiles = real.size;
@@ -147,7 +177,8 @@ export class AudioDirector {
       for (const wet of [false, true]) {
         let buffer = real.get(`${line.id}:${wet ? "wet" : "dry"}`);
         if (!buffer) {
-          const samples = synthWhisper(line.text, ctx.sampleRate, rng, wet);
+          // The synthesised whisper is the harsher of the two, so a line that has to fall back to it is made quieter.
+          const samples = synthWhisper(line.text, ctx.sampleRate, rng, wet).map((v) => v * this.tuning.audio.fallbackWhisperGain);
           buffer = ctx.createBuffer(1, samples.length, ctx.sampleRate);
           buffer.copyToChannel(samples as Float32Array<ArrayBuffer>, 0);
         }
@@ -202,7 +233,7 @@ export class AudioDirector {
 
     if (extras.atmosphere) this.music.update(dt, extras.atmosphere, listener, this.intensity.rhymeDistortion, gains);
     this.updateGuideChimes(dt, extras.guides ?? {}, extras.harmony ?? 0, extras.beacon ?? 0);
-    this.updateBirds(dt, listener, extras.birdEverySeconds ?? null);
+    this.updateBirds(dt, listener, extras.birdEverySeconds ?? null, extras.birdChorus ?? false);
     const { spawned, ended } = this.voices.update(dt, listener, distress, (extras.voiceReduction ?? 0) + Math.floor(relief * 2));
     for (const e of ended) this.playing.delete(e.id);
     for (const e of spawned) this.start(e, listener, distress, gains.echo);
@@ -256,8 +287,19 @@ export class AudioDirector {
     }
   }
 
-  /** Birdsong returns in fragments near the third guide, and steadily in the field. */
-  private updateBirds(dt: number, l: Listener, every: number | null): void {
+  /** One footstep on the given surface, a little different each time (running is a bit louder and sharper). */
+  footstep(surface: Surface, running: boolean): void {
+    const list = this.steps[surface];
+    if (list.length === 0 || this.paused) return;
+    this.stepIndex = (this.stepIndex + 1 + Math.floor(this.birdRng() * (list.length - 1))) % list.length;
+    const sound = list[this.stepIndex];
+    sound.volume = this.tuning.audio.footstepVolume * (running ? 1.4 : 1) * (0.75 + 0.5 * this.birdRng());
+    sound.playbackRate = 0.9 + 0.2 * this.birdRng();
+    sound.play();
+  }
+
+  /** Birdsong returns in fragments near the third guide, and in the meadow as a varied chorus. */
+  private updateBirds(dt: number, l: Listener, every: number | null, chorus: boolean): void {
     if (every === null || this.birds.length === 0) {
       this.birdTimer = 0;
       return;
@@ -265,12 +307,27 @@ export class AudioDirector {
     this.birdTimer -= dt;
     if (this.birdTimer > 0) return;
     this.birdTimer = every * (0.6 + 0.8 * this.birdRng());
-    const bird = this.birds[Math.floor(this.birdRng() * this.birds.length)];
-    const angle = this.birdRng() * Math.PI * 2;
-    const dist = 8 + this.birdRng() * 14;
-    bird.spatial.position.set(l.x + Math.sin(angle) * dist, 3 + this.birdRng() * 4, l.z + Math.cos(angle) * dist);
-    bird.volume = 0.6 + 0.4 * this.birdRng();
-    bird.play();
+    const place = (bird: StaticSound, volume: number) => {
+      const angle = this.birdRng() * Math.PI * 2;
+      const dist = 8 + this.birdRng() * 16;
+      bird.spatial.position.set(l.x + Math.sin(angle) * dist, 3 + this.birdRng() * 5, l.z + Math.cos(angle) * dist);
+      bird.volume = volume * (0.6 + 0.4 * this.birdRng());
+      bird.play();
+    };
+    if (!chorus) {
+      place(this.birds[Math.floor(this.birdRng() * this.birds.length)], 1);
+      return;
+    }
+    const m = this.tuning.atmosphere.meadow;
+    const kind = pickBird(this.birdRng(), this.lastBird);
+    this.lastBird = kind;
+    const list = this.meadowBirds.get(kind) ?? [];
+    if (list.length > 0) place(list[Math.floor(this.birdRng() * list.length)], 1);
+    // Sometimes a second, different bird answers from elsewhere.
+    if (this.birdRng() < m.birdPairChance) {
+      const other = this.meadowBirds.get(pickBird(this.birdRng(), kind)) ?? [];
+      if (other.length > 0) place(other[Math.floor(this.birdRng() * other.length)], 0.7);
+    }
   }
 
   /**

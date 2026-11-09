@@ -11,6 +11,7 @@ import { CreateCylinder } from "@babylonjs/core/Meshes/Builders/cylinderBuilder"
 import { CreatePlane } from "@babylonjs/core/Meshes/Builders/planeBuilder";
 import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial";
 import { DynamicTexture } from "@babylonjs/core/Materials/Textures/dynamicTexture";
+import { FresnelParameters } from "@babylonjs/core/Materials/fresnelParameters";
 import { Color3 } from "@babylonjs/core/Maths/math.color";
 import type { Scene } from "@babylonjs/core/scene";
 import type { GuideBehaviour } from "./GuideBehaviour";
@@ -18,8 +19,25 @@ import type { GuideId } from "../state/StateModel";
 
 const MAX_ALPHA = 0.8;
 
-type Shape = (add: Add, scene: Scene, s: number) => void;
-type Add = (m: Mesh, x: number, y: number, z: number, rx?: number) => Mesh;
+/** What a shape hands back so the model can animate it: legs swing, the tail sways, the ears flick, the head nods. */
+interface Rig {
+  legs: Array<{ node: TransformNode; phase: number }>;
+  tail?: TransformNode;
+  ears: TransformNode[];
+  head?: TransformNode;
+}
+type Shape = (b: Builder, scene: Scene) => Rig;
+
+interface Builder {
+  /** A mesh at a place on the body (natural-size metres, rescaled by the model). */
+  add(m: Mesh, x: number, y: number, z: number, parent?: TransformNode): Mesh;
+  /** An empty pivot at a place, to hang a limb on. */
+  pivot(name: string, x: number, y: number, z: number, parent?: TransformNode): TransformNode;
+  /** A leg that can swing: a thicker upper part, a bend, a slimmer lower part and a small foot, hanging from the hip. */
+  leg(x: number, y: number, z: number, upper: number, lower: number, thickness: number, phase: number): { node: TransformNode; phase: number };
+  /** An ellipsoid (a body part). */
+  blob(name: string, x: number, y: number, z: number, sx: number, sy: number, sz: number, parent?: TransformNode): Mesh;
+}
 
 interface Look {
   /** Emissive glow colour. */
@@ -30,44 +48,78 @@ interface Look {
   shape: Shape;
 }
 
-const deer: Shape = (add, scene, s) => {
-  const torso = add(CreateSphere("deer-torso", { diameter: 1, segments: 8 }, scene), 0, 0.85, 0);
-  torso.scaling.set(0.38 * s, 0.42 * s, 0.95 * s);
-  add(CreateCylinder("deer-neck", { height: 0.55, diameterTop: 0.1, diameterBottom: 0.16, tessellation: 8 }, scene), 0, 1.15, 0.5, 0.6);
-  const head = add(CreateSphere("deer-head", { diameter: 0.26, segments: 8 }, scene), 0, 1.38, 0.68);
-  head.scaling.set(0.8 * s, 0.8 * s, 1.2 * s);
-  for (const [x, z] of [[-0.12, 0.35], [0.12, 0.35], [-0.12, -0.35], [0.12, -0.35]]) {
-    add(CreateCylinder("deer-leg", { height: 0.65, diameter: 0.07, tessellation: 6 }, scene), x, 0.32, z);
+const deer: Shape = (b, scene) => {
+  b.blob("deer-torso", 0, 0.88, 0, 0.4, 0.44, 1.0);
+  b.blob("deer-chest", 0, 0.93, 0.36, 0.34, 0.4, 0.5);
+  // The neck leans forward and up from the shoulders to the head.
+  const neckBase = b.pivot("deer-neck", 0, 1.05, 0.45);
+  neckBase.rotation.x = 0.7;
+  b.add(CreateCylinder("deer-neck-m", { height: 0.5, diameterTop: 0.11, diameterBottom: 0.2, tessellation: 8 }, scene), 0, 0.25, 0, neckBase);
+  const head = b.pivot("deer-head", 0, 1.38, 0.7);
+  b.blob("deer-skull", 0, 0, 0, 0.17, 0.17, 0.3, head).rotation.x = 0.3;
+  b.blob("deer-muzzle", 0, -0.05, 0.16, 0.1, 0.09, 0.16, head);
+  const ears: TransformNode[] = [];
+  for (const x of [-1, 1]) {
+    const ear = b.pivot("deer-ear", 0.07 * x, 0.1, -0.04, head);
+    ear.rotation.z = -0.5 * x;
+    b.blob("deer-ear-m", 0, 0.08, 0, 0.05, 0.16, 0.03, ear);
+    ears.push(ear);
+    // Small, gentle antlers: a branching stick on each side.
+    const antler = b.pivot("deer-antler", 0.05 * x, 0.14, -0.06, head);
+    antler.rotation.z = -0.35 * x;
+    b.add(CreateCylinder("deer-antler-m", { height: 0.3, diameterTop: 0.012, diameterBottom: 0.03, tessellation: 4 }, scene), 0, 0.15, 0, antler);
+    const tine = b.pivot("deer-tine", 0, 0.18, 0, antler);
+    tine.rotation.z = -0.7 * x;
+    b.add(CreateCylinder("deer-tine-m", { height: 0.14, diameterTop: 0.01, diameterBottom: 0.02, tessellation: 4 }, scene), 0, 0.07, 0, tine);
   }
+  const tail = b.pivot("deer-tail", 0, 1.0, -0.5);
+  b.blob("deer-tail-m", 0, 0.03, -0.03, 0.06, 0.1, 0.07, tail);
+  const legs = [b.leg(-0.13, 0.78, 0.38, 0.4, 0.42, 0.075, 0), b.leg(0.13, 0.78, 0.38, 0.4, 0.42, 0.075, Math.PI), b.leg(-0.13, 0.78, -0.36, 0.4, 0.42, 0.08, Math.PI), b.leg(0.13, 0.78, -0.36, 0.4, 0.42, 0.08, 0)];
+  return { legs, tail, ears, head };
 };
 
 // Rabbit: small and round with two long upright ears and a tail.
-const rabbit: Shape = (add, scene, s) => {
-  const body = add(CreateSphere("rabbit-body", { diameter: 1, segments: 8 }, scene), 0, 0.2, 0);
-  body.scaling.set(0.3 * s, 0.28 * s, 0.45 * s);
-  const head = add(CreateSphere("rabbit-head", { diameter: 0.2, segments: 8 }, scene), 0, 0.33, 0.24);
-  head.scaling.set(0.9 * s, 0.9 * s, 1.1 * s);
-  for (const x of [-0.04, 0.04]) {
-    const ear = add(CreateSphere("rabbit-ear", { diameter: 1, segments: 6 }, scene), x, 0.5, 0.22);
-    ear.scaling.set(0.04 * s, 0.2 * s, 0.03 * s);
+const rabbit: Shape = (b, scene) => {
+  b.blob("rabbit-body", 0, 0.22, 0, 0.3, 0.3, 0.46);
+  b.blob("rabbit-haunch", 0, 0.2, -0.12, 0.34, 0.32, 0.3);
+  const head = b.pivot("rabbit-head", 0, 0.34, 0.26);
+  b.blob("rabbit-skull", 0, 0, 0, 0.19, 0.18, 0.24, head);
+  b.blob("rabbit-nose", 0, -0.02, 0.12, 0.07, 0.06, 0.07, head);
+  const ears: TransformNode[] = [];
+  for (const x of [-1, 1]) {
+    const ear = b.pivot("rabbit-ear", 0.04 * x, 0.08, -0.02, head);
+    ear.rotation.z = -0.18 * x;
+    b.blob("rabbit-ear-m", 0, 0.14, 0, 0.05, 0.26, 0.025, ear);
+    ears.push(ear);
   }
-  add(CreateSphere("rabbit-tail", { diameter: 0.1, segments: 6 }, scene), 0, 0.22, -0.24);
+  const tail = b.pivot("rabbit-tail", 0, 0.24, -0.27);
+  b.blob("rabbit-tail-m", 0, 0, 0, 0.12, 0.12, 0.12, tail);
+  const legs = [b.leg(-0.07, 0.15, 0.17, 0.08, 0.08, 0.05, 0), b.leg(0.07, 0.15, 0.17, 0.08, 0.08, 0.05, 0), b.leg(-0.1, 0.17, -0.14, 0.1, 0.07, 0.07, Math.PI), b.leg(0.1, 0.17, -0.14, 0.1, 0.07, 0.07, Math.PI)];
+  void scene;
+  return { legs, tail, ears, head };
 };
 
 // Fox: low and long, pointed ears, a big brush of a tail.
-const fox: Shape = (add, scene, s) => {
-  const body = add(CreateSphere("fox-body", { diameter: 1, segments: 8 }, scene), 0, 0.4, 0);
-  body.scaling.set(0.26 * s, 0.28 * s, 0.7 * s);
-  const head = add(CreateSphere("fox-head", { diameter: 0.22, segments: 8 }, scene), 0, 0.55, 0.42);
-  head.scaling.set(0.8 * s, 0.8 * s, 1.3 * s);
-  for (const x of [-0.05, 0.05]) {
-    add(CreateCylinder("fox-ear", { height: 0.12, diameterTop: 0, diameterBottom: 0.07, tessellation: 4 }, scene), x, 0.7, 0.4);
+const fox: Shape = (b, scene) => {
+  b.blob("fox-body", 0, 0.42, 0, 0.26, 0.28, 0.72);
+  b.blob("fox-chest", 0, 0.45, 0.22, 0.27, 0.3, 0.3);
+  const head = b.pivot("fox-head", 0, 0.56, 0.44);
+  b.blob("fox-skull", 0, 0, 0, 0.19, 0.17, 0.24, head);
+  const snout = b.add(CreateCylinder("fox-snout", { height: 0.18, diameterTop: 0.02, diameterBottom: 0.09, tessellation: 6 }, scene), 0, -0.03, 0.18, head);
+  snout.rotation.x = Math.PI / 2;
+  const ears: TransformNode[] = [];
+  for (const x of [-1, 1]) {
+    const ear = b.pivot("fox-ear", 0.06 * x, 0.08, -0.03, head);
+    ear.rotation.z = -0.15 * x;
+    b.add(CreateCylinder("fox-ear-m", { height: 0.15, diameterTop: 0, diameterBottom: 0.09, tessellation: 4 }, scene), 0, 0.07, 0, ear);
+    ears.push(ear);
   }
-  const tail = add(CreateSphere("fox-tail", { diameter: 1, segments: 8 }, scene), 0, 0.42, -0.55, -0.5);
-  tail.scaling.set(0.14 * s, 0.14 * s, 0.5 * s);
-  for (const [x, z] of [[-0.08, 0.25], [0.08, 0.25], [-0.08, -0.25], [0.08, -0.25]]) {
-    add(CreateCylinder("fox-leg", { height: 0.3, diameter: 0.05, tessellation: 6 }, scene), x, 0.15, z);
-  }
+  const tail = b.pivot("fox-tail", 0, 0.46, -0.38);
+  tail.rotation.x = -0.45;
+  b.blob("fox-tail-m", 0, 0, -0.26, 0.16, 0.16, 0.6, tail);
+  b.blob("fox-tail-tip", 0, 0, -0.52, 0.1, 0.1, 0.18, tail);
+  const legs = [b.leg(-0.09, 0.3, 0.26, 0.15, 0.16, 0.055, 0), b.leg(0.09, 0.3, 0.26, 0.15, 0.16, 0.055, Math.PI), b.leg(-0.09, 0.3, -0.26, 0.15, 0.16, 0.06, Math.PI), b.leg(0.09, 0.3, -0.26, 0.15, 0.16, 0.06, 0)];
+  return { legs, tail, ears, head };
 };
 
 const LOOKS: Record<GuideId, Look> = {
@@ -75,6 +127,38 @@ const LOOKS: Record<GuideId, Look> = {
   rabbit: { color: [1.0, 0.88, 0.55], halo: "rgb(255,236,170)", haloSize: 1.6, haloY: 0.3, shape: rabbit }, // soft white-gold
   support: { color: [1.0, 0.66, 0.28], halo: "rgb(255,190,110)", haloSize: 2.2, haloY: 0.45, shape: fox }, // warm amber
 };
+
+/**
+ * Join every static part of the animal into one mesh per moving part (body, head, each ear, each leg, the tail), so
+ * a guide costs about eight draw calls instead of thirty. Parts are merged while the animal is at rest, then
+ * hung back under the node that moves them.
+ */
+function mergeStaticParts(figure: TransformNode, rig: Rig): void {
+  const movers = new Set<TransformNode>([figure, ...rig.legs.map((l) => l.node), ...rig.ears]);
+  if (rig.tail) movers.add(rig.tail);
+  if (rig.head) movers.add(rig.head);
+  const groups = new Map<TransformNode, Mesh[]>();
+  for (const mesh of figure.getChildMeshes(false)) {
+    let owner: TransformNode | null = mesh.parent as TransformNode | null;
+    while (owner && !movers.has(owner)) owner = owner.parent as TransformNode | null;
+    const key = owner ?? figure;
+    (groups.get(key) ?? groups.set(key, []).get(key)!).push(mesh as Mesh);
+  }
+  figure.computeWorldMatrix(true);
+  for (const [owner, meshes] of groups) {
+    if (meshes.length < 2) continue;
+    owner.computeWorldMatrix(true);
+    for (const m of meshes) m.computeWorldMatrix(true);
+    const material = meshes[0].material;
+    const merged = Mesh.MergeMeshes(meshes, true, true, undefined, false, false);
+    if (!merged) continue;
+    // The merged vertices are in rest-pose world space; make them local to the node that moves them.
+    merged.bakeTransformIntoVertices(owner.getWorldMatrix().clone().invert());
+    merged.parent = owner;
+    merged.material = material;
+    merged.isPickable = false;
+  }
+}
 
 export class GuideModel {
   private readonly root: TransformNode;
@@ -84,6 +168,9 @@ export class GuideModel {
   private readonly body: StandardMaterial;
   private readonly haloMat: StandardMaterial;
   private clock = 0;
+  private readonly rig: Rig;
+  private swing = 0;
+  private readonly id: GuideId;
 
   constructor(
     scene: Scene,
@@ -92,23 +179,53 @@ export class GuideModel {
     private readonly beaconCfg: { haloScale: number; beamHeight: number; beamAlpha: number; beamWidth: number },
   ) {
     const look = LOOKS[id];
+    this.id = id;
     this.root = new TransformNode(`guide-${id}`, scene);
     this.body = new StandardMaterial(`${id}-glow`, scene);
     this.body.disableLighting = true;
     this.body.emissiveColor = new Color3(...look.color);
     this.body.fogEnabled = false; // guides must stay visible through fog
+    // A brighter rim and a softer middle, so each guide glows like light rather than reading as a flat cut-out.
+    const rim = new Color3(...look.color);
+    this.body.emissiveFresnelParameters = new FresnelParameters({ bias: 0.45, power: 1.6, leftColor: rim, rightColor: rim.scale(0.45) });
 
     // Models are authored at their natural size; `height` rescales relative to the deer's 1.2 m.
     const s = height / 1.2;
-    const add: Add = (m, x, y, z, rx = 0) => {
-      m.material = this.body;
-      m.parent = this.root;
-      m.position.set(x * s, y * s, z * s);
-      m.rotation.x = rx;
-      m.scaling.scaleInPlace(s);
-      return m;
+    const root = new TransformNode(`${id}-figure`, scene); // the animal, scaled; the halo and beam stay unscaled on this.root
+    root.parent = this.root;
+    const body = this.body;
+    const builder: Builder = {
+      add(m, x, y, z, parent) {
+        m.material = body;
+        m.parent = parent ?? root;
+        m.position.set(x, y, z);
+        m.isPickable = false;
+        return m;
+      },
+      pivot(name, x, y, z, parent) {
+        const n = new TransformNode(name, scene);
+        n.parent = parent ?? root;
+        n.position.set(x, y, z);
+        return n;
+      },
+      blob(name, x, y, z, sx, sy, sz, parent) {
+        const m = CreateSphere(name, { diameter: 1, segments: 8 }, scene);
+        m.scaling.set(sx, sy, sz);
+        return builder.add(m, x, y, z, parent);
+      },
+      leg(x, y, z, upper, lower, thickness, phase) {
+        const hip = builder.pivot("hip", x, y, z);
+        builder.add(CreateCylinder("upper", { height: upper, diameterTop: thickness * 1.3, diameterBottom: thickness, tessellation: 6 }, scene), 0, -upper / 2, 0, hip);
+        const knee = builder.pivot("knee", 0, -upper, 0, hip);
+        knee.rotation.x = 0.35; // a slight bend, like a real leg
+        builder.add(CreateCylinder("lower", { height: lower, diameterTop: thickness, diameterBottom: thickness * 0.7, tessellation: 6 }, scene), 0, -lower / 2, 0, knee);
+        builder.blob("foot", 0, -lower, 0.01, thickness * 0.9, thickness * 0.6, thickness * 1.3, knee);
+        return { node: hip, phase };
+      },
     };
-    look.shape(add, scene, s);
+    this.rig = look.shape(builder, scene);
+    root.scaling.setAll(s);
+    mergeStaticParts(root, this.rig);
 
     // Soft halo: a radial gradient on a camera-facing plane.
     const tex = new DynamicTexture(`${id}-halo-tex`, 128, scene, true);
@@ -156,9 +273,21 @@ export class GuideModel {
     this.root.setEnabled(g.visible);
     if (!g.visible) return;
     this.clock += dt;
-    const bob = g.moving ? Math.abs(Math.sin(this.clock * 6)) * 0.04 : 0;
+    const moving = g.moving ? 1 : 0;
+    this.swing += (moving - this.swing) * Math.min(1, dt * 5); // the legs ease in and out of walking
+    const rabbitHop = this.id === "rabbit";
+    const stride = this.clock * (rabbitHop ? 9 : 6.5);
+    const bob = rabbitHop ? Math.abs(Math.sin(stride)) * 0.1 * this.swing : Math.abs(Math.sin(stride * 2)) * 0.025 * this.swing;
     this.root.position.set(g.x, bob, g.z);
     this.root.rotation.y = g.facing;
+    for (const leg of this.rig.legs) leg.node.rotation.x = Math.sin(stride + leg.phase) * (rabbitHop ? 0.7 : 0.5) * this.swing;
+    if (this.rig.tail) this.rig.tail.rotation.z = Math.sin(this.clock * 2.2) * (0.25 + 0.2 * this.swing);
+    this.rig.ears.forEach((ear, i) => {
+      // An occasional flick, otherwise still.
+      const flick = Math.max(0, Math.sin(this.clock * 0.7 + i * 2.1) - 0.93) * 6;
+      ear.rotation.x = -flick * 0.6;
+    });
+    if (this.rig.head) this.rig.head.rotation.x = Math.sin(this.clock * 1.3) * 0.05 + this.swing * Math.sin(stride) * 0.06;
     this.body.alpha = MAX_ALPHA * g.alpha;
     this.haloMat.alpha = Math.min(1, (0.3 + 0.35 * pulse) * g.alpha * (1 + beacon * 0.8));
     // The glow swells as the beacon rises, so the guide is easy to pick out in the fog.

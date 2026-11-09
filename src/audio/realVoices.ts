@@ -29,7 +29,20 @@ export function voiceFiles(manifest: VoiceManifest, format: string): Array<{ key
   return out;
 }
 
-/** Fetch and decode the listed files, a few at a time. Missing or broken files are skipped. */
+/** The formats to try, best first: the chosen one, then the other (so a browser that claims OGG but can't decode it still gets the MP4). */
+export function formatOrder(formats: readonly string[], canPlayOgg: boolean): string[] {
+  const first = chooseFormat(formats, canPlayOgg);
+  if (!first) return [];
+  const aac = formats.find((f) => f === "mp4" || f === "m4a");
+  const order = [first];
+  for (const f of ["ogg", aac]) if (f && formats.includes(f) && !order.includes(f)) order.push(f);
+  return order;
+}
+
+/**
+ * Fetch and decode the listed files, a few at a time. A file that is missing or won't decode in the preferred
+ * format is tried in the other one; only if both fail does that line keep its synthesised whisper.
+ */
 export async function loadRealVoices(ctx: BaseAudioContext, directoryUrl: string): Promise<Map<string, AudioBuffer>> {
   const found = new Map<string, AudioBuffer>();
   try {
@@ -37,17 +50,20 @@ export async function loadRealVoices(ctx: BaseAudioContext, directoryUrl: string
     if (!res.ok) return found;
     const manifest = (await res.json()) as VoiceManifest;
     const canOgg = typeof document !== "undefined" && document.createElement("audio").canPlayType('audio/ogg; codecs="opus"') !== "";
-    const format = chooseFormat(manifest.formats ?? [], canOgg);
-    if (!format) return found;
-    const queue = voiceFiles(manifest, format);
+    const order = formatOrder(manifest.formats ?? [], canOgg);
+    if (order.length === 0) return found;
+    const queue = voiceFiles(manifest, order[0]).map((item) => ({ key: item.key, id: item.file.slice(0, item.file.lastIndexOf(".")) }));
     const worker = async () => {
       for (let item = queue.shift(); item; item = queue.shift()) {
-        try {
-          const r = await fetch(new URL(item.file, directoryUrl));
-          if (!r.ok) continue;
-          found.set(item.key, await ctx.decodeAudioData(await r.arrayBuffer()));
-        } catch {
-          /* this line keeps its synthesised whisper */
+        for (const format of order) {
+          try {
+            const r = await fetch(new URL(`${item.id}.${format}`, directoryUrl));
+            if (!r.ok) continue;
+            found.set(item.key, await ctx.decodeAudioData(await r.arrayBuffer()));
+            break;
+          } catch {
+            /* try the other format */
+          }
         }
       }
     };

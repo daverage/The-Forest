@@ -190,7 +190,9 @@
     "chimeCycleSeconds": 5,
     "chimeArpeggioGap": 0.35,
     "chimeDetuneCents": 45,
-    "voiceMakeup": 1.3
+    "voiceMakeup": 1.3,
+    "fallbackWhisperGain": 0.5,
+    "footstepVolume": 0.3
   },
   "visual": {
     "$comment": "Photosensitivity: static only at the edges, slow and low contrast. Verify with PEAT before release.",
@@ -198,7 +200,7 @@
     "staticUpdateHz": 8,
     "staticMaxContrast": 0.15,
     "minRampSeconds": 1,
-    "brightness": 0.95,
+    "brightness": 0.65,
     "skyCalm": [
       0.22,
       0.29,
@@ -264,7 +266,11 @@
       "bloomWeight": 0.3,
       "bloomThreshold": 0.82,
       "bloomKernel": 48
-    }
+    },
+    "staticFromDistress": 55,
+    "staticFullDistress": 90,
+    "staticClearInner": 0.62,
+    "staticBlockPixels": 3
   },
   "controls": {
     "$comment": "Defaults assume the player has never played a video game (Simple controls).",
@@ -363,11 +369,26 @@
     "creakRelief": 0.9,
     "whisperRelief": 0.75,
     "reliefRhymeCutoff": 0.7,
-    "reliefCreakCutoff": 0.8
+    "reliefCreakCutoff": 0.8,
+    "meadow": {
+      "$comment": "The meadow's sound (GDD: the field): guitar phrases over chord progressions with a few tune notes on top, and every so often one of the familiar tunes on guitar. Phrases are built in the background; the wind and pad slowly swell and ease so nothing sits still.",
+      "phraseVolume": 0.5,
+      "phraseCount": 5,
+      "gapSeconds": [
+        4,
+        11
+      ],
+      "tuneChance": 0.25,
+      "windSwellSeconds": 19,
+      "windSwell": 0.35,
+      "padSwellSeconds": 27,
+      "padSwell": 0.18,
+      "birdEverySeconds": 3.4,
+      "birdPairChance": 0.35
+    }
   },
   "scenery": {
     "$comment": "Look of the world (GDD: World and visual design). Grey-box low-poly, all thin instances so each kind is one draw call. Everything here is decoration; only trunks collide.",
-    "birchShare": 0.25,
     "trunkTopRatio": 0.6,
     "crownStartHeight": 3.2,
     "crownTiers": 4,
@@ -464,6 +485,103 @@
     "moonIntensity": 0.45,
     "normalStrength": 0.8,
     "meadowTexturePeriod": 5,
-    "barkRepeatsAlong": 6
+    "barkRepeatsAlong": 6,
+    "species": {
+      "spruce": 0.3,
+      "fir": 0.22,
+      "pine": 0.15,
+      "birch": 0.2,
+      "snag": 0.13
+    },
+    "spruce": {
+      "start": 2.0,
+      "tiers": 6,
+      "tierHeight": 3.4,
+      "step": 1.9,
+      "radius": 1.5,
+      "taper": 0.12,
+      "color": [
+        0.035,
+        0.1,
+        0.1
+      ]
+    },
+    "pine": {
+      "crownStart": 9.0,
+      "tiers": 2,
+      "tierHeight": 2.4,
+      "step": 1.6,
+      "radius": 3.0,
+      "taper": 0.3,
+      "color": [
+        0.07,
+        0.14,
+        0.07
+      ],
+      "trunkHeightScale": 1.25
+    },
+    "birchLeaves": {
+      "clusters": 4,
+      "radius": 1.6,
+      "height": 6.5,
+      "color": [
+        0.3,
+        0.46,
+        0.12
+      ],
+      "colorVariation": 0.3
+    },
+    "snag": {
+      "branches": 5,
+      "color": [
+        0.24,
+        0.21,
+        0.19
+      ],
+      "trunkColor": [
+        0.5,
+        0.47,
+        0.44
+      ]
+    },
+    "lean": {
+      "maxDegrees": 4,
+      "heightVariation": 0.18
+    },
+    "wind": {
+      "treeAmount": 0.011,
+      "grassAmount": 0.5,
+      "speed": 0.9,
+      "reducedMotionFactor": 0.15
+    },
+    "shadow": {
+      "alpha": 0.5,
+      "radius": 1.5,
+      "crownAlpha": 0.25,
+      "crownRadius": 3.4
+    },
+    "fern": {
+      "fronds": 7,
+      "length": 0.7,
+      "width": 0.11,
+      "tilt": 1.0
+    },
+    "shafts": {
+      "count": 9,
+      "height": 22,
+      "width": 1.6,
+      "alpha": 0.07,
+      "fromLight": 50,
+      "slantDegrees": 18,
+      "radius": 14,
+      "color": [
+        1,
+        0.95,
+        0.78
+      ]
+    },
+    "footsteps": {
+      "strideMetres": 1.1
+    }
   }
 }

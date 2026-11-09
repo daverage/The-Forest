@@ -98,6 +98,7 @@ export function startMelody(tune: readonly Note[], sampleRate: number, opts: Ren
   const noteLimit = Math.max(1, Math.floor(tune.length * stall));
   const renderNote = (i: number) => {
     const note = tune[i];
+    if (note.midi < 0) return; // a rest
     const progress = i / tune.length;
     const cents =
       (opts.detuneCents ? (rng() * 2 - 1) * opts.detuneCents : 0) - sag * progress * 320;

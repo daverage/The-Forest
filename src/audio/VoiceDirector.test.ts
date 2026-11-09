@@ -213,3 +213,17 @@ describe("voices really do overlap as Distress rises", () => {
     expect(averageActive(INTENSITY_PRESETS.standard, 15)).toBeLessThan(1);
   });
 });
+
+describe("silence (the way out and the meadow)", () => {
+  it("starts no new line once silent, and lets the ones sounding finish", () => {
+    const d = new VoiceDirector(INTENSITY_PRESETS.full, tuning, createRng(5), () => 3);
+    const at = { x: 0, z: 0, yaw: 0 };
+    for (let t = 0; t < 20; t += 0.1) d.update(0.1, at, 90);
+    expect(d.emitters.length).toBeGreaterThan(0);
+    d.setSilent(true);
+    let spawned = 0;
+    for (let t = 0; t < 60; t += 0.1) spawned += d.update(0.1, at, 90).spawned.length;
+    expect(spawned).toBe(0);
+    expect(d.emitters).toHaveLength(0);
+  });
+});

@@ -1,13 +1,20 @@
 import { describe, expect, it } from "vitest";
 import manifest from "../../public/audio/voices/manifest.json";
 import lines from "./voiceLines.json";
-import { chooseFormat, voiceFiles, type VoiceManifest } from "./realVoices";
+import { chooseFormat, formatOrder, voiceFiles, type VoiceManifest } from "./realVoices";
 
 // Vite lists the files that actually exist, so the test checks the manifest against the disk.
 const onDisk = Object.keys(import.meta.glob("../../public/audio/voices/*.{ogg,mp4,m4a}", { query: "?url" })).map((p) => p.split("/").pop());
 
 describe("voice files", () => {
   const m = manifest as VoiceManifest;
+
+  it("tries the other format when the preferred one fails", () => {
+    expect(formatOrder(["ogg", "mp4"], true)).toEqual(["ogg", "mp4"]);
+    expect(formatOrder(["ogg", "mp4"], false)).toEqual(["mp4", "ogg"]);
+    expect(formatOrder(["mp4"], true)).toEqual(["mp4"]);
+    expect(formatOrder([], true)).toEqual([]);
+  });
 
   it("prefers Opus in OGG, and falls back to AAC where OGG cannot play", () => {
     expect(chooseFormat(["ogg", "mp4"], true)).toBe("ogg");

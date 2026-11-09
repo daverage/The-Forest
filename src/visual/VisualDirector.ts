@@ -41,6 +41,8 @@ export function visualParams(i: VisualInputs, tuning: Tuning): VisualParams {
   // The atmosphere lightens with Light, and also as the guides come into step.
   const l = Math.max(clamp01(i.light / 100), tuning.harmony.visualWeight * clamp01(i.sync));
   const f = clamp01(i.field);
+  // The brightness setting is for the dark forest; the meadow is never dimmed below full, so it stays bright and calm.
+  const brightness = lerp(i.brightness, Math.max(1, i.brightness), f);
 
   let visibility = lerp(v.visibilityCalm, v.visibilityPeak, d);
   visibility = lerp(visibility, v.lightVisibility, l);
@@ -51,7 +53,7 @@ export function visualParams(i: VisualInputs, tuning: Tuning): VisualParams {
   let sky = mix3(v.skyCalm, v.skyPeak, d);
   sky = mix3(sky, v.skyDawn, l * 0.8);
   sky = mix3(sky, v.skyField, f);
-  const sky3 = sky.map((c) => Math.min(1, c * i.brightness)) as [number, number, number];
+  const sky3 = sky.map((c) => Math.min(1, c * brightness)) as [number, number, number];
 
   let ambient = lerp(v.ambientCalm, v.ambientPeak, d);
   ambient = lerp(ambient, v.ambientCalm + 0.2, l);
@@ -61,7 +63,7 @@ export function visualParams(i: VisualInputs, tuning: Tuning): VisualParams {
   return {
     fogDensity: 2 / (visibility / fogScale),
     sky: sky3,
-    ambient: Math.min(2, ambient * i.brightness),
+    ambient: Math.min(2, ambient * brightness),
     ground: mix3(v.groundColor, v.groundField, f),
     grade: {
       saturation: lerp(-lerp(v.grade.desaturationCalm, v.grade.desaturationPeak, d) * (1 - l), v.grade.saturationField, f),

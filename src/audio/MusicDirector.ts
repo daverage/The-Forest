@@ -16,7 +16,8 @@ import { atmosphereMix, type Mix, type MixInput } from "./mix";
 import { loadAmbience } from "./ambienceFiles";
 import { createRng, type Rng } from "./rng";
 import { synthCreak, synthDrone, synthHeartbeat, synthPad, synthStrings, synthWind } from "./synth/beds";
-import { GUITAR_RECIPE, RHYME_RECIPES, RHYME_TUNES, TWINKLE, pickTune, rhymeVariantFor, startMelody, variantFor, type RhymeTune, type RhymeVariant } from "./synth/melody";
+import { guitarPhrase, reverb } from "./synth/meadow";
+import { GUITAR_RECIPE, RHYME_RECIPES, RHYME_TUNES, pickTune, rhymeVariantFor, startMelody, variantFor, type RhymeTune, type RhymeVariant } from "./synth/melody";
 import type { Tuning } from "../state/StateModel";
 import type { Listener } from "./VoiceDirector";
 
@@ -59,7 +60,9 @@ export class MusicDirector {
   private skipNext = false;
   private readonly rhymes = new Map<string, StaticSound>(); // key: `${tune}/${variant}`
   private lastTune: RhymeTune | null = null;
-  private guitar: StaticSound | null = null;
+  /** The meadow's guitar: accompanied phrases and the familiar tunes, with their lengths in seconds. */
+  private meadowSounds: Array<{ sound: StaticSound; seconds: number; tune: boolean }> = [];
+  private lastMeadow = -1;
   private creaks: StaticSound[] = [];
   private rhymeTimer = 12;
   private creakTimer = 14;
@@ -150,12 +153,22 @@ export class MusicDirector {
         await tick();
       }
     }
-    const g = startMelody(TWINKLE, sr, GUITAR_RECIPE, createRng(77));
-    for (let i = 0; i < g.steps; i++) {
-      g.step(i);
-      if (i % 3 === 2) await tick();
+    // The meadow: accompanied guitar phrases (different chords, picking and tune each), and each familiar tune on guitar.
+    const m = this.tuning.atmosphere.meadow;
+    for (let i = 0; i < m.phraseCount; i++) {
+      const samples = guitarPhrase(sr, createRng(500 + i * 17), i);
+      this.meadowSounds.push({ sound: await this.engine.createSoundAsync(`meadow-phrase-${i}`, toBuffer(samples), { ...this.spatial(), outBus: this.musicBus }), seconds: samples.length / sr, tune: false });
+      await tick();
     }
-    this.guitar = await this.engine.createSoundAsync("guitar", toBuffer(g.finish()), { ...this.spatial(), outBus: this.musicBus });
+    for (const name of Object.keys(RHYME_TUNES) as RhymeTune[]) {
+      const g = startMelody(RHYME_TUNES[name].notes, sr, GUITAR_RECIPE, createRng(77 + name.length));
+      for (let i = 0; i < g.steps; i++) {
+        g.step(i);
+        if (i % 3 === 2) await tick();
+      }
+      const samples = reverb(g.finish(), sr, 0.3, 2);
+      this.meadowSounds.push({ sound: await this.engine.createSoundAsync(`meadow-tune-${name}`, toBuffer(samples), { ...this.spatial(), outBus: this.musicBus }), seconds: samples.length / sr, tune: true });
+    }
   }
 
   /** A built rhyme for this tune and variant, standing in a near variant, or Twinkle's, if it isn't built yet. */
@@ -175,7 +188,10 @@ export class MusicDirector {
     for (const name of ["drone", "strings", "pad", "wind", "night"] as const) {
       const bed = this.beds[name];
       if (!bed) continue;
-      bed.current += (mix[name] * gains[name] * gains.master - bed.current) * k;
+      // In the meadow the wind and the pad slowly swell and ease, so the bed never sits still.
+      const m = a.meadow;
+      const swell = name === "wind" ? 1 + m.windSwell * input.field * Math.sin((this.clock / m.windSwellSeconds) * 2 * Math.PI) : name === "pad" ? 1 + m.padSwell * input.field * Math.sin((this.clock / m.padSwellSeconds) * 2 * Math.PI + 1) : 1;
+      bed.current += (mix[name] * swell * gains[name] * gains.master - bed.current) * k;
       bed.sound.volume = Math.max(0, bed.current);
     }
 
@@ -243,11 +259,18 @@ export class MusicDirector {
       this.playSpatial(s, a.creakVolume * mix.creakLevel * gains.creaks * gains.master, 10 + this.rng() * 8, this.rng() * 360, 0, false);
     }
 
-    // The payoff: in the meadow the same tune returns, in tune, on a plucked string.
+    // The payoff: in the meadow it is calm. Guitar phrases play one after another with rests between, and now and then a familiar tune
+    // returns in tune. Never the same one twice running.
     this.guitarTimer -= dt;
-    if (mix.guitarAllowed && this.guitarTimer <= 0 && this.guitar) {
-      this.guitarTimer = a.guitarEverySeconds;
-      this.playSpatial(this.guitar, a.guitarVolume * gains.master, 5, -20 + this.rng() * 40, 0, true, 3);
+    if (mix.guitarAllowed && this.guitarTimer <= 0 && this.meadowSounds.length > 0) {
+      const m = a.meadow;
+      const wantTune = this.rng() < m.tuneChance;
+      const pool = this.meadowSounds.map((x, i) => ({ x, i })).filter(({ x, i }) => x.tune === wantTune && i !== this.lastMeadow);
+      const options = pool.length > 0 ? pool : this.meadowSounds.map((x, i) => ({ x, i })).filter(({ i }) => i !== this.lastMeadow);
+      const choice = options[Math.floor(this.rng() * options.length)];
+      this.lastMeadow = choice.i;
+      this.guitarTimer = choice.x.seconds + between(this.rng, m.gapSeconds);
+      this.playSpatial(choice.x.sound, m.phraseVolume * a.guitarVolume * 1.8 * gains.master, 4, -25 + this.rng() * 50, 0, true, choice.x.seconds);
       void listener;
     }
   }
@@ -262,7 +285,7 @@ export class MusicDirector {
   /** Stop everything (Eject). */
   stopAll(): void {
     for (const bed of Object.values(this.beds)) bed?.sound.stop();
-    for (const s of [...this.rhymes.values(), ...this.creaks, this.guitar]) s?.stop();
+    for (const s of [...this.rhymes.values(), ...this.creaks, ...this.meadowSounds.map((m) => m.sound)]) s?.stop();
     this.playing = [];
   }
 }
