@@ -21,7 +21,7 @@ import { Color3, Color4 } from "@babylonjs/core/Maths/math.color";
 import { Matrix, Quaternion, Vector3 } from "@babylonjs/core/Maths/math.vector";
 import type { Scene } from "@babylonjs/core/scene";
 import type { Tuning } from "../state/StateModel";
-import { WindPlugin, windState } from "./wind";
+import { FlapPlugin, WindPlugin, windState } from "./wind";
 import { speciesAt, treeLook, type Cover, type Species, type Tuft } from "../world/scatter";
 import type { Flower, Tree } from "../world/tiles";
 import flowerData from "./flowerData.json";
@@ -563,14 +563,19 @@ export class Scenery {
 
     // Life in the meadow: butterflies near the player and birds high above, each flock one draw call. Both are drawn flat and
     // "flap" by narrowing and widening (cheap, and it reads at this distance); they are set up here and moved in animate().
-    const wing = (side: number) => [0, 0.03, side * 0.1, 0.1, side * 0.13, -0.02, side * 0.07, -0.08, 0, -0.03];
-    this.butterflies = new Flock(
-      flatShape(scene, "butterfly", [wing(1), wing(-1)]),
-      sc.life.butterflies,
-      [[1, 0.62, 0.15], [1, 0.9, 0.3], [0.95, 0.95, 1], [0.45, 0.65, 1], [1, 0.5, 0.65]],
-    );
-    const bird = (side: number) => [0, 0.1, side * 0.5, -0.05, side * 0.62, -0.18, side * 0.12, -0.04, 0, -0.1];
-    this.birds = new Flock(flatShape(scene, "birds", [bird(1), bird(-1)]), sc.life.birds, [[0.1, 0.1, 0.13], [0.16, 0.15, 0.17], [0.92, 0.92, 0.95]]);
+    // Butterflies: two wings each (fore and hind), a thin body. Forward is +z; the wings lie flat and the shader lifts their tips.
+    const fore = (side: number) => [0, 0.03, side * 0.06, 0.1, side * 0.15, 0.1, side * 0.18, 0.02, side * 0.1, -0.03, 0, -0.02];
+    const hind = (side: number) => [0, -0.01, side * 0.1, -0.02, side * 0.14, -0.09, side * 0.08, -0.14, 0, -0.07];
+    const body = [-0.012, 0.1, 0.012, 0.1, 0.012, -0.12, -0.012, -0.12];
+    const butterflyMesh = flatShape(scene, "butterfly", [fore(1), fore(-1), hind(1), hind(-1), body]);
+    new FlapPlugin(butterflyMesh.material as StandardMaterial, 1.5, 15, false);
+    this.butterflies = new Flock(butterflyMesh, sc.life.butterflies, [[1, 0.62, 0.15], [1, 0.9, 0.3], [0.95, 0.95, 1], [0.45, 0.65, 1], [1, 0.5, 0.65]]);
+    // Birds: a tapered body with a tail and two long wings in three segments, so the wing bends as it beats.
+    const wingOf = (side: number) => [0, 0.12, side * 0.3, 0.15, side * 0.6, 0.08, side * 0.95, -0.1, side * 0.6, -0.12, side * 0.3, -0.12, 0, -0.14];
+    const fuselage = [0, 0.3, 0.05, 0.12, 0.04, -0.2, 0.0, -0.36, -0.04, -0.2, -0.05, 0.12];
+    const birdMesh = flatShape(scene, "birds", [wingOf(1), wingOf(-1), fuselage]);
+    new FlapPlugin(birdMesh.material as StandardMaterial, 0.55, 7, true);
+    this.birds = new Flock(birdMesh, sc.life.birds, [[0.1, 0.1, 0.13], [0.16, 0.15, 0.17], [0.92, 0.92, 0.95]]);
     this.butterflyState = Array.from({ length: sc.life.butterflies }, (_, i) => ({ ax: 0, az: 0, h: 0.5 + 1.3 * ((i * 0.37) % 1), phase: i * 1.9, speed: 0.8 + 0.5 * ((i * 0.61) % 1), vis: 0, here: false }));
 
     for (const i of [this.ferns, this.rocks, this.logs, this.grass, ...this.flowers, this.stumps, ...Object.values(this.crownMeshes)]) i.mesh.setEnabled(false);
@@ -859,9 +864,8 @@ export class Scenery {
       const z = b.az + Math.cos(wob * 0.7) * 1.8 + Math.cos(wob * 2.9) * 0.4;
       const y = b.h + Math.sin(wob * 1.6) * 0.35;
       const heading = Math.atan2(Math.cos(wob * 0.9) * 0.9, -Math.sin(wob * 0.7) * 0.7);
-      const flap = this.reducedMotion ? 0.7 : 0.25 + 0.75 * Math.abs(Math.cos(windState.time * (9 + (i % 4)) + b.phase));
       const size = life.butterflySize * b.vis * field;
-      this.butterflies.put(i, Matrix.Compose(new Vector3(size * flap, size, size), Quaternion.RotationYawPitchRoll(heading, 0.15 * Math.sin(wob * 2), 0), new Vector3(x, y, z)));
+      this.butterflies.put(i, Matrix.Compose(new Vector3(size, size, size), Quaternion.RotationYawPitchRoll(heading, 0.15 * Math.sin(wob * 2), 0), new Vector3(x, y, z)));
     });
     this.butterflies.commit();
     // Birds: slow circles high above the player, gliding most of the time with a few beats of the wings.
@@ -871,9 +875,8 @@ export class Scenery {
       const r = life.birdRadius[0] + (life.birdRadius[1] - life.birdRadius[0]) * ((i * 0.43) % 1);
       const h = life.birdHeight[0] + (life.birdHeight[1] - life.birdHeight[0]) * ((i * 0.71) % 1) + Math.sin(t * 0.2 + i) * 2;
       const heading = a + (spin > 0 ? Math.PI / 2 : -Math.PI / 2);
-      const beat = this.reducedMotion ? 0.8 : 0.8 + 0.2 * Math.sin(windState.time * 3.2 + i) * Math.max(0, Math.sin(windState.time * 0.35 + i * 1.7));
       const size = life.birdSize * field;
-      this.birds.put(i, Matrix.Compose(new Vector3(size * beat, size, size), Quaternion.RotationYawPitchRoll(heading, 0, 0.2 * Math.sin(t * 0.3 + i)), new Vector3(px + Math.sin(a) * r, h, pz + Math.cos(a) * r)));
+      this.birds.put(i, Matrix.Compose(new Vector3(size, size, size), Quaternion.RotationYawPitchRoll(heading, 0, 0.2 * Math.sin(t * 0.3 + i)), new Vector3(px + Math.sin(a) * r, h, pz + Math.cos(a) * r)));
     }
     this.birds.commit();
   }

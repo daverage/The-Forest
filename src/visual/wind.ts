@@ -49,3 +49,51 @@ export class WindPlugin extends MaterialPluginBase {
     };
   }
 }
+
+/**
+ * Wing beats for the meadow's butterflies and birds: a vertex-shader plugin that lifts the wing tips (the further out along the
+ * span, the more) in time, so the mesh stays one flat shape and the CPU does nothing. Each animal's phase comes from where it is,
+ * so they do not all beat together. `burst` (0 to 1) makes the beats come in bouts with gliding between, as a bird's do.
+ */
+export class FlapPlugin extends MaterialPluginBase {
+  private on = true;
+  private bursty = false;
+
+  /** `amount` is how far a tip rises per unit of distance from the body; `speed` is radians a second; `bursts` makes it beat then glide. */
+  constructor(material: StandardMaterial, private readonly amount: number, private readonly speed: number, bursts: boolean) {
+    super(material, "Flap", 201, { FLAP: false, FLAP_BURSTS: false });
+    this.bursty = bursts;
+    this._enable(true);
+  }
+
+  prepareDefines(defines: Record<string, unknown>): void {
+    defines.FLAP = this.on;
+    defines.FLAP_BURSTS = this.bursty;
+  }
+
+  getUniforms() {
+    return { ubo: [{ name: "flapParams", size: 3, type: "vec3" }], vertex: "uniform vec3 flapParams;" };
+  }
+
+  bindForSubMesh(uniformBuffer: UniformBuffer): void {
+    // Reduced motion: the wings hold still (the animal drifts), as the rest of the meadow's motion is softened.
+    uniformBuffer.updateFloat3("flapParams", windState.time * this.speed, this.amount * (windState.strength < 0.5 ? 0.15 : 1), windState.time);
+  }
+
+  getCustomCode(shaderType: string): Record<string, string> | null {
+    if (shaderType !== "vertex") return null;
+    return {
+      CUSTOM_VERTEX_UPDATE_WORLDPOS: `
+        #ifdef FLAP
+        float flapSize = length(finalWorld[0].xyz);
+        float flapPhase = finalWorld[3].x * 0.7 + finalWorld[3].z * 0.9;
+        float flapAmp = flapParams.y;
+        #ifdef FLAP_BURSTS
+        flapAmp *= smoothstep(-0.2, 0.5, sin(flapParams.z * 0.35 + flapPhase * 0.6));
+        #endif
+        worldPos.y += abs(positionUpdated.x) * flapSize * flapAmp * sin(flapParams.x + flapPhase);
+        #endif
+      `,
+    };
+  }
+}
