@@ -13,6 +13,8 @@ const RIGHT = ["ArrowRight", "d", "D"];
 
 export class InputSources {
   private readonly keys = new Set<string>();
+  /** The silent preview walks by itself (nobody is at the controls). */
+  autoWalk = false;
   private touch: { id: number; startX: number; startY: number; x: number; y: number } | null = null;
 
   constructor(
@@ -64,6 +66,7 @@ export class InputSources {
   read(): { input: MoveInput; turnDegPerSecond: number } {
     const c = this.tuning.controls;
     const any = (names: string[]) => names.some((n) => this.keys.has(n));
+    if (this.autoWalk) return { input: { forward: 1, turn: 0, run: false }, turnDegPerSecond: c.turnDegreesPerSecond };
     if (this.touch) {
       const turn = touchTurn(this.touch.x - this.touch.startX, window.innerWidth, this.tuning);
       // Slide up (towards the top of the screen) to run.

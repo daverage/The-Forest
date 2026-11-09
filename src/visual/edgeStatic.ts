@@ -37,7 +37,8 @@ export class EdgeStatic {
   private readonly ctx: CanvasRenderingContext2D | null;
   private acc = 0;
   private amount = 0;
-  private readonly reduced: boolean;
+  /** Set from the player's setting (and the device's): none at all when motion is reduced. */
+  reduced = false;
 
   constructor(private readonly tuning: Tuning, host: HTMLElement = document.body) {
     this.canvas = document.createElement("canvas");
@@ -48,7 +49,6 @@ export class EdgeStatic {
     this.canvas.setAttribute("aria-hidden", "true");
     host.appendChild(this.canvas);
     this.ctx = this.canvas.getContext("2d");
-    this.reduced = typeof matchMedia !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches;
   }
 
   /** `amount` is 0 to `maxStatic` (already smoothed by the caller). */

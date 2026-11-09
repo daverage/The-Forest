@@ -1,7 +1,6 @@
 /**
- * Title screen and content note (GDD: Responsible design → Before you start).
- * Interim version: the condensed content note, an intensity choice and "Not today".
- * Still to come: silent preview, controls card, country-based help page.
+ * Title screen and content note (GDD: Responsible design → Before you start). The full content note, an intensity
+ * choice, a short silent preview, settings, credits, and "Not today" (which goes to the help page).
  * Interface copy says "the experience", never "the game".
  */
 import type { IntensityName } from "../state/intensity";
@@ -11,10 +10,16 @@ export interface BeginOptions {
   intensity: IntensityName;
   /** Show the tuning panel (testing only). */
   devPanel: boolean;
+  /** A silent look at the forest: no voices, no sound at all, ends by itself. */
+  preview?: boolean;
+  /** Resume from saved progress (offered after an unfinished session). */
+  resume?: boolean;
 }
 
 export interface TitleHandlers {
   onBegin: (options: BeginOptions) => void;
+  onSettings: () => void;
+  onCredits: () => void;
 }
 
 export function showTitle(root: HTMLElement, handlers: TitleHandlers): void {
@@ -25,15 +30,20 @@ export function showTitle(root: HTMLElement, handlers: TitleHandlers): void {
       <p>This is an experience, not a game. It tries to show what anxiety, panic and
          intrusive thoughts can feel like from the inside.</p>
       <p>You will walk through a dark forest that seems to have no end. Whispering voices
-         will say cruel things about you, like "you're worthless" and "everyone hates you".
-         You'll hear a heartbeat getting faster. It is meant to be uncomfortable.</p>
+         will say cruel things about you, such as "you're worthless" and "everyone hates you".
+         You'll hear a heartbeat getting faster, and distorted music. Your vision will blur and,
+         at higher intensities, fill with static at the edges. It is meant to be uncomfortable.</p>
       <p>There are no jump scares and no flashing lights. You can't fail. You can stop at any
-         time with <strong>Eject</strong> (top right), and you'll be taken somewhere calm.</p>
-      <p>It may not be right for you if you're struggling right now, have recently been in
-         crisis or been bereaved, live with panic attacks or PTSD or hear voices and haven't
-         talked it through with someone who supports you, or are under 14 (if you're 14 to 17,
-         please play with an adult you trust nearby). It's fine to close this and come back
-         another day, or never. That's a good decision, not a failure.</p>
+         time with <strong>Eject</strong> (top right), and you'll always be taken somewhere calm.
+         It takes about five to ten minutes.</p>
+      <p><strong>It may not be right for you if:</strong></p>
+      <ul>
+        <li>you're struggling right now, or have recently been in crisis</li>
+        <li>you live with panic attacks or PTSD, or hear voices, and haven't talked this through with someone who supports you</li>
+        <li>you've recently been bereaved</li>
+        <li>you're under 14 (if you're 14 to 17, please play with an adult you trust nearby)</li>
+      </ul>
+      <p>It's fine to close this and come back another day, or never. That's a good decision, not a failure.</p>
 
       <fieldset class="intensity">
         <legend>How intense should it be?</legend>
@@ -43,24 +53,37 @@ export function showTitle(root: HTMLElement, handlers: TitleHandlers): void {
           <span><strong>Standard</strong>: harsher voices, more at once.</span></label>
         <label><input type="radio" name="intensity" value="full" />
           <span><strong>Full</strong>: the closest picture of a bad day.</span></label>
+        <p class="small">You can change this at any time from Pause.</p>
       </fieldset>
-
-      <p class="small">Walk with the arrow keys or W and S, turn with left and right or A and D.
-         On a phone, hold to walk and slide to turn (coming soon).</p>
 
       <div class="actions">
         <button id="begin" type="button">Choose this and begin</button>
+        <button id="preview" type="button">Watch a short silent preview</button>
         <a class="button" id="not-today" href="${helplines.fallback.url}" target="_blank" rel="noopener">Not today</a>
+      </div>
+      <div class="actions">
+        <button id="settings" type="button">Settings</button>
+        <button id="credits" type="button">Credits</button>
       </div>
 
       <label class="small dev"><input type="checkbox" id="dev-panel" /> Show tuning panel (for testing)</label>
-      <p class="small">Development build. The full safety screens are still being built.</p>
+      <p class="small privacy">We count how many people begin and finish, and nothing else: no cookies, no names, nothing about your device. If your browser says Do Not Track, we don't count you.</p>
     </section>`;
 
-  root.querySelector<HTMLButtonElement>("#begin")!.addEventListener("click", () => {
+  const begin = (extra: Partial<BeginOptions>) => {
     const intensity = root.querySelector<HTMLInputElement>('input[name="intensity"]:checked')!.value as IntensityName;
     const devPanel = root.querySelector<HTMLInputElement>("#dev-panel")!.checked;
     root.innerHTML = "";
-    handlers.onBegin({ intensity, devPanel });
+    handlers.onBegin({ intensity, devPanel, ...extra });
+  };
+  root.querySelector("#begin")!.addEventListener("click", () => begin({}));
+  root.querySelector("#preview")!.addEventListener("click", () => begin({ intensity: "gentle", preview: true }));
+  root.querySelector("#settings")!.addEventListener("click", () => {
+    root.innerHTML = "";
+    handlers.onSettings();
+  });
+  root.querySelector("#credits")!.addEventListener("click", () => {
+    root.innerHTML = "";
+    handlers.onCredits();
   });
 }

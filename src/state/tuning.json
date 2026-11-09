@@ -101,7 +101,8 @@
     },
     "followRelief": 0.6,
     "followReliefFloor": 20,
-    "unstickFadeSeconds": 1.0
+    "unstickFadeSeconds": 1.0,
+    "assistedOffRadiusFactor": 0.7
   },
   "exit": {
     "$comment": "All required: Light held at threshold for holdSeconds, harmony at or above harmonyThreshold, and each guide followed at least once.",
@@ -601,5 +602,8 @@
         0.28
       ]
     }
+  },
+  "preview": {
+    "seconds": 20
   }
 }

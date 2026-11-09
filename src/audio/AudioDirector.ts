@@ -71,6 +71,8 @@ export class AudioDirector {
   /** The meadow's birds, one or two of each kind, so it sounds like many different birds. */
   private meadowBirds = new Map<BirdKind, StaticSound[]>();
   private lastBird: BirdKind | null = null;
+  private guidesBus!: AudioBus;
+  private ambienceBus!: AudioBus;
   private readonly steps: Record<Surface, StaticSound[]> = { leaves: [], grass: [] };
   private stepIndex = 0;
   private birdTimer = 0;
@@ -109,7 +111,7 @@ export class AudioDirector {
     this.busGain = this.ceilingGain;
     this.voicesBus = await this.engine.createBusAsync("voices", { volume: this.busGain });
     const ctx = this.ctx;
-    const guidesBus = await this.engine.createBusAsync("guides", { volume: this.tuning.audio.chimeVolume });
+    this.guidesBus = await this.engine.createBusAsync("guides", { volume: this.tuning.audio.chimeVolume });
     // One chime per guide, each a different pitch. On phones only the first guide's (the fox's) is
     // HRTF (the budget is shared; GDD: Mobile limits), the others use cheaper panning.
     // Together they make a D major chord (D6, A5, F#5) when the guides are in step.
@@ -125,13 +127,13 @@ export class AudioDirector {
         spatialMinDistance: 2,
         spatialRolloffFactor: 0.5,
         maxInstances: 2,
-        outBus: guidesBus,
+        outBus: this.guidesBus,
       });
       this.chimes.set(id, { sound, timer: 0 });
     }
 
     // Birdsong: a handful of short chirps on an ambience bus (lowest HRTF priority: equal-power).
-    const ambienceBus = await this.engine.createBusAsync("ambience", { volume: this.tuning.audio.birdVolume });
+    const ambienceBus = (this.ambienceBus = await this.engine.createBusAsync("ambience", { volume: this.tuning.audio.birdVolume }));
     const birdRng = createRng(4242);
     for (let i = 0; i < 6; i++) {
       const samples = synthChirp(ctx.sampleRate, birdRng);
@@ -194,6 +196,21 @@ export class AudioDirector {
         this.sounds.set(this.key(line, wet), sound);
         this.durations.set(this.key(line, wet), buffer.duration);
       }
+    }
+  }
+
+  /** The player's volume sliders for the music (the guides' chimes) and the ambience (birds and footsteps). Voices and the rest go through the mix gains. */
+  setVolumes(music: number, ambience: number): void {
+    this.guidesBus?.setVolume(this.tuning.audio.chimeVolume * music);
+    this.ambienceBus?.setVolume(this.tuning.audio.birdVolume * ambience);
+  }
+
+  /** Mono audio: one channel instead of two. Where a voice is can then be seen on screen instead (subtitles and direction). */
+  setMono(on: boolean): void {
+    try {
+      this.ctx.destination.channelCount = on ? 1 : Math.min(2, this.ctx.destination.maxChannelCount || 2);
+    } catch {
+      /* some browsers keep the destination fixed; mono is then simply not applied */
     }
   }
 

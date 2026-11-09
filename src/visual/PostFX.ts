@@ -19,6 +19,8 @@ export class PostFX {
   private attached = false;
 
   private readonly pipeline: DefaultRenderingPipeline;
+  /** Reduce motion: no blur and no grain (GDD: Accessibility). */
+  reduceMotion = false;
   private readonly curves = new ColorCurves();
 
   constructor(
@@ -60,17 +62,17 @@ export class PostFX {
     this.curves.globalSaturation = grade.saturation;
     ip.contrast = grade.contrast;
     ip.exposure = grade.exposure;
-    this.pipeline.grain.intensity = grade.grain;
+    this.pipeline.grain.intensity = this.reduceMotion ? 0 : grade.grain;
     // Slow devices: drop the costly extras first (bloom and anti-aliasing at level 1, grain at level 2).
     this.pipeline.bloomEnabled = quality < 1;
     this.pipeline.fxaaEnabled = quality < 1;
-    this.pipeline.grainEnabled = quality < 2 && grade.grain > 0.05;
+    this.pipeline.grainEnabled = quality < 2 && !this.reduceMotion && grade.grain > 0.05;
   }
 
   /** `blur` 0–0.6, `vignette` 0–0.6 (both already smoothed). `allowBlur` is off on slow devices. */
   apply(blur: number, vignette: number, allowBlur: boolean): void {
     this.pipeline.imageProcessing.vignetteWeight = vignette * this.tuning.visual.vignetteWeightScale;
-    const kernel = allowBlur ? blurKernel(blur, this.tuning) : 0;
+    const kernel = allowBlur && !this.reduceMotion ? blurKernel(blur, this.tuning) : 0;
     if (kernel === this.kernel) return;
     this.kernel = kernel;
     if (kernel === 0) {

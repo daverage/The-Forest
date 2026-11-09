@@ -10,7 +10,9 @@ export interface OrientationHandlers {
 }
 
 export function watchOrientation(root: HTMLElement, handlers: OrientationHandlers): void {
-  const isPhone = window.matchMedia("(pointer: coarse)").matches;
+  // A phone: a touch screen whose pointer is coarse, or any touch device whose short side is phone-sized (some in-app
+  // browsers and embedded pages do not report a coarse pointer).
+  const isPhone = window.matchMedia("(pointer: coarse)").matches || (navigator.maxTouchPoints > 0 && Math.min(window.innerWidth, window.innerHeight) < 700);
   if (!isPhone) return;
 
   let dismissed = false;

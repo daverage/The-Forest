@@ -150,3 +150,24 @@ button:focus-visible {
 .breathe[data-phase="in"] .breathe-circle { transform: scale(1.5); transition-duration: 4s; }
 .breathe[data-phase="out"] .breathe-circle { transform: scale(0.8); transition-duration: 6s; }
 @media (prefers-reduced-motion: reduce) { .breathe-circle { transition: none; } }
+
+/* Settings, credits, the intro cards, subtitles (milestone 5) */
+.settings, .credits { max-height: calc(100% - 2rem); overflow-y: auto; pointer-events: auto; }
+.settings h3, .credits h3 { margin: 1.1rem 0 .3rem; font-weight: 400; letter-spacing: .04em; }
+.row { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 44px; padding: .2rem 0; }
+.row input[type="range"] { flex: 1; max-width: 55%; min-height: 44px; }
+.row.check { justify-content: flex-start; cursor: pointer; }
+.row select { font: inherit; min-height: 44px; background: transparent; color: var(--fg); border: 1px solid var(--muted); border-radius: 8px; padding: 0 .6rem; }
+.hint { margin: 0 0 .4rem; }
+.intro { position: fixed; inset: 0; display: grid; place-items: center; background: #0a0e10; pointer-events: auto; z-index: 15; }
+.intro-card { max-width: 30rem; text-align: center; }
+.demo { margin: 1rem auto; width: 9rem; height: 3.2rem; border: 1px solid var(--muted); border-radius: 1.6rem; position: relative; overflow: hidden; }
+.demo .dot { position: absolute; top: .7rem; left: 1.2rem; width: 1.8rem; height: 1.8rem; border-radius: 50%; background: var(--accent); animation: demo-slide 3.2s ease-in-out infinite; }
+.demo.keys .dot { animation-name: demo-pulse; border-radius: .4rem; left: 50%; margin-left: -.9rem; }
+@keyframes demo-slide { 0%, 15% { transform: translateX(0); } 50%, 65% { transform: translateX(5rem); } 100% { transform: translateX(0); } }
+@keyframes demo-pulse { 0%, 100% { opacity: .35; } 50% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .demo .dot { animation: none; } }
+.subtitles { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 1.2rem); transform: translateX(-50%); max-width: min(34rem, 92vw); text-align: center; pointer-events: none; z-index: 3; }
+.subtitles .line { background: #0a0e10c0; color: #e9ecea; border-radius: 8px; padding: .35rem .8rem; margin-top: .3rem; font-size: 1.05rem; }
+.subtitles .where { color: var(--accent); margin-right: .5rem; white-space: nowrap; }
+.privacy { margin-top: .6rem; }

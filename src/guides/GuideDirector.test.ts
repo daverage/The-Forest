@@ -298,4 +298,24 @@ describe("losing and regaining guides", () => {
       expect(Math.hypot(g.x - meadow.x, g.z - meadow.z)).toBeLessThanOrEqual(tuning.guides.restRadiusMax + 0.5);
     }
   });
+
+describe("assisted follow", () => {
+  it("counts a guide as followed from further away when it is on, and only from closer when it is off", () => {
+    const radius = tuning.guides.followRadiusMax;
+    const trial = (assisted: boolean) => {
+      const d = make();
+      d.setAssisted(assisted);
+      d.summonNext(player);
+      let followed = 0;
+      for (let t = 0; t < 40; t += 0.1) {
+        const h = d.pathHeading;
+        // Stand `radius * 0.85` metres behind the fox: inside the assisted radius, outside the unassisted one.
+        const f = d.update(0.1, 1000 + t, 10, { x: d.guides.support.x - radius * 0.85 * Math.sin(h), z: d.guides.support.z - radius * 0.85 * Math.cos(h), yaw: h }, { vx: Math.sin(h), vz: Math.cos(h) }, 0.3);
+        if (f.has("support")) followed++;
+      }
+      return followed;
+    };
+    expect(trial(true)).toBeGreaterThan(trial(false));
+  });
+});
 });

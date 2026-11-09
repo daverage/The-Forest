@@ -105,6 +105,13 @@ Decisions from the owner: **phase one simulates anxiety and panic, so it must la
 
 - **Birches had round leaf balls on top**, which looked like lollipops against everything else. They are now pale and bare, with thin branches reaching out and up, which also suits the mood. (Seen on a real phone for the first time in this playtest: portrait, with the preview page's own header showing. Phones are meant to be landscape only; the rotate card should appear when held upright, so check it on that browser.)
 
+## Milestone 5 built (voices and safety block), and the owner's decisions
+
+- **Decided by the owner:** drop the "go kill yourself" line (it is not in the bank; CLAUDE.md rule 5 forbids suicide content); stay with generated voices for now; privacy-friendly analytics (counts only); credit both Andrzej Marczewski and Olivia.
+- **Built:** the full content note, the cards before the forest (headphones, worst-fear on Standard and Full, controls for the device), a silent 20 s preview, a settings screen (separate volumes, mono, subtitles with direction, reduce motion, turning speed, field of view, assisted follow), intensity change from Pause, country-based help with a picker and an under-18 toggle, auto-save and Continue (aftercare first, as the non-negotiables require), credits, and counts-only analytics.
+- **Judgement calls worth a second look:** the privacy line on the title screen promises "no cookies, no names, nothing about your device"; keep that true if analytics are ever extended. The credits wording ("Created by Andrzej Marczewski and Olivia") is mine: change it to however you want to be credited, and say whether to mention the film. Continue restores Light, harmony and the guides that had arrived, not the exact place in the forest.
+- **Still your job:** `helplines.json` says each country was last verified on 2026-11-09, but I did not verify any number against an official source in this work (CLAUDE.md rule 8): please check each against its official site before anyone relies on it, and again before launch. Also still open: a custom intensity, the voice-line review by a clinician and a lived-experience group, a photosensitivity (PEAT) pass on edge static at every intensity, and a test on real phones (the rotate card now also triggers on touch devices that do not report a coarse pointer, which is what your screenshot suggested).
+
 ## Found while building M3
 
 - **Light would have drained in the meadow.** The guides rest there, so nobody is "followed" and Light falls by 0.5 / s, which would dim the sky just when it should be brightest. From the moment the exit unlocks Light is locked at full (`StateModel.lightLocked`).

@@ -73,6 +73,12 @@ export class GuideDirector {
     };
   }
 
+  /** Assisted follow (on by default): guides count as followed from further away. Off, the player must stay closer. */
+  setAssisted(on: boolean): void {
+    const k = on ? 1 : this.tuning.guides.assistedOffRadiusFactor;
+    for (const id of GUIDE_ORDER) this.guides[id].followScale = k;
+  }
+
   setIntensity(intensity: IntensitySettings): void {
     this.intensity = intensity;
   }

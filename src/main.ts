@@ -38,6 +38,15 @@ import { createHud } from "./ui/hud";
 import { watchOrientation } from "./ui/orientation";
 import type { DevParams } from "./ui/devPanel";
 import { showTitle, type BeginOptions } from "./ui/title";
+import helplines from "./ui/helplines.json";
+import { showCredits } from "./ui/credits";
+import { showIntro } from "./ui/intro";
+import { showSettings } from "./ui/settingsScreen";
+import { loadSettings, mixMultipliers, motionReduced, type KeyValueStore, type Settings } from "./ui/settings";
+import { clearProgress, loadProgress, resumable, saveProgress } from "./ui/save";
+import { showAftercare } from "./ui/aftercare";
+import { track, type AnalyticsEvent } from "./ui/analytics";
+import { describeDirection } from "./audio/direction";
 
 const canvas = document.getElementById("scene") as HTMLCanvasElement;
 const engine = new Engine(canvas, true, { stencil: false, audioEngine: false });
@@ -76,6 +85,29 @@ function createForest() {
   return { scene, camera, light, scenery };
 }
 
+/** Browser storage if it is there and allowed (it can throw in private windows), else nothing: every use copes with null. */
+function safeStorage(): (KeyValueStore & { removeItem: (k: string) => void }) | null {
+  try {
+    return window.localStorage;
+  } catch {
+    return null;
+  }
+}
+const storage = safeStorage();
+let settings: Settings = loadSettings(storage);
+
+/** Counts only (see ui/analytics.ts): off unless VITE_ANALYTICS_URL is set, and never if Do Not Track is on. */
+function count(e: AnalyticsEvent): void {
+  track(
+    {
+      endpoint: import.meta.env.VITE_ANALYTICS_URL as string | undefined,
+      doNotTrack: navigator.doNotTrack,
+      send: (url, body) => void navigator.sendBeacon(url, body),
+    },
+    e,
+  );
+}
+
 async function start(options: BeginOptions): Promise<void> {
   const ui = document.getElementById("ui")!;
   // Phones cap voices at 4 whatever the intensity (GDD: Audio, Mobile limits).
@@ -91,8 +123,19 @@ async function start(options: BeginOptions): Promise<void> {
   // The start button is the user gesture that unlocks Web Audio (GDD: Mobile limits).
   await audio.init(camera);
   ui.innerHTML = "";
+  const touch = window.matchMedia("(pointer: coarse)").matches;
+  const saved = options.resume ? loadProgress(storage) : null;
+  // The cards before the forest: headphones, the worst-fear card (Standard and Full), how to move. Nothing is heard meanwhile.
+  if (!options.preview && !options.resume) {
+    audio.setPaused(true);
+    await new Promise<void>((done) => showIntro(ui, options.intensity, touch, done));
+    audio.setPaused(false);
+  }
+  if (options.preview) audio.setPaused(true); // a preview is silent: no voices, no sound at all
+  else count({ event: "started", intensity: options.intensity });
   const gaze = new GazeChecker(tuning);
   const inputs = new InputSources(canvas, tuning);
+  inputs.autoWalk = !!options.preview;
   const stamina = new Stamina(tuning);
   const postFx = new PostFX(scene, camera, tuning);
   const governor = new QualityGovernor(tuning);
@@ -118,6 +161,14 @@ async function start(options: BeginOptions): Promise<void> {
   let edge: EdgeLine | null = null;
   let phase: "forest" | "edge" | "field" = "forest";
   let fieldSeconds = 0;
+  let saveTimer = 5;
+  let previewSeconds = 0;
+  let previewEnded = false;
+  let subtitleHtml = "";
+  const subtitleBox = document.createElement("div");
+  subtitleBox.className = "subtitles";
+  subtitleBox.setAttribute("aria-live", "polite");
+  ui.appendChild(subtitleBox);
 
   let dragging = false;
   let menuPaused = false;
@@ -131,11 +182,46 @@ async function start(options: BeginOptions): Promise<void> {
   window.addEventListener("pointerup", () => (dragging = false));
   const pitchLimit = (tuning.controls.pitchLimitDegrees * Math.PI) / 180;
 
+  let currentIntensity: IntensityName = options.intensity;
+  const reducedNow = () => motionReduced(settings, window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  /** Apply the player's settings to everything they touch. Called at the start and whenever the settings screen changes one. */
+  const applySettings = (next: Settings) => {
+    settings = next;
+    camera.fov = (settings.fieldOfView * Math.PI) / 180;
+    guides.setAssisted(settings.assistedFollow);
+    audio.setMono(settings.monoAudio);
+    audio.setVolumes(settings.volumeMusic, settings.volumeAmbience);
+    const reduced = reducedNow();
+    postFx.reduceMotion = reduced;
+    scenery.reducedMotion = reduced;
+    edgeStatic.reduced = reduced;
+  };
+  applySettings(settings);
+
+  // Picking up an unfinished visit: Light and harmony as they were, and the guides that had arrived are there again.
+  if (saved) {
+    state.light = saved.light;
+    state.harmony = saved.harmony;
+    for (let i = 0; i < saved.guides; i++) {
+      state.everFollowed.add(GUIDE_ORDER[i]);
+      guides.summonNext({ x: camera.position.x, z: camera.position.z, yaw: camera.rotation.y });
+    }
+  }
+
+  const endProgress = (finished: boolean) => {
+    if (options.preview) return;
+    if (finished) clearProgress(storage);
+    else saveProgress(storage, { intensity: currentIntensity, guides: guides.summonedCount, light: state.light, harmony: state.harmony, phase, savedAt: Date.now(), finished: false });
+  };
+  const aftercareOptions = () => ({ onCredits: () => showCredits(ui, () => (ui.querySelector<HTMLElement>(".aftercare")!.hidden = false)) });
+
   const hud = createHud(ui, {
     onFinish: () => {
       menuPaused = true;
       audio.stopAll();
       engine.stopRenderLoop();
+      endProgress(true);
+      if (!options.preview) count({ event: "finished", intensity: currentIntensity, minutes: elapsed / 60 });
     },
     onPause: () => {
       menuPaused = true;
@@ -149,7 +235,19 @@ async function start(options: BeginOptions): Promise<void> {
       menuPaused = true;
       audio.stopAll();
       engine.stopRenderLoop();
+      endProgress(false);
+      if (!options.preview) count({ event: "ejected", intensity: currentIntensity, phase, minutes: elapsed / 60 });
     },
+    onSettings: () => showSettings(ui, settings, storage, { onChange: applySettings, onClose: () => hud.showMenu() }),
+    onIntensity: (name) => {
+      currentIntensity = name;
+      dev.intensity = name;
+      state.intensity = intensityFor(name);
+      audio.setIntensity(state.intensity);
+      guides.setIntensity(state.intensity);
+    },
+    currentIntensity: () => currentIntensity,
+    aftercare: aftercareOptions,
   });
   watchOrientation(ui, {
     onPortrait: () => {
@@ -241,7 +339,7 @@ async function start(options: BeginOptions): Promise<void> {
       const { input, turnDegPerSecond } = inputs.read();
       const walking = input.forward > 0;
       const running = stamina.update(dt, !!input.run, walking);
-      stepPlayer(pose, { ...input, run: running }, dt, turnDegPerSecond, tuning);
+      stepPlayer(pose, { ...input, run: running }, dt, turnDegPerSecond * settings.turningSpeed, tuning);
       resolveTrunks(pose, trees, tuning.world.trunkRadius, tuning.world.playerRadius);
       camera.position.x = pose.x;
       camera.position.z = pose.z;
@@ -329,8 +427,51 @@ async function start(options: BeginOptions): Promise<void> {
         harmony: state.harmony,
         beacon: help,
         atmosphere: { distress: state.distress, light: state.light, rabbit: state.rabbitFactor, harmony: state.harmony, field: fieldAmount, maxBpm: state.intensity.maxHeartbeatBpm },
-        gains: dev.mix,
+        gains: (() => {
+          // The tuning panel's sliders times the player's volume settings.
+          const m = mixMultipliers(settings);
+          const g = { ...dev.mix };
+          for (const k of Object.keys(m) as Array<keyof typeof m>) g[k] = dev.mix[k] * m[k];
+          return g;
+        })(),
       });
+
+      // Subtitles with where each voice is (and, in mono, the direction alone): from the voices that are sounding now.
+      if (settings.subtitles || settings.monoAudio) {
+        const lines = audio.voices.emitters
+          .slice(-2)
+          .map((e) => {
+            const d = describeDirection(e.angle - pose.yaw);
+            return `<div class="line"><span class="where">${d.arrow} ${d.label}</span>${settings.subtitles ? e.line.text : ""}</div>`;
+          })
+          .join("");
+        if (lines !== subtitleHtml) {
+          subtitleHtml = lines;
+          subtitleBox.innerHTML = lines;
+        }
+      } else if (subtitleHtml) {
+        subtitleHtml = "";
+        subtitleBox.innerHTML = "";
+      }
+
+      // Save progress every few seconds, so an unfinished visit can be picked up again (never in the preview).
+      saveTimer -= dt;
+      if (saveTimer <= 0 && !options.preview) {
+        saveTimer = 5;
+        endProgress(false);
+      }
+
+      // The silent preview ends by itself.
+      if (options.preview) {
+        previewSeconds += dt;
+        if (previewSeconds >= tuning.preview.seconds && !previewEnded) {
+          previewEnded = true;
+          menuPaused = true;
+          ui.querySelector(".hud")?.remove();
+          ui.insertAdjacentHTML("beforeend", `<section class="panel"><h2>That was a silent look at the forest.</h2><p>In the experience there are voices, a heartbeat and music. If you'd like to go on, you choose how intense it is.</p><div class="actions"><button type="button" id="preview-done">Choose how intense it is</button><a class="button" href="${helplines.fallback.url}" target="_blank" rel="noopener">Not today</a></div></section>`);
+          ui.querySelector("#preview-done")!.addEventListener("click", () => location.reload());
+        }
+      }
 
       // Visuals: Distress darkens, Light pushes the fog back and warms the sky, the rabbit thins
       // the fog, and the meadow is the brightest place. All smoothed.
@@ -380,4 +521,28 @@ async function start(options: BeginOptions): Promise<void> {
 }
 
 window.addEventListener("resize", () => engine.resize());
-showTitle(document.getElementById("ui")!, { onBegin: (options) => void start(options) });
+const ui = document.getElementById("ui")!;
+
+function openTitle(): void {
+  showTitle(ui, {
+    onBegin: (options) => void start(options),
+    onSettings: () => showSettings(ui, settings, storage, { onChange: (next) => (settings = next), onClose: openTitle }),
+    onCredits: () => showCredits(ui, openTitle),
+  });
+}
+
+// After an unfinished visit, the person lands in aftercare first, with "Carry on" as a quiet second choice
+// (CLAUDE.md, non-negotiable 1). Otherwise, the title screen.
+const unfinished = loadProgress(storage);
+if (resumable(unfinished, Date.now())) {
+  showAftercare(ui, {
+    onContinue: () => void start({ intensity: unfinished!.intensity, devPanel: false, resume: true }),
+    onStartAgain: () => {
+      clearProgress(storage);
+      openTitle();
+    },
+    onCredits: () => showCredits(ui, () => (ui.querySelector<HTMLElement>(".aftercare")!.hidden = false)),
+  });
+} else {
+  openTitle();
+}

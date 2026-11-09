@@ -65,6 +65,8 @@ export class GuideBehaviour {
   moving = false;
   /** Whether the player is following this guide right now. */
   following = false;
+  /** Scales how close the player must be to count as following: 1 with assisted follow (the default), smaller without it. */
+  followScale = 1;
   /** Seconds beyond the lose distance. */
   farSeconds = 0;
   /** Seconds the guide has been making no progress towards its slot (a trunk in the way). */
@@ -218,7 +220,7 @@ export class GuideBehaviour {
       case "leading":
       case "looking":
         this.lookTimer -= dt;
-        if (this.state === "leading" && this.lookTimer <= 0 && dist < g.followRadiusMax) {
+        if (this.state === "leading" && this.lookTimer <= 0 && dist < g.followRadiusMax * this.followScale) {
           this.state = "looking";
           this.timer = 0;
         } else if (this.state === "looking") {
@@ -325,8 +327,8 @@ export class GuideBehaviour {
     }
     const rel = Math.abs(wrapAngle(towardPlayer - ctx.pathHeading)); // 180° = directly behind
     this.following = this.following
-      ? dist <= g.followRadiusMax + g.followKeepExtraRadius && rel >= g.followKeepBehindMinDeg * DEG
-      : dist <= g.followRadiusMax && rel >= g.followBehindMinDeg * DEG;
+      ? dist <= (g.followRadiusMax + g.followKeepExtraRadius) * this.followScale && rel >= g.followKeepBehindMinDeg * DEG
+      : dist <= g.followRadiusMax * this.followScale && rel >= g.followBehindMinDeg * DEG;
     return this.following;
   }
 }

@@ -1,0 +1,96 @@
+/**
+ * The settings screen (GDD: Controls, platforms and accessibility). Opened from the title screen and from Pause.
+ * Plain words only: "turning speed", "how wide the picture is", never "sensitivity" or "FOV". Changes apply at once
+ * and are saved on the device. Interface copy says "the experience", never "the game".
+ */
+import { DEFAULT_SETTINGS, saveSettings, type KeyValueStore, type Settings } from "./settings";
+
+export interface SettingsHandlers {
+  /** Called with the new settings after every change (the page applies them live). */
+  onChange: (settings: Settings) => void;
+  onClose: () => void;
+}
+
+const slider = (id: string, label: string, min: number, max: number, step: number, value: number, hint = "") => `
+  <label class="row" for="${id}"><span>${label}</span>
+    <input type="range" id="${id}" min="${min}" max="${max}" step="${step}" value="${value}" /></label>
+  ${hint ? `<p class="small hint">${hint}</p>` : ""}`;
+
+const toggle = (id: string, label: string, checked: boolean, hint = "") => `
+  <label class="row check" for="${id}"><input type="checkbox" id="${id}" ${checked ? "checked" : ""} /><span>${label}</span></label>
+  ${hint ? `<p class="small hint">${hint}</p>` : ""}`;
+
+export function showSettings(root: HTMLElement, current: Settings, store: KeyValueStore | null, handlers: SettingsHandlers): void {
+  const s: Settings = { ...current };
+  const screen = document.createElement("section");
+  screen.className = "panel settings";
+  screen.setAttribute("role", "dialog");
+  screen.setAttribute("aria-labelledby", "settings-title");
+  screen.innerHTML = `
+    <h2 id="settings-title">Settings</h2>
+    <h3>Sound</h3>
+    ${slider("s-voices", "Voices", 0, 1, 0.05, s.volumeVoices)}
+    ${slider("s-music", "Music", 0, 1, 0.05, s.volumeMusic)}
+    ${slider("s-ambience", "Sounds of the forest", 0, 1, 0.05, s.volumeAmbience)}
+    ${slider("s-heart", "Heartbeat", 0, 1, 0.05, s.volumeHeartbeat)}
+    ${toggle("s-mono", "One speaker only (mono)", s.monoAudio, "Plays the same sound in both ears. Where a voice is will be shown on screen.")}
+    ${toggle("s-subtitles", "Show what the voices say, and where they are", s.subtitles, "Off by default, because reading takes you out of it. Turn it on if you can't hear the voices.")}
+    <h3>Picture</h3>
+    <label class="row" for="s-motion"><span>Reduce movement and flicker</span>
+      <select id="s-motion">
+        <option value="system"${s.reduceMotion === "system" ? " selected" : ""}>Follow my device</option>
+        <option value="on"${s.reduceMotion === "on" ? " selected" : ""}>On</option>
+        <option value="off"${s.reduceMotion === "off" ? " selected" : ""}>Off</option>
+      </select></label>
+    <p class="small hint">On: no blurring, no grain, no static at the edges, no swaying trees, no beams of light.</p>
+    ${slider("s-fov", "How wide the picture is", 60, 90, 1, s.fieldOfView, "Wider shows more at the sides.")}
+    <h3>Moving</h3>
+    ${slider("s-turn", "Turning speed", 0.5, 2, 0.05, s.turningSpeed)}
+    ${toggle("s-assist", "Help me follow the animals", s.assistedFollow, "On: an animal counts as followed from a little further away. Off: you have to stay closer.")}
+    <div class="actions">
+      <button type="button" id="s-reset">Put everything back as it was</button>
+      <button type="button" id="s-done">Done</button>
+    </div>`;
+  root.appendChild(screen);
+
+  const apply = () => {
+    saveSettings(store, s);
+    handlers.onChange({ ...s });
+  };
+  const bindRange = (id: string, set: (v: number) => void) => {
+    screen.querySelector<HTMLInputElement>(`#${id}`)!.addEventListener("input", (e) => {
+      set(Number((e.target as HTMLInputElement).value));
+      apply();
+    });
+  };
+  const bindCheck = (id: string, set: (v: boolean) => void) => {
+    screen.querySelector<HTMLInputElement>(`#${id}`)!.addEventListener("change", (e) => {
+      set((e.target as HTMLInputElement).checked);
+      apply();
+    });
+  };
+  bindRange("s-voices", (v) => (s.volumeVoices = v));
+  bindRange("s-music", (v) => (s.volumeMusic = v));
+  bindRange("s-ambience", (v) => (s.volumeAmbience = v));
+  bindRange("s-heart", (v) => (s.volumeHeartbeat = v));
+  bindRange("s-fov", (v) => (s.fieldOfView = Math.round(v)));
+  bindRange("s-turn", (v) => (s.turningSpeed = v));
+  bindCheck("s-mono", (v) => (s.monoAudio = v));
+  bindCheck("s-subtitles", (v) => (s.subtitles = v));
+  bindCheck("s-assist", (v) => (s.assistedFollow = v));
+  screen.querySelector<HTMLSelectElement>("#s-motion")!.addEventListener("change", (e) => {
+    s.reduceMotion = (e.target as HTMLSelectElement).value as Settings["reduceMotion"];
+    apply();
+  });
+  screen.querySelector("#s-reset")!.addEventListener("click", () => {
+    Object.assign(s, DEFAULT_SETTINGS);
+    apply();
+    screen.remove();
+    showSettings(root, s, store, handlers);
+  });
+  screen.querySelector("#s-done")!.addEventListener("click", () => {
+    screen.remove();
+    handlers.onClose();
+  });
+  screen.querySelector<HTMLElement>("#s-done")!.focus();
+}

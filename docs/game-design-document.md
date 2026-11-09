@@ -328,7 +328,7 @@ The voices are whispers: spooky, echoey and neither male nor female, as in the o
 
 The hopelessness lines matter because the game answers them: the player does get out.
 
-**Decision needed: "go kill yourself".** That line is true to real intrusive thoughts and was in the original film. My recommendation is to leave it out of the game. A game is interactive and will be played by teenagers and people at risk, often alone. Samaritans' guidance on [depicting suicide in drama](https://www.samaritans.org/about-samaritans/media-guidelines/) advises care with how suicide is shown, and the other lines already carry the cruelty. If you do keep it, use it only at Full intensity, name it in the content note, and run it past Samaritans' free media advice team (mediaadvice@samaritans.org) before release.
+**Decided (owner): drop "go kill yourself".** The original discussion follows. That line is true to real intrusive thoughts and was in the original film. My recommendation is to leave it out of the game. A game is interactive and will be played by teenagers and people at risk, often alone. Samaritans' guidance on [depicting suicide in drama](https://www.samaritans.org/about-samaritans/media-guidelines/) advises care with how suicide is shown, and the other lines already carry the cruelty. If you do keep it, use it only at Full intensity, name it in the content note, and run it past Samaritans' free media advice team (mediaadvice@samaritans.org) before release.
 
 **Status (placeholder).** The stems, heartbeat, nursery rhymes, wind, creaks, pad and the meadow's guitar payoff below are all implemented as sounds synthesised in code, driven by one pure mix function (`src/audio/mix.ts`). Real recordings replace them without changing the rules. See `docs/audio-plan.md`. Voices still need real recordings (`docs/voice-recording-kit.md`).
 
@@ -570,7 +570,7 @@ Build the voice mechanic first: if walking through fog with voices behind you do
 | 2 | Core loop | 3 weeks | State model, stillness blur, running, one guide (deer) that lowers Distress. Tuning panel works. Runs on one phone. |
 | 3 | All guides and ending | 3 weeks | Rabbit, deer, support guide; exit logic; field scene; end card. Whole game playable start to finish with placeholder art. |
 | 4 | Art and music pass | 4 weeks | Real trees, ground, guide models and glow; music stems; ambience; final lighting. |
-| 5 | Voices and safety | 2 weeks | Final voice recordings in; content note, pause, intensity, support page, subtitles, settings. Script reviewed by clinician and lived-experience readers. |
+| 5 | Voices and safety | 2 weeks (code built; recordings replaced by generated voices by decision; review and verification still open) | Final voice recordings in; content note, pause, intensity, support page, subtitles, settings. Script reviewed by clinician and lived-experience readers. |
 | 6 | Mobile and performance | 2 weeks | Touch controls, quality tiers, budget met on target phones, iOS audio unlock tested. |
 | 7 | Playtest and release | 2 weeks | 10+ playtesters including people with lived experience; feedback acted on; hosted publicly; credits complete. |
 
@@ -580,12 +580,12 @@ Total: about 18 weeks part-time.
 
 - [x] Which animal is which? Decided: rabbit = medication, deer = therapy, fox = friends and family.
 - [ ] Final name. Options: The Forest, Undergrowth, Follow the Light, The Way Out.
-- [ ] Who records the voices, and how many speakers can you get?
+- [x] Voices: decided to stay with generated voices for now (Kokoro, `tools/make-whispers.py`); real recordings or a hosted generator can replace them later with the same file names.
 - [ ] Will you compose the music stems yourself?
 - [ ] Which clinician and which lived-experience group will review the voice script (OCD-UK, Mind, a local NHS talking-therapies service)?
 - [ ] Is a schools or workplace version with a facilitator guide in scope for v1, or later?
 - [ ] Should the end card link to a charity partner page, and is the game free for everyone?
-- [ ] Analytics: none, or privacy-friendly counts only (completion rate, average time), with no personal data?
-- [ ] Credit the game to Andrzej Marczewski & Olivia, as the film is? Would Olivia like to be involved in testing or voices?
+- [x] Analytics: decided privacy-friendly counts only (started, ejected, finished, rough time), no personal data, no cookies, no identifiers, off unless an endpoint is configured, Do Not Track respected.
+- [x] Credit: decided to credit both Andrzej Marczewski and Olivia (credits page). Still open: whether Olivia would like to be involved in testing or voices.
 - [ ] Reuse the film's spoken lines as a starting script for the voices?
-- [ ] Keep or drop the "go kill yourself" line (see Audio design: Decision needed).
+- [x] The "go kill yourself" line: decided to drop it (it is not in the voice bank, and `CLAUDE.md` rule 5 forbids suicide content).

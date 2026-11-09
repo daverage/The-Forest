@@ -4,7 +4,8 @@
  * sure", and has no keyboard shortcut. Esc and losing focus open Pause.
  * Eject and finishing both go to the aftercare screen (ui/aftercare.ts).
  */
-import { showAftercare } from "./aftercare";
+import { showAftercare, type AftercareOptions } from "./aftercare";
+import type { IntensityName } from "../state/intensity";
 
 export interface HudHandlers {
   onPause: () => void;
@@ -12,11 +13,21 @@ export interface HudHandlers {
   onEject: () => void;
   /** The player chose to finish in the meadow. */
   onFinish: () => void;
+  /** The pause menu's "Settings" button. The page shows the settings screen and calls the returned function to come back. */
+  onSettings: () => void;
+  /** The pause menu's intensity choice: takes effect within 2 seconds (GDD: Intensity settings). */
+  onIntensity: (name: IntensityName) => void;
+  /** Which intensity is current, to tick it when the menu opens. */
+  currentIntensity: () => IntensityName;
+  /** What aftercare should offer (credits) once the experience ends. */
+  aftercare: () => AftercareOptions;
 }
 
 export interface Hud {
   /** Open the pause menu (idempotent). */
   pause: () => void;
+  /** Bring the pause menu back (after the settings screen is closed). */
+  showMenu: () => void;
   /** Offer a calm "finish" button (shown in the meadow, never earlier). */
   showFinish: () => void;
 }
@@ -36,8 +47,16 @@ export function createHud(root: HTMLElement, handlers: HudHandlers): Hud {
   menu.innerHTML = `
     <h2 id="pause-title">Paused</h2>
     <p>Take as long as you like.</p>
+    <fieldset class="intensity">
+      <legend>How intense it is</legend>
+      <label><input type="radio" name="pause-intensity" value="gentle" /><span><strong>Gentle</strong></span></label>
+      <label><input type="radio" name="pause-intensity" value="standard" /><span><strong>Standard</strong></span></label>
+      <label><input type="radio" name="pause-intensity" value="full" /><span><strong>Full</strong></span></label>
+      <p class="small">A change takes effect within a couple of seconds.</p>
+    </fieldset>
     <div class="actions">
       <button type="button" id="resume-btn">Resume</button>
+      <button type="button" id="menu-settings-btn">Settings</button>
       <button type="button" id="menu-eject-btn">Eject to a calm place</button>
     </div>`;
   root.appendChild(menu);
@@ -47,6 +66,8 @@ export function createHud(root: HTMLElement, handlers: HudHandlers): Hud {
     if (paused) return;
     paused = true;
     menu.hidden = false;
+    const current = handlers.currentIntensity();
+    for (const r of menu.querySelectorAll<HTMLInputElement>('input[name="pause-intensity"]')) r.checked = r.value === current;
     handlers.onPause();
     menu.querySelector<HTMLButtonElement>("#resume-btn")!.focus();
   };
@@ -61,13 +82,20 @@ export function createHud(root: HTMLElement, handlers: HudHandlers): Hud {
     menu.hidden = true;
     bar.remove();
     handlers.onEject();
-    showAftercare(root);
+    showAftercare(root, handlers.aftercare());
   };
 
   bar.querySelector("#pause-btn")!.addEventListener("click", pause);
   bar.querySelector("#eject-btn")!.addEventListener("click", eject);
   menu.querySelector("#resume-btn")!.addEventListener("click", resume);
   menu.querySelector("#menu-eject-btn")!.addEventListener("click", eject);
+  menu.querySelector("#menu-settings-btn")!.addEventListener("click", () => {
+    menu.hidden = true;
+    handlers.onSettings();
+  });
+  for (const r of menu.querySelectorAll<HTMLInputElement>('input[name="pause-intensity"]')) {
+    r.addEventListener("change", () => handlers.onIntensity(r.value as IntensityName));
+  }
 
   // Esc opens Pause (not Eject); so does leaving the tab.
   window.addEventListener("keydown", (e) => {
@@ -87,9 +115,9 @@ export function createHud(root: HTMLElement, handlers: HudHandlers): Hud {
     finish.hidden = true;
     bar.remove();
     handlers.onFinish();
-    showAftercare(root);
+    showAftercare(root, handlers.aftercare());
   });
   bar.appendChild(finish);
 
-  return { pause, showFinish: () => (finish.hidden = false) };
+  return { pause, showFinish: () => (finish.hidden = false), showMenu: () => (menu.hidden = false) };
 }

@@ -172,7 +172,8 @@ export class Scenery {
   private readonly crownShadowMat: StandardMaterial;
   private readonly shafts: Instanced;
   private readonly shaftMat: StandardMaterial;
-  private readonly reducedMotion: boolean;
+  /** Set from the player's setting (and the device's): weak wind, no light shafts. */
+  reducedMotion = false;
   private readonly coarsePointer: boolean;
   private readonly meadow: Mesh;
   private readonly meadowMat: StandardMaterial;
@@ -228,7 +229,6 @@ export class Scenery {
     this.birchMat = litMaterial(scene, "birchBark");
     birchMesh.material = this.birchMat;
     this.birchTrunks = new Instanced(birchMesh);
-    this.reducedMotion = typeof matchMedia !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches;
     this.coarsePointer = typeof matchMedia !== "undefined" && matchMedia("(pointer: coarse)").matches;
 
     // Soft contact shadows under every tree: a dark radial gradient on a flat disc just above the ground.
