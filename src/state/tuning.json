@@ -664,18 +664,18 @@
       0.2
     ],
     "life": {
-      "butterflies": 16,
-      "butterflySize": 2.2,
+      "butterflies": 6,
+      "butterflySize": 0.7,
       "butterflyRange": 22,
       "birds": 7,
-      "birdSize": 3.2,
+      "birdSize": 3.0,
       "birdRadius": [
-        22,
-        55
+        30,
+        70
       ],
       "birdHeight": [
-        12,
-        26
+        28,
+        50
       ]
     }
   },

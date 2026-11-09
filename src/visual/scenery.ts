@@ -25,6 +25,7 @@ import { FlapPlugin, WindPlugin, windState } from "./wind";
 import { speciesAt, treeLook, type Cover, type Species, type Tuft } from "../world/scatter";
 import type { Flower, Tree } from "../world/tiles";
 import flowerData from "./flowerData.json";
+import butterflyData from "./butterflyData.json";
 
 type Rgb = readonly number[];
 const tint = (c: Rgb, k: number, v: number): number[] => {
@@ -563,11 +564,19 @@ export class Scenery {
 
     // Life in the meadow: butterflies near the player and birds high above, each flock one draw call. Both are drawn flat and
     // "flap" by narrowing and widening (cheap, and it reads at this distance); they are set up here and moved in animate().
-    // Butterflies: two wings each (fore and hind), a thin body. Forward is +z; the wings lie flat and the shader lifts their tips.
-    const fore = (side: number) => [0, 0.03, side * 0.06, 0.1, side * 0.15, 0.1, side * 0.18, 0.02, side * 0.1, -0.03, 0, -0.02];
-    const hind = (side: number) => [0, -0.01, side * 0.1, -0.02, side * 0.14, -0.09, side * 0.08, -0.14, 0, -0.07];
-    const body = [-0.012, 0.1, 0.012, 0.1, 0.012, -0.12, -0.012, -0.12];
-    const butterflyMesh = flatShape(scene, "butterfly", [fore(1), fore(-1), hind(1), hind(-1), body]);
+    // Butterflies: the owner's low-poly butterfly (tools/make-butterfly.py), wings spread and lying flat; the shader lifts the tips.
+    const bvd = new VertexData();
+    bvd.positions = butterflyData.positions;
+    bvd.indices = butterflyData.indices;
+    bvd.normals = [];
+    VertexData.ComputeNormals(butterflyData.positions, butterflyData.indices, bvd.normals);
+    const butterflyMesh = new Mesh("butterfly", scene);
+    bvd.applyToMesh(butterflyMesh);
+    const butterflyMat = new StandardMaterial("butterflyMat", scene);
+    butterflyMat.disableLighting = true;
+    butterflyMat.emissiveColor = Color3.White();
+    butterflyMat.backFaceCulling = false;
+    butterflyMesh.material = butterflyMat;
     new FlapPlugin(butterflyMesh.material as StandardMaterial, 1.5, 15, false);
     this.butterflies = new Flock(butterflyMesh, sc.life.butterflies, [[1, 0.62, 0.15], [1, 0.9, 0.3], [0.95, 0.95, 1], [0.45, 0.65, 1], [1, 0.5, 0.65]]);
     // Birds: a tapered body with a tail and two long wings in three segments, so the wing bends as it beats.
