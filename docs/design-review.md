@@ -154,3 +154,11 @@ Decisions from the owner: **phase one simulates anxiety and panic, so it must la
 - **Peak Distress:** set to 80 after the first playtest; revisit when more of the experience exists.
 
 Also decisions for the authors, listed in the GDD's Open questions: final name, voice actors, the "go kill yourself" line (this review agrees with leaving it out), clinical and lived-experience reviewers, licence for the code and assets, and analytics.
+
+
+## Thirteenth round: models, meadow props, light shafts
+
+- **Animals.** Gobkit's Fox, Hare and Doe (CC0) were tried and rejected: all three are the same generic four-legged "Boar" rig with a different colour (about 0.4 m tall, squat). A real deer was found on OpenGameArt: CDmir's "Old Deer Male" (CC0, rigged and animated, with antlers), now `public/models/deer.glb`; all three guides are now premade models. Its facing was checked (forward is +Z, no turn needed).
+- **Meadow.** Flowers come from the Low Poly Nature Pack (custom licence: use allowed, redistributing the asset files is not; see CREDITS.md and re-check if the repository goes public). Hills and clouds come from Gobkit's nature kit (CC0). Both are baked into small JSON files by `tools/make-flowers.py` and `tools/make-props.py`.
+- **Light shafts were not really working.** They were limited to desktop and to Light above 50, and they were placed on trees up to 80 m away, where the fog hides them: a screenshot at full Light showed none. They now sit on the trees nearest the player, 30 of them, faint cold moonlight in the whole forest that warms as Light rises, on phones too.
+- **Shadows.** Contact shadows under every tree and crown shadows exist; there are no real shadow maps (too costly for the phone budget).

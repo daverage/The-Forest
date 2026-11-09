@@ -19,10 +19,11 @@ import type { GuideId } from "../state/StateModel";
 
 const MAX_ALPHA = 0.8;
 
-/** Premade, animated models (the Khronos fox and kelgar.org's rabbit: see CREDITS.md; the deer is still built in code). Any guide without one, or whose file fails to load, keeps its built animal. */
+/** Premade, animated models (the Khronos fox, kelgar.org's rabbit and CDmir's deer: see CREDITS.md). Any guide without one, or whose file fails to load, keeps its built animal. */
 const MODELS: Partial<Record<GuideId, { file: string; walk: string; idle: string; faceBack: boolean }>> = {
   support: { file: "models/fox.glb", walk: "Walk", idle: "Idle", faceBack: false },
   rabbit: { file: "models/rabbit.glb", walk: "Walk", idle: "Idle", faceBack: false },
+  deer: { file: "models/deer.glb", walk: "Walk", idle: "Idle", faceBack: false },
 };
 
 /** What a shape hands back so the model can animate it: legs swing, the tail sways, the ears flick, the head nods. */

@@ -24,6 +24,8 @@ MODELS = [
     # The fox: the Khronos sample model (model CC0, rigging CC-BY 4.0). Its clips are Walk and Survey (used as the idle).
     (ROOT / "raw-assets/models/KFox.glb", "fox", {"Walk": "Walk", "Survey": "Idle"}, []),
     (ROOT / "raw-assets/models/Rabbit.glb", "rabbit", {"|Running": "Walk", "|Sitting.000": "Idle"}, ["Fur"]),
+    # The deer: CDmir's "Old Deer Male" (OpenGameArt, CC0); its Run clip is the walk, Idle.000 the idle.
+    (ROOT / "raw-assets/models/Deer.blend", "deer", {"Run": "Walk", "Idle.000": "Idle"}, ["Plane"]),
     # The Quaternius deer and fox were tried (QDeer.glb, QFox.glb, after tools/decode-meshopt.mjs): their quantised, meshopt-compressed
     # skinning came out stretched in Babylon and in Blender, so they are not used until a clean copy of the files is available.
 ]
@@ -46,8 +48,11 @@ def pick_actions(keep):
 
 
 for src, name, keep, drop in MODELS:
-    bpy.ops.wm.read_factory_settings(use_empty=True)
-    bpy.ops.import_scene.gltf(filepath=str(src))
+    if src.suffix == ".blend":
+        bpy.ops.wm.open_mainfile(filepath=str(src))
+    else:
+        bpy.ops.wm.read_factory_settings(use_empty=True)
+        bpy.ops.import_scene.gltf(filepath=str(src))
     for obj in list(bpy.data.objects):
         if obj.type == "MESH" and any(obj.name.startswith(d) for d in drop):
             bpy.data.objects.remove(obj, do_unlink=True)
@@ -59,7 +64,8 @@ for src, name, keep, drop in MODELS:
         # The game does not use texture coordinates either.
         for uv in list(o.data.uv_layers):
             o.data.uv_layers.remove(uv)
-    bpy.ops.object.select_all(action="DESELECT")
+    for o in bpy.data.objects:
+        o.select_set(False)
     for o in meshes:
         o.select_set(True)
     bpy.context.view_layer.objects.active = meshes[0]

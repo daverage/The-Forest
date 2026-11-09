@@ -569,11 +569,13 @@
       "tilt": 1.0
     },
     "shafts": {
-      "count": 9,
+      "count": 30,
       "height": 22,
       "width": 1.6,
       "alpha": 0.07,
       "fromLight": 50,
+      "moonAlpha": 0.09,
+      "moonColor": [0.62, 0.72, 1],
       "slantDegrees": 18,
       "radius": 14,
       "color": [

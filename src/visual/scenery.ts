@@ -175,10 +175,11 @@ export class Scenery {
   private readonly shadowMat: StandardMaterial;
   private readonly crownShadowMat: StandardMaterial;
   private readonly shafts: Instanced;
+  private playerX = 0;
+  private playerZ = 0;
   private readonly shaftMat: StandardMaterial;
-  /** Set from the player's setting (and the device's): weak wind, no light shafts. */
+  /** Set from the player's setting: weak wind. */
   reducedMotion = false;
-  private readonly coarsePointer: boolean;
   private readonly meadow: Mesh;
   private readonly meadowMat: StandardMaterial;
   private readonly barkMat: StandardMaterial;
@@ -241,7 +242,6 @@ export class Scenery {
     this.birchMat = litMaterial(scene, "birchBark");
     birchMesh.material = this.birchMat;
     this.birchTrunks = new Instanced(birchMesh);
-    this.coarsePointer = typeof matchMedia !== "undefined" && matchMedia("(pointer: coarse)").matches;
 
     // Soft contact shadows under every tree: a dark radial gradient on a flat disc just above the ground.
     const softDisc = (name: string, alpha: number, radius: number) => {
@@ -724,13 +724,11 @@ export class Scenery {
     this.crownShadows.set(near.filter((t) => speciesAt(t.x, t.z, sc.species) !== "snag").map((t) => ({ m: flat(t.x, t.z, t.scale), c: [0, 0, 0] })));
     // A shaft in about every fourth gap between the nearby trees: a spot from the tile, leaning one way.
     const lean = (sc.shafts.slantDegrees * Math.PI) / 180;
-    const stride = Math.max(1, Math.floor(near.length / sc.shafts.count));
-    this.shafts.set(
-      near
-        .filter((_, i) => i % stride === 0)
-        .slice(0, sc.shafts.count)
-        .map((t) => ({ m: at(t.x + 2.2, 0, t.z - 1.6, 1, 1, 1, t.x * 0.9, lean, lean * 0.6), c: [1, 1, 1] })),
-    );
+    // The shafts go where the player can see them: the trees nearest to the player, every second one.
+    const px = this.playerX;
+    const pz = this.playerZ;
+    const closest = [...near].sort((a, b) => (a.x - px) ** 2 + (a.z - pz) ** 2 - ((b.x - px) ** 2 + (b.z - pz) ** 2)).filter((_, i) => i % 2 === 0);
+    this.shafts.set(closest.slice(0, sc.shafts.count).map((t) => ({ m: at(t.x + 2.2, 0, t.z - 1.6, 1, 1, 1, t.x * 0.9, lean, lean * 0.6), c: [1, 1, 1] })));
     for (const kind of Object.keys(crowns) as Species[]) this.crownMeshes[kind].set(crowns[kind]);
   }
 
@@ -765,7 +763,7 @@ export class Scenery {
     });
   }
 
-  /** Every frame: the wind's clock, the shadows' fade into the meadow, and the light shafts (Light above the tuning level, desktop only). */
+  /** Every frame: the wind's clock, the shadows' fade into the meadow, and the light shafts (faint moonlight always, warmer and stronger as Light rises). */
   animate(dt: number, light: number, field: number): void {
     const sc = this.tuning.scenery;
     windState.time += dt;
@@ -773,13 +771,18 @@ export class Scenery {
     this.shadowMat.alpha = sc.shadow.alpha * (1 - field);
     this.crownShadowMat.alpha = sc.shadow.crownAlpha * (1 - field);
     const lit = Math.min(1, Math.max(0, (light - sc.shafts.fromLight) / (100 - sc.shafts.fromLight)));
-    const allowed = !this.coarsePointer && !this.reducedMotion;
-    this.shaftMat.alpha = allowed ? sc.shafts.alpha * lit * (1 - field) : 0;
-    this.shafts.mesh.setEnabled(allowed && this.shaftMat.alpha > 0.002);
+    // Faint, cold moonlight shafts all through the forest (still planes, so fine on phones and with reduced motion);
+    // they warm and strengthen as Light is earned.
+    const mix = (x: number, y: number) => x + (y - x) * lit;
+    this.shaftMat.alpha = mix(sc.shafts.moonAlpha, sc.shafts.alpha) * (1 - field);
+    this.shaftMat.emissiveColor.copyFromFloats(mix(sc.shafts.moonColor[0], sc.shafts.color[0]), mix(sc.shafts.moonColor[1], sc.shafts.color[1]), mix(sc.shafts.moonColor[2], sc.shafts.color[2]));
+    this.shafts.mesh.setEnabled(this.shaftMat.alpha > 0.002);
   }
 
   /** Every frame: keep the ground under the player, and fade the sky, sun and meadow floor in with the meadow (0–1). */
   update(x: number, z: number, field: number, ground: Rgb, force = false): void {
+    this.playerX = x;
+    this.playerZ = z;
     this.lastField = field;
     this.lastGround = ground;
     const sx = Math.round(x / this.period) * this.period;
