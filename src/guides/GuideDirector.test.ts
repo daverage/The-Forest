@@ -319,3 +319,18 @@ describe("assisted follow", () => {
   });
 });
 });
+
+describe("auto-ease", () => {
+  it("brings the first guide in if none has come, then keeps the newest close by", () => {
+    const d = make();
+    d.easeNow(player);
+    expect(d.summonedCount).toBe(1);
+    const fox = d.guides[GUIDE_ORDER[0]];
+    d.easeNow(player);
+    const dist = Math.hypot(fox.x - player.x, fox.z - player.z);
+    expect(dist).toBeGreaterThanOrEqual(tuning.guides.autoEase.distanceMin - 0.01);
+    expect(dist).toBeLessThanOrEqual(tuning.guides.autoEase.distanceMax + 0.01);
+    expect(fox.alpha).toBe(0); // it fades in; it never pops or rushes at the player
+    expect(d.summonedCount).toBe(1); // easing never brings a second guide
+  });
+});

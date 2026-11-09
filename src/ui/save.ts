@@ -28,7 +28,7 @@ const KEY = "the-forest.progress.v1";
 export const SAVE_LIFETIME_MS = 24 * 60 * 60 * 1000;
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
-const INTENSITIES: IntensityName[] = ["gentle", "standard", "full"];
+const INTENSITIES: IntensityName[] = ["gentle", "standard", "full", "custom"];
 
 /** Validate anything read back (or built) into a Progress, or null if it can't be one. */
 export function parseProgress(raw: unknown): Progress | null {

@@ -6,9 +6,11 @@
  */
 import type { IntensityName } from "../state/intensity";
 
+/** `worstFear` is whether this intensity asks for the "imagine your worst fear" card (Standard, Full, or Custom with the harsher voice lines). */
+
 /** Which cards to show for an intensity (pure, so it is tested). */
-export function introCards(intensity: IntensityName): Array<"headphones" | "worstFear" | "controls"> {
-  return intensity === "gentle" ? ["headphones", "controls"] : ["headphones", "worstFear", "controls"];
+export function introCards(intensity: IntensityName, worstFear = intensity !== "gentle"): Array<"headphones" | "worstFear" | "controls"> {
+  return !worstFear ? ["headphones", "controls"] : ["headphones", "worstFear", "controls"];
 }
 
 export function controlsText(touch: boolean): { how: string; hint: string } {
@@ -17,8 +19,8 @@ export function controlsText(touch: boolean): { how: string; hint: string } {
     : { how: "Press the up arrow (or W) to walk. Use left and right (or A and D) to turn.", hint: "Hold Shift to run. You can also drag with the mouse to look around." };
 }
 
-export function showIntro(root: HTMLElement, intensity: IntensityName, touch: boolean, onDone: () => void): void {
-  const cards = introCards(intensity);
+export function showIntro(root: HTMLElement, intensity: IntensityName, worstFear: boolean, touch: boolean, onDone: () => void): void {
+  const cards = introCards(intensity, worstFear);
   const screen = document.createElement("section");
   screen.className = "intro";
   screen.setAttribute("role", "dialog");

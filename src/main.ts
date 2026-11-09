@@ -13,7 +13,8 @@ import type { FreeCameraMouseInput } from "@babylonjs/core/Cameras/Inputs/freeCa
 
 import { StateModel, type GuideId } from "./state/StateModel";
 import tuning from "./state/tuning.json";
-import { INTENSITY_PRESETS, capForPlatform, type IntensityName, type Platform } from "./state/intensity";
+import { capForPlatform, settingsFor, type CustomIntensity, type IntensityName, type Platform } from "./state/intensity";
+import { loadCustom, saveCustom } from "./ui/customStore";
 import { AudioDirector } from "./audio/AudioDirector";
 import type { Listener } from "./audio/VoiceDirector";
 import { GazeChecker } from "./player/gaze";
@@ -95,6 +96,8 @@ function safeStorage(): (KeyValueStore & { removeItem: (k: string) => void }) | 
 }
 const storage = safeStorage();
 let settings: Settings = loadSettings(storage);
+/** The player's own intensity dials (used when they choose Custom). */
+let custom: CustomIntensity = loadCustom(storage);
 
 /** Counts only (see ui/analytics.ts): off unless VITE_ANALYTICS_URL is set, and never if Do Not Track is on. */
 function count(e: AnalyticsEvent): void {
@@ -110,10 +113,14 @@ function count(e: AnalyticsEvent): void {
 
 async function start(options: BeginOptions): Promise<void> {
   const ui = document.getElementById("ui")!;
+  if (options.custom) {
+    custom = options.custom;
+    saveCustom(storage, custom);
+  }
   // Phones cap voices at 4 whatever the intensity (GDD: Audio, Mobile limits).
   const platform: Platform = window.matchMedia("(pointer: coarse)").matches ? "mobile" : "desktop";
   const intensityFor = (name: IntensityName) =>
-    capForPlatform(INTENSITY_PRESETS[name], platform, tuning.audio.maxVoicesMobile);
+    capForPlatform(settingsFor(name, custom), platform, tuning.audio.maxVoicesMobile);
 
   // Building the sound takes a moment (it is all made in code), so say so.
   ui.innerHTML = '<section class="panel"><p>Preparing the forest…</p></section>';
@@ -128,7 +135,7 @@ async function start(options: BeginOptions): Promise<void> {
   // The cards before the forest: headphones, the worst-fear card (Standard and Full), how to move. Nothing is heard meanwhile.
   if (!options.preview && !options.resume) {
     audio.setPaused(true);
-    await new Promise<void>((done) => showIntro(ui, options.intensity, touch, done));
+    await new Promise<void>((done) => showIntro(ui, options.intensity, intensityFor(options.intensity).showWorstFearCard, touch, done));
     audio.setPaused(false);
   }
   if (options.preview) audio.setPaused(true); // a preview is silent: no voices, no sound at all
@@ -160,6 +167,7 @@ async function start(options: BeginOptions): Promise<void> {
   // The way out: set when the exit unlocks (GDD: phases 5 and 6).
   let edge: EdgeLine | null = null;
   let phase: "forest" | "edge" | "field" = "forest";
+  let autoEased = false;
   let fieldSeconds = 0;
   let saveTimer = 5;
   let previewSeconds = 0;
@@ -215,6 +223,14 @@ async function start(options: BeginOptions): Promise<void> {
   };
   const aftercareOptions = () => ({ onCredits: () => showCredits(ui, () => (ui.querySelector<HTMLElement>(".aftercare")!.hidden = false)) });
 
+  /** "Go to the light" (Pause) and the tuning panel's skip: Light full, every guide counted as followed, hold time served, so the way out opens. */
+  const goToTheLight = () => {
+    state.light = 100;
+    state.exitHoldSeconds = tuning.exit.holdSeconds + 1;
+    for (const id of GUIDE_ORDER) state.everFollowed.add(id);
+    state.harmony = 1;
+  };
+
   const hud = createHud(ui, {
     onFinish: () => {
       menuPaused = true;
@@ -247,6 +263,17 @@ async function start(options: BeginOptions): Promise<void> {
       guides.setIntensity(state.intensity);
     },
     currentIntensity: () => currentIntensity,
+    currentCustom: () => custom,
+    onCustom: (c) => {
+      custom = c;
+      saveCustom(storage, custom);
+      if (currentIntensity === "custom") {
+        state.intensity = intensityFor("custom");
+        audio.setIntensity(state.intensity);
+        guides.setIntensity(state.intensity);
+      }
+    },
+    onGoToLight: () => goToTheLight(),
     aftercare: aftercareOptions,
   });
   watchOrientation(ui, {
@@ -282,13 +309,7 @@ async function start(options: BeginOptions): Promise<void> {
         summonNextGuide: () => {
           guides.summonNext({ x: camera.position.x, z: camera.position.z, yaw: camera.rotation.y });
         },
-        skipToTheWayOut: () => {
-          // Testing shortcut: Light full, every guide counted as followed, hold time served.
-          state.light = 100;
-          state.exitHoldSeconds = tuning.exit.holdSeconds + 1;
-          for (const id of GUIDE_ORDER) state.everFollowed.add(id);
-          state.harmony = 1;
-        },
+        skipToTheWayOut: () => goToTheLight(),
       },
     );
     (window as unknown as { __forest: unknown }).__forest = { state, audio, dev, camera, guides, stamina, tuning, debug: () => ({ blurAmount, vignetteAmount, qualityLevel, phase, edge, fieldAmount, visLight }) };
@@ -408,6 +429,15 @@ async function start(options: BeginOptions): Promise<void> {
         if (fieldSeconds >= tuning.edge.finishButtonAfterSeconds) hud.showFinish();
       }
       if (dev.override && phase === "forest") state.distress = dev.distress;
+      // Safety nets for someone who has been at their peak for a while (GDD: Get-outs during play). Neither ever pauses play.
+      if (phase === "forest" && !options.preview) {
+        if (state.peakSeconds === 0) autoEased = false; // a later peak gets its own help
+        if (state.peakSeconds >= tuning.safety.checkInAfterPeakSeconds) hud.showCheckIn();
+        if (state.intensity.autoEase && !autoEased && state.peakSeconds >= tuning.safety.autoEaseAfterPeakSeconds) {
+          autoEased = true;
+          guides.easeNow(pose);
+        }
+      }
 
       const guideAudio: Partial<Record<GuideId, { x: number; y: number; z: number; alpha: number }>> = {};
       for (const id of GUIDE_ORDER) {
@@ -522,6 +552,10 @@ async function start(options: BeginOptions): Promise<void> {
 }
 
 window.addEventListener("resize", () => engine.resize());
+// Offline: after the first visit the experience can be played again with no network (only in a production build, only on a secure page).
+if (import.meta.env.PROD && "serviceWorker" in navigator && window.isSecureContext) {
+  window.addEventListener("load", () => void navigator.serviceWorker.register("./sw.js").catch(() => undefined));
+}
 const ui = document.getElementById("ui")!;
 
 function openTitle(): void {
@@ -529,6 +563,9 @@ function openTitle(): void {
     onBegin: (options) => void start(options),
     onSettings: () => showSettings(ui, settings, storage, { onChange: (next) => (settings = next), onClose: openTitle }),
     onCredits: () => showCredits(ui, openTitle),
+  }, custom, (c) => {
+    custom = c;
+    saveCustom(storage, custom);
   });
 }
 

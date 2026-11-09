@@ -107,7 +107,7 @@ button:focus-visible {
 .aftercare .panel { background: rgba(255, 255, 255, 0.7); }
 .aftercare a { color: #2b3a2a; }
 
-.panel.title { max-height: calc(100% - 2rem); overflow-y: auto; }
+.panel.title, .panel.pause-menu { max-height: calc(100% - 2rem); overflow-y: auto; }
 .intensity { border: 1px solid var(--muted); border-radius: 8px; margin: 1rem 0; padding: 0.75rem 1rem; }
 .intensity legend { padding: 0 0.4rem; }
 .intensity label { display: flex; gap: 0.6rem; align-items: flex-start; padding: 0.35rem 0; min-height: 44px; cursor: pointer; }
@@ -176,3 +176,14 @@ button:focus-visible {
 .end-card[hidden] { display: none; }
 .end-card h2 { margin: 0 0 .4rem; font-weight: 400; }
 .end-card .actions { justify-content: center; margin: 1rem 0 0; }
+
+/* Custom intensity sliders */
+.custom-panel { display: grid; gap: 0.6rem; padding: 0.4rem 0 0.2rem 0.2rem; }
+.custom-panel fieldset { border: 0; margin: 0; padding: 0; }
+.custom-panel legend { font-weight: 600; padding: 0; }
+.custom-row { display: grid; gap: 0.2rem; }
+.custom-row input[type="range"] { width: 100%; min-height: 32px; }
+
+/* The gentle check-in: quiet, at the edge, never covering Pause or Eject */
+.check-in { position: fixed; left: 50%; bottom: calc(1.2rem + env(safe-area-inset-bottom)); transform: translateX(-50%); max-width: min(90vw, 28rem); margin: 0; padding: 0.5rem 0.9rem; border-radius: 8px; background: rgba(20, 24, 28, 0.72); color: #dfe6ea; font-size: 0.95rem; text-align: center; opacity: 1; transition: opacity 2s ease; pointer-events: none; z-index: 4; }
+.check-in.fade { opacity: 0; }

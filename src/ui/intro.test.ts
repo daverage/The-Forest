@@ -11,6 +11,8 @@ describe("the cards before the forest", () => {
     expect(introCards("gentle")).not.toContain("worstFear");
     expect(introCards("standard")).toContain("worstFear");
     expect(introCards("full")).toContain("worstFear");
+    expect(introCards("custom", false)).not.toContain("worstFear");
+    expect(introCards("custom", true)).toContain("worstFear");
   });
 
   it("describe the controls for the device, in plain words with no gaming jargon", () => {

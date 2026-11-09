@@ -5,7 +5,8 @@
  * Eject and finishing both go to the aftercare screen (ui/aftercare.ts).
  */
 import { showAftercare, type AftercareOptions } from "./aftercare";
-import type { IntensityName } from "../state/intensity";
+import type { CustomIntensity, IntensityName } from "../state/intensity";
+import { buildCustomPanel } from "./customPanel";
 
 export interface HudHandlers {
   onPause: () => void;
@@ -19,6 +20,11 @@ export interface HudHandlers {
   onIntensity: (name: IntensityName) => void;
   /** Which intensity is current, to tick it when the menu opens. */
   currentIntensity: () => IntensityName;
+  /** The player's own dials, and what to do when one is moved (same 2-second rule). */
+  currentCustom: () => CustomIntensity;
+  onCustom: (c: CustomIntensity) => void;
+  /** "Go to the light": skip the forest and walk into the meadow. */
+  onGoToLight: () => void;
   /** What aftercare should offer (credits) once the experience ends. */
   aftercare: () => AftercareOptions;
 }
@@ -30,6 +36,8 @@ export interface Hud {
   showMenu: () => void;
   /** Offer a calm "finish" button (shown in the meadow, never earlier). */
   showFinish: () => void;
+  /** A small, quiet line at the edge of the screen that fades by itself (the gentle check-in). Shows once only. */
+  showCheckIn: () => void;
 }
 
 export function createHud(root: HTMLElement, handlers: HudHandlers): Hud {
@@ -52,15 +60,23 @@ export function createHud(root: HTMLElement, handlers: HudHandlers): Hud {
       <label><input type="radio" name="pause-intensity" value="gentle" /><span><strong>Gentle</strong></span></label>
       <label><input type="radio" name="pause-intensity" value="standard" /><span><strong>Standard</strong></span></label>
       <label><input type="radio" name="pause-intensity" value="full" /><span><strong>Full</strong></span></label>
+      <label><input type="radio" name="pause-intensity" value="custom" /><span><strong>Custom</strong></span></label>
+      <div id="pause-custom" hidden></div>
       <p class="small">A change takes effect within a couple of seconds.</p>
     </fieldset>
     <div class="actions">
       <button type="button" id="resume-btn">Resume</button>
+      <button type="button" id="menu-light-btn">Go to the light</button>
       <button type="button" id="menu-settings-btn">Settings</button>
       <button type="button" id="menu-eject-btn">Eject to a calm place</button>
     </div>`;
   root.appendChild(menu);
 
+  const customSlot = menu.querySelector<HTMLElement>("#pause-custom")!;
+  const syncCustom = (current: IntensityName) => {
+    customSlot.replaceChildren(buildCustomPanel(handlers.currentCustom(), handlers.onCustom));
+    customSlot.hidden = current !== "custom";
+  };
   let paused = false;
   const pause = () => {
     if (paused) return;
@@ -68,6 +84,7 @@ export function createHud(root: HTMLElement, handlers: HudHandlers): Hud {
     menu.hidden = false;
     const current = handlers.currentIntensity();
     for (const r of menu.querySelectorAll<HTMLInputElement>('input[name="pause-intensity"]')) r.checked = r.value === current;
+    syncCustom(current);
     handlers.onPause();
     menu.querySelector<HTMLButtonElement>("#resume-btn")!.focus();
   };
@@ -89,12 +106,21 @@ export function createHud(root: HTMLElement, handlers: HudHandlers): Hud {
   bar.querySelector("#eject-btn")!.addEventListener("click", eject);
   menu.querySelector("#resume-btn")!.addEventListener("click", resume);
   menu.querySelector("#menu-eject-btn")!.addEventListener("click", eject);
+  menu.querySelector("#menu-light-btn")!.addEventListener("click", () => {
+    paused = false;
+    menu.hidden = true;
+    handlers.onGoToLight();
+    handlers.onResume();
+  });
   menu.querySelector("#menu-settings-btn")!.addEventListener("click", () => {
     menu.hidden = true;
     handlers.onSettings();
   });
   for (const r of menu.querySelectorAll<HTMLInputElement>('input[name="pause-intensity"]')) {
-    r.addEventListener("change", () => handlers.onIntensity(r.value as IntensityName));
+    r.addEventListener("change", () => {
+      customSlot.hidden = r.value !== "custom";
+      handlers.onIntensity(r.value as IntensityName);
+    });
   }
 
   // Esc opens Pause (not Eject); so does leaving the tab.
@@ -147,5 +173,19 @@ export function createHud(root: HTMLElement, handlers: HudHandlers): Hud {
     endCard.querySelector<HTMLButtonElement>("#end-finish")!.focus();
   };
 
-  return { pause, showFinish, showMenu: () => (menu.hidden = false) };
+  // The gentle check-in: a quiet line at the edge of the screen, once only, that never pauses anything and fades by itself.
+  let checkedIn = false;
+  const showCheckIn = () => {
+    if (checkedIn) return;
+    checkedIn = true;
+    const note = document.createElement("p");
+    note.className = "check-in";
+    note.setAttribute("role", "status");
+    note.textContent = "You can stop whenever you like. Eject is top right.";
+    root.appendChild(note);
+    window.setTimeout(() => note.classList.add("fade"), 12000);
+    window.setTimeout(() => note.remove(), 14000);
+  };
+
+  return { pause, showFinish, showCheckIn, showMenu: () => (menu.hidden = false) };
 }

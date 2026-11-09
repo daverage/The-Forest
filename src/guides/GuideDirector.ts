@@ -112,6 +112,23 @@ export class GuideDirector {
     return id;
   }
 
+  /**
+   * Auto-ease (GDD: Get-outs during play): for someone who has been at their peak for a while, the newest guide appears
+   * close by (it fades in a few metres ahead and waits; it never walks towards them), or the first guide comes in if none
+   * has yet. Following stays the player's choice.
+   */
+  easeNow(player: Pose): void {
+    if (this.summoned === 0) {
+      this.summonNext(player);
+      return;
+    }
+    const id = GUIDE_ORDER[this.summoned - 1];
+    const a = this.tuning.guides.autoEase;
+    const guide = this.guides[id];
+    guide.appearNear(player, a.distanceMin, a.distanceMax, a.coneDeg);
+    if (this.summoned === 1) this.setWay(player, guide);
+  }
+
   /** The way runs from the player towards where the first guide appeared. */
   private setWay(player: Pose, guide: { x: number; z: number }): void {
     this.anchor = { x: guide.x, z: guide.z };

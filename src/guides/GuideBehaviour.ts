@@ -129,6 +129,17 @@ export class GuideBehaviour {
     this.begin(this.params.waitSeconds);
   }
 
+  /** Appear (fade in, never walk in) a few metres ahead of the player: the auto-ease for someone at their peak. */
+  appearNear(player: Pose, min: number, max: number, coneDeg: number): void {
+    const angle = player.yaw + (this.rng() * 2 - 1) * coneDeg * DEG;
+    const dist = lerp(min, max, this.rng());
+    this.x = player.x + Math.sin(angle) * dist;
+    this.z = player.z + Math.cos(angle) * dist;
+    this.heading = angle;
+    this.facing = angle;
+    this.begin(this.params.waitSeconds);
+  }
+
   /** Appear near the rest of the group (a newcomer joins), then take a slot. */
   summonNear(anchor: { x: number; z: number }, heading: number, waitSeconds: number): void {
     const g = this.tuning.guides;

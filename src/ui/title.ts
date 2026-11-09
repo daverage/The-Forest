@@ -3,7 +3,8 @@
  * choice, a short silent preview, settings, credits, and "Not today" (which goes to the help page).
  * Interface copy says "the experience", never "the game".
  */
-import type { IntensityName } from "../state/intensity";
+import type { CustomIntensity, IntensityName } from "../state/intensity";
+import { buildCustomPanel } from "./customPanel";
 import helplines from "./helplines.json";
 
 export interface BeginOptions {
@@ -14,6 +15,8 @@ export interface BeginOptions {
   preview?: boolean;
   /** Resume from saved progress (offered after an unfinished session). */
   resume?: boolean;
+  /** The player's Custom dials, when "Custom" was chosen. */
+  custom?: CustomIntensity;
 }
 
 export interface TitleHandlers {
@@ -22,7 +25,7 @@ export interface TitleHandlers {
   onCredits: () => void;
 }
 
-export function showTitle(root: HTMLElement, handlers: TitleHandlers): void {
+export function showTitle(root: HTMLElement, handlers: TitleHandlers, custom: CustomIntensity, onCustomChange: (c: CustomIntensity) => void): void {
   root.innerHTML = `
     <section class="panel title" aria-labelledby="title">
       <h1 id="title">The Forest</h1>
@@ -53,6 +56,9 @@ export function showTitle(root: HTMLElement, handlers: TitleHandlers): void {
           <span><strong>Standard</strong>: harsher voices, more at once.</span></label>
         <label><input type="radio" name="intensity" value="full" />
           <span><strong>Full</strong>: the closest picture of a bad day.</span></label>
+        <label><input type="radio" name="intensity" value="custom" />
+          <span><strong>Custom</strong>: choose each one yourself.</span></label>
+        <div id="custom-slot" hidden></div>
         <p class="small">You can change this at any time from Pause.</p>
       </fieldset>
 
@@ -70,11 +76,21 @@ export function showTitle(root: HTMLElement, handlers: TitleHandlers): void {
       <p class="small privacy">We count how many people begin and finish, and nothing else: no cookies, no names, nothing about your device. If your browser says Do Not Track, we don't count you.</p>
     </section>`;
 
+  let currentCustom = custom;
+  const slot = root.querySelector<HTMLElement>("#custom-slot")!;
+  slot.appendChild(buildCustomPanel(custom, (c) => {
+    currentCustom = c;
+    onCustomChange(c);
+  }));
+  for (const r of root.querySelectorAll<HTMLInputElement>('input[name="intensity"]')) {
+    r.addEventListener("change", () => (slot.hidden = root.querySelector<HTMLInputElement>('input[name="intensity"]:checked')!.value !== "custom"));
+  }
+
   const begin = (extra: Partial<BeginOptions>) => {
     const intensity = root.querySelector<HTMLInputElement>('input[name="intensity"]:checked')!.value as IntensityName;
     const devPanel = root.querySelector<HTMLInputElement>("#dev-panel")!.checked;
     root.innerHTML = "";
-    handlers.onBegin({ intensity, devPanel, ...extra });
+    handlers.onBegin({ intensity, devPanel, custom: currentCustom, ...extra });
   };
   root.querySelector("#begin")!.addEventListener("click", () => begin({}));
   root.querySelector("#preview")!.addEventListener("click", () => begin({ intensity: "gentle", preview: true }));

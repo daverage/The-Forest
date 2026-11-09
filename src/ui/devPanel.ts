@@ -33,7 +33,7 @@ export function createDevPanel(
   pane.addBinding(params, "override", { label: "hold Distress" });
   pane.addBinding(params, "distress", { min: 0, max: 100, step: 1 });
   pane
-    .addBinding(params, "intensity", { options: { gentle: "gentle", standard: "standard", full: "full" } })
+    .addBinding(params, "intensity", { options: { gentle: "gentle", standard: "standard", full: "full", custom: "custom" } })
     .on("change", (e) => onIntensity(e.value));
   pane.addBinding(params, "brightness", { min: 0.5, max: 2.5, step: 0.05 });
   pane.addBinding(params, "peakDistress", { min: 50, max: 100, step: 1, label: "peak Distress" });

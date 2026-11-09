@@ -93,14 +93,14 @@ Chosen before starting, changeable from the pause menu at any time, and the chan
 | First guide appears | 30 s (the first draft said 2 min), waits 10 s | 30 s (first draft: 4 min), waits 5 s | 30 s (first draft: 4 min), waits 5 s |
 | Time to the meadow (following) | ~3 min | ~3 min | ~3 min |
 
-A **Custom** option exposes each row as its own slider, so someone can, for example, keep the voices but turn the heartbeat right down.
+A **Custom** option exposes each row as its own slider, so someone can, for example, keep the voices but turn the heartbeat right down. **(Built.)** It starts from Gentle's values, every slider stops at Full's value (so Custom is never harsher than Full), and the choice is kept on the device. It is on the title screen and in Pause.
 
 **Get-outs during play**
 
 - **Eject** (an always-visible on-screen button, at least 44 px, and also in the Pause menu): instant fade to a calm meadow, then aftercare. No confirmation, no "are you sure". There is deliberately no keyboard shortcut or touch gesture for it: on phones, two-thumb play is already a two-finger touch, so a gesture would eject people by accident.
-- **Pause** (Esc, the on-screen button, switching tab, or releasing the mouse in Game-style controls): stops all sound within 300 ms. From here you can lower intensity, resume, eject, or **go to the light**, which skips the forest and walks you into the field.
-- **Gentle check-in**: if Distress has been at its peak for 90 s, a small, quiet line appears at the edge of the screen: "You can stop whenever you like. Eject is top right." It shows once only and doesn't pause play.
-- **Auto-ease** (on by default at Gentle, optional otherwise): after 2 minutes at peak Distress, a guide appears close by.
+- **Pause** (Esc, the on-screen button, switching tab, or releasing the mouse in Game-style controls): stops all sound within 300 ms. From here you can lower intensity, resume, eject, or **go to the light** *(built)*, which skips the forest and walks you into the field.
+- **Gentle check-in** *(built)*: if Distress has been at its peak for 90 s, a small, quiet line appears at the edge of the screen: "You can stop whenever you like. Eject is top right." It shows once only and doesn't pause play.
+- **Auto-ease** *(built)* (on by default at Gentle and Custom, optional otherwise): after 2 minutes at peak Distress, a guide appears close by.
 
 **What counts as "peak"** is still to be set by playtesting. It is one value, `safety.peakDistress` in `tuning.json`, set to **80** after the first playtest, and exposed in the tuning panel so it can still be adjusted while playing.
 
@@ -568,10 +568,10 @@ Build the voice mechanic first: if walking through fog with voices behind you do
 | --- | --- | --- | --- |
 | 1 | Audio prototype | 2 weeks | Grey-box forest, WASD walk, 10 placeholder voice lines that stay behind you and dodge your gaze. Tested with headphones on 3 people. |
 | 2 | Core loop | 3 weeks | State model, stillness blur, running, one guide (deer) that lowers Distress. Tuning panel works. Runs on one phone. |
-| 3 | All guides and ending | 3 weeks | Rabbit, deer, support guide; exit logic; field scene; end card. Whole game playable start to finish with placeholder art. |
+| 3 | All guides and ending (done) | 3 weeks | Rabbit, deer, support guide; exit logic; field scene; end card. Whole game playable start to finish with placeholder art. |
 | 4 | Art and music pass | 4 weeks | Real trees, ground, guide models and glow; music stems; ambience; final lighting. |
 | 5 | Voices and safety | 2 weeks (code built; recordings replaced by generated voices by decision; review and verification still open) | Final voice recordings in; content note, pause, intensity, support page, subtitles, settings. Script reviewed by clinician and lived-experience readers. |
-| 6 | Mobile and performance | 2 weeks | Touch controls, quality tiers, budget met on target phones, iOS audio unlock tested. |
+| 6 | Mobile and performance | 2 weeks (touch controls, step-down quality governor and offline play built; real-phone budget test and iOS audio still open) | Touch controls, quality tiers, budget met on target phones, iOS audio unlock tested. |
 | 7 | Playtest and release | 2 weeks | 10+ playtesters including people with lived experience; feedback acted on; hosted publicly; credits complete. |
 
 Total: about 18 weeks part-time.
@@ -589,3 +589,25 @@ Total: about 18 weeks part-time.
 - [x] Credit: decided to credit both Andrzej Marczewski and Olivia (credits page). Still open: whether Olivia would like to be involved in testing or voices.
 - [ ] Reuse the film's spoken lines as a starting script for the voices?
 - [x] The "go kill yourself" line: decided to drop it (it is not in the voice bank, and `CLAUDE.md` rule 5 forbids suicide content).
+
+## Build status (9 Nov 2026)
+
+What the code does today against this document. "Open" items need a person or a device, not more code.
+
+| Area | State |
+| --- | --- |
+| Distress, Light, harmony, exit rule, guides in order, journey test | Built and tested (the forest is about 2.5 minutes, then the meadow) |
+| Content note, intensity (Gentle, Standard, Full, Custom), silent preview, Not today | Built |
+| Eject, Pause (300 ms fade), go to the light, gentle check-in, auto-ease | Built |
+| Aftercare, country help, under-18 toggle, resume after an unfinished session | Built |
+| Settings: volumes, mono, subtitles with direction, reduce motion, turning speed, field of view, assisted follow | Built |
+| Simple controls (keyboard and mouse, one thumb), landscape card, controls card | Built |
+| Voices (generated), music and ambience (synthesised plus recorded effects), meadow sound | Built; real voice and music recordings are not planned for now |
+| Forest and meadow look, three premade animals, wind, shadows, light shafts, post-processing | Built |
+| Offline play (service worker and manifest), analytics (counts only), credits | Built |
+| Game-style controls, gamepad, tilt to look, haptics, swap sides | Not built (opt-in extras) |
+| Start-up quality benchmark with Low, Medium and High tiers | Not built (a step-down governor exists) |
+| HDRI sky, optimised tree models, breathing, "sound closing in" | Not built |
+| Real-phone test (frame rate, draw calls, iOS audio), photosensitivity (PEAT) pass | Open (needs a device and the tool) |
+| Clinical and lived-experience review of the voice lines; helpline numbers checked against official sources | Open (needs people) |
+| Facilitator guide for schools, final name, charity link | Open (owner decisions) |
