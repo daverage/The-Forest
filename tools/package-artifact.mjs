@@ -33,14 +33,14 @@ for (const f of assets.filter((f) => f.endsWith(".js"))) {
   writeFileSync(join(out, "assets", f), src);
   files.push({ path: `assets/${f}` });
 }
-// Binary audio files published beside the page (skipping dotfiles such as .gitkeep).
+// Binary audio files and textures published beside the page (skipping dotfiles such as .gitkeep).
 const walk = (dir) =>
   readdirSync(join(dist, dir)).flatMap((name) => {
     const rel = join(dir, name);
     if (name.startsWith(".")) return [];
     return statSync(join(dist, rel)).isDirectory() ? walk(rel) : [rel];
   });
-for (const rel of walk("audio")) {
+for (const rel of [...walk("audio"), ...walk("textures")]) {
   mkdirSync(join(out, rel, ".."), { recursive: true });
   copyFileSync(join(dist, rel), join(out, rel));
   files.push({ path: rel.split("\\").join("/") });

@@ -12,6 +12,10 @@ Every third-party file used in The Forest gets a row here, added in the same com
 | `public/audio/amb/creak.*` | https://opengameart.org/node/132362 | AntumDeluge (recording by Department64) | CC0 | 2026-11-09 | Faded, normalised, encoded |
 | `public/audio/amb/wind.*` | https://opengameart.org/content/wind | IgnasD | CC0 | 2026-11-09 | `Wind.ogg` and `Wind2.ogg` joined by crossfade into a seamless loop, normalised, encoded |
 | `public/audio/amb/forest-night.*` | https://opengameart.org/content/forest-ambience | TinyWorlds | CC0 | 2026-11-09 | Mono, seam crossfaded for looping, normalised, encoded |
+| `public/textures/forest_ground_04_*.jpg` | https://polyhaven.com/a/forest_ground_04 | Rob Tuytel (photography, processing), Rico Cilliers (minor adjustment), Poly Haven | CC0 | 2026-11-09 | Shrunk to 512 px, JPEG (`tools/make-textures.py`); diffuse and normal map; forest floor |
+| `public/textures/knotted_pine_bark_*.jpg` | https://polyhaven.com/a/knotted_pine_bark | Dimitrios Savva, Poly Haven | CC0 | 2026-11-09 | Shrunk to 256 px, JPEG; diffuse and normal map; conifer trunks |
+| `public/textures/bark_platanus_*.jpg` | https://polyhaven.com/a/bark_platanus | Dimitrios Savva, Poly Haven | CC0 | 2026-11-09 | Shrunk to 256 px, JPEG; diffuse and normal map; birch-like pale trunks |
+| `public/textures/forrest_ground_01_*.jpg` | https://polyhaven.com/a/forrest_ground_01 | Rob Tuytel, Poly Haven | CC0 | 2026-11-09 | Shrunk to 512 px, JPEG; diffuse and normal map; the meadow floor (the asset's own spelling) |
 
 ## Software
 

@@ -1,0 +1,41 @@
+{
+  "note": "Poly Haven CC0 textures, shrunk by tools/make-textures.py",
+  "textures": {
+    "forest_ground_04": {
+      "diffuse": "forest_ground_04_diff.jpg",
+      "normal": "forest_ground_04_nor.jpg",
+      "mean": [
+        0.4168,
+        0.3521,
+        0.2654
+      ]
+    },
+    "knotted_pine_bark": {
+      "diffuse": "knotted_pine_bark_diff.jpg",
+      "normal": "knotted_pine_bark_nor.jpg",
+      "mean": [
+        0.2972,
+        0.2643,
+        0.1946
+      ]
+    },
+    "bark_platanus": {
+      "diffuse": "bark_platanus_diff.jpg",
+      "normal": "bark_platanus_nor.jpg",
+      "mean": [
+        0.3375,
+        0.2799,
+        0.2346
+      ]
+    },
+    "forrest_ground_01": {
+      "diffuse": "forrest_ground_01_diff.jpg",
+      "normal": "forrest_ground_01_nor.jpg",
+      "mean": [
+        0.5678,
+        0.5295,
+        0.3655
+      ]
+    }
+  }
+}

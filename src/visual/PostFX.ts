@@ -3,6 +3,8 @@
  * Blur is two small Babylon blur passes, attached only while there is blur to show.
  */
 import { BlurPostProcess } from "@babylonjs/core/PostProcesses/blurPostProcess";
+import { DefaultRenderingPipeline } from "@babylonjs/core/PostProcesses/RenderPipeline/Pipelines/defaultRenderingPipeline";
+import { ColorCurves } from "@babylonjs/core/Materials/colorCurves";
 import { Vector2 } from "@babylonjs/core/Maths/math.vector";
 import { Color4 } from "@babylonjs/core/Maths/math.color";
 import type { Camera } from "@babylonjs/core/Cameras/camera";
@@ -16,22 +18,58 @@ export class PostFX {
   private kernel = 0;
   private attached = false;
 
+  private readonly pipeline: DefaultRenderingPipeline;
+  private readonly curves = new ColorCurves();
+
   constructor(
-    private readonly scene: Scene,
+    scene: Scene,
     private readonly camera: Camera,
     private readonly tuning: Tuning,
   ) {
-    const ip = scene.imageProcessingConfiguration;
-    ip.isEnabled = true;
+    // The rendering pipeline: anti-aliasing, a soft bloom (so the guides' glow bleeds a little), tone mapping,
+    // colour grade, vignette and film grain, all in one place. Distress and Light set the grade (VisualDirector).
+    const g = tuning.visual.grade;
+    const pipeline = new DefaultRenderingPipeline("forest-fx", false, scene, [camera]);
+    this.pipeline = pipeline;
+    pipeline.fxaaEnabled = true;
+    pipeline.bloomEnabled = true;
+    pipeline.bloomThreshold = g.bloomThreshold;
+    pipeline.bloomWeight = g.bloomWeight;
+    pipeline.bloomKernel = g.bloomKernel;
+    pipeline.bloomScale = 0.5;
+    pipeline.grainEnabled = true;
+    pipeline.grain.animated = true;
+    pipeline.grain.intensity = g.grainCalm;
+    pipeline.imageProcessingEnabled = true;
+    const ip = pipeline.imageProcessing;
+    // No tone mapping: ACES crushed the dark forest, and the brightness was set by playtesting (the GDD's Brightness note).
+    ip.toneMappingEnabled = false;
+    ip.exposure = g.exposure;
+    ip.contrast = 1;
+    ip.colorCurvesEnabled = true;
+    ip.colorCurves = this.curves;
     ip.vignetteEnabled = true;
     ip.vignetteColor = new Color4(0, 0, 0, 0);
     ip.vignetteWeight = 0;
     ip.vignetteStretch = 0;
   }
 
+  /** Colour grade and grain from the VisualDirector (already smoothed). */
+  grade(grade: { saturation: number; contrast: number; exposure: number; grain: number }, quality: number): void {
+    const ip = this.pipeline.imageProcessing;
+    this.curves.globalSaturation = grade.saturation;
+    ip.contrast = grade.contrast;
+    ip.exposure = grade.exposure;
+    this.pipeline.grain.intensity = grade.grain;
+    // Slow devices: drop the costly extras first (bloom and anti-aliasing at level 1, grain at level 2).
+    this.pipeline.bloomEnabled = quality < 1;
+    this.pipeline.fxaaEnabled = quality < 1;
+    this.pipeline.grainEnabled = quality < 2 && grade.grain > 0.05;
+  }
+
   /** `blur` 0–0.6, `vignette` 0–0.6 (both already smoothed). `allowBlur` is off on slow devices. */
   apply(blur: number, vignette: number, allowBlur: boolean): void {
-    this.scene.imageProcessingConfiguration.vignetteWeight = vignette * this.tuning.visual.vignetteWeightScale;
+    this.pipeline.imageProcessing.vignetteWeight = vignette * this.tuning.visual.vignetteWeightScale;
     const kernel = allowBlur ? blurKernel(blur, this.tuning) : 0;
     if (kernel === this.kernel) return;
     this.kernel = kernel;

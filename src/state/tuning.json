@@ -243,14 +243,28 @@
     ],
     "ambientField": 1.5,
     "groundField": [
-      0.3,
-      0.48,
-      0.2
+      0.24,
+      0.52,
+      0.13
     ],
     "fieldRampSeconds": 4,
     "lightRampSeconds": 2,
     "flowersPerTile": 14,
-    "pulseSeconds": 4
+    "pulseSeconds": 4,
+    "grade": {
+      "$comment": "Colour grade and grain (GDD: Visual responses). Distress desaturates, adds grain and a little contrast; Light and harmony lift all three away; the meadow is the most saturated place. Grain is fine noise at low strength, never flashing. bloom* lets the guides' glow bleed a little.",
+      "desaturationCalm": 15,
+      "desaturationPeak": 50,
+      "saturationField": 40,
+      "grainCalm": 3,
+      "grainPeak": 12,
+      "contrastCalm": 1.04,
+      "contrastPeak": 1.14,
+      "exposure": 1.0,
+      "bloomWeight": 0.3,
+      "bloomThreshold": 0.82,
+      "bloomKernel": 48
+    }
   },
   "controls": {
     "$comment": "Defaults assume the player has never played a video game (Simple controls).",
@@ -373,9 +387,9 @@
       0.2
     ],
     "birchTrunkColor": [
-      0.68,
-      0.68,
-      0.64
+      0.5,
+      0.5,
+      0.47
     ],
     "trunkColorVariation": 0.25,
     "groundTexturePeriod": 8,
@@ -441,6 +455,15 @@
     "horizonTrees": 80,
     "horizonRadius": 78,
     "horizonRadiusJitter": 14,
-    "horizonMinAlong": 18
+    "horizonMinAlong": 18,
+    "moonColor": [
+      0.62,
+      0.72,
+      0.9
+    ],
+    "moonIntensity": 0.45,
+    "normalStrength": 0.8,
+    "meadowTexturePeriod": 5,
+    "barkRepeatsAlong": 6
   }
 }

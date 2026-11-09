@@ -68,6 +68,7 @@ function createForest() {
   light.groundColor = new Color3(0.5, 0.55, 0.6);
 
   const scenery = new Scenery(scene, tuning);
+  void scenery.loadTextures(new URL("textures/", document.baseURI).href);
 
   return { scene, camera, light, scenery };
 }
@@ -338,6 +339,7 @@ async function start(options: BeginOptions): Promise<void> {
         if (level >= 2) engine.setHardwareScalingLevel(tuning.quality.lowResolutionScale);
       }
       postFx.apply(blurAmount, vignetteAmount, qualityLevel < 1);
+      postFx.grade(vis.grade, qualityLevel);
 
       dev.readout.distress = state.distress;
       dev.readout.light = state.light;

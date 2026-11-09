@@ -261,11 +261,20 @@ The look is stylised low-poly with heavy fog, not photoreal. This is cheaper to 
 | Fog density and colour | Distress ↑, Light ↓ | Visibility 38 m → 16 m (first playtest: brighter than the original 30 → 12); Light pushes it out to 60 m and warms the colour; the rabbit thins it up to a further 40%; the meadow clears it to 140 m |
 | Blur (depth of field + slight radial blur) | Stillness × Distress | 0 → 60% |
 | Vignette and tunnel vision | Distress | 0 → 0.6 strength |
-| Desaturation | Distress | 20% → 70% |
-| Film grain | Distress | Light → moderate |
+| Desaturation | Distress, lifted by Light, harmony and the meadow | 15% → 50% in the build (the GDD's first figures were 20% → 70%; 70% went near-grey, so the peak is lower and tunable in `tuning.json` `visual.grade`); the meadow goes the other way, +40% saturation |
+| Film grain | Distress, taken away by Light and the meadow | Intensity 3 → 12 (Babylon's grain scale), fine noise that never flashes; none in the meadow; off first on slow phones |
 | Static (edges only) | Distress | None → intensity cap (max 40% of the screen); updates at about 8 Hz with low contrast, never full-frame flicker |
 | Ambient and sky light | Light | Dusk → dawn gold; the meadow is a bright blue sky over green grass, the highest saturation in the experience. All of these ramp over at least 1 s, using smoothed copies of Distress and Light, so chase spikes never flash the screen |
 | Light shafts through canopy | Light > 50 | Off → on (desktop only) |
+
+**Status: graphics, second pass.** The look is now built from CC0 photographic textures on simple low-poly shapes, finished by a rendering pipeline, not from flat colours:
+
+- **Textures (Poly Haven, CC0):** forest floor (`forest_ground_04`), conifer bark (`knotted_pine_bark`), pale birch-like bark (`bark_platanus`) and the meadow floor (`forrest_ground_01`), each with a normal map, shrunk to 256 or 512 px (about 0.4 MB in all). Each is tinted so its *average* colour is the mood colour (Distress darkens it, Light and the meadow lift it), keeping the photographic detail. Any texture that fails to load keeps its procedural stand-in.
+- **Shapes:** tapered trunks, conifer crowns of stacked cones that hang over the player like a canopy, bare pale birches (a quarter of the trees), ferns, rocks and fallen logs on the floor, grass tufts and flowers in the meadow, and a far tree line round the meadow. All thin instances, so each kind is one draw call.
+- **Sky and light:** a painted sky dome and sun disc that fade in with the meadow; a faint cool "moon" light gives trunks and ground a lit and a shaded side in the forest, and a warm sun takes over in the meadow.
+- **Rendering pipeline:** anti-aliasing, a soft bloom (so the guides' glow bleeds), colour grade (saturation, contrast), film grain and the vignette, driven by Distress, Light, harmony and the meadow through `visual/VisualDirector.ts` (tested). Tone mapping is off: it crushed the dark forest. On slow phones the quality governor drops bloom and anti-aliasing first, then grain.
+- **Models:** free low-poly tree models found (OpenGameArt, CC0) were about as simple as the generated trees, so they were not used. Poly Haven's tree and plant models are photo-scans of millions of polygons, far too heavy for a phone. Proper optimised models (for example a stylised conifer set, or the guides) are still wanted, and need an artist or a vetted low-poly CC0 pack.
+- **Not yet:** wind sway in crowns and grass, contact shadows under trunks, light shafts (Light > 50, desktop), static at the screen edges, a real HDRI sky, animated guide models.
 
 **The field (ending).** Open meadow under a high sun, long green grass moving in wind, scattered wildflowers, a few trees on the horizon, the guides resting nearby. Saturation and warmth are the highest in the game. The dark tree line stays visible behind the player.
 

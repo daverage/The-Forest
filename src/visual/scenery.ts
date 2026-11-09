@@ -135,6 +135,17 @@ export class Scenery {
   private readonly sunDisc: Mesh;
   private readonly sunDiscMat: StandardMaterial;
   private readonly trunks: Instanced;
+  private readonly birchTrunks: Instanced;
+  private readonly meadow: Mesh;
+  private readonly meadowMat: StandardMaterial;
+  private readonly barkMat: StandardMaterial;
+  private readonly birchMat: StandardMaterial;
+  readonly moon: DirectionalLight;
+  /** Average colour of each photographic texture once loaded (so tints keep the mood colour), else null. */
+  private means: { ground: number[] | null; meadow: number[] | null; bark: number[] | null; birch: number[] | null } = { ground: null, meadow: null, bark: null, birch: null };
+  private lastTrees: { near: readonly Tree[]; far: readonly Tree[] } = { near: [], far: [] };
+  private lastField = 0;
+  private lastGround: Rgb = [0.2, 0.2, 0.2];
   private readonly crowns: Instanced;
   private readonly ferns: Instanced;
   private readonly rocks: Instanced;
@@ -158,11 +169,27 @@ export class Scenery {
     this.ground = CreateGround("ground", { width: 400, height: 400 }, scene);
     this.ground.material = this.groundMat;
     this.ground.isPickable = false;
+    // The meadow floor is a second plane just above, fading in with the meadow.
+    this.meadowMat = new StandardMaterial("meadowGround", scene);
+    this.meadowMat.specularColor = Color3.Black();
+    this.meadowMat.diffuseColor = Color3.FromArray(tuning.visual.groundField);
+    this.meadowMat.alpha = 0;
+    this.meadow = CreateGround("meadowGround", { width: 400, height: 400 }, scene);
+    this.meadow.position.y = 0.02;
+    this.meadow.material = this.meadowMat;
+    this.meadow.isPickable = false;
+    this.meadow.setEnabled(false);
 
     // Trunks (tapered) and conifer crowns (stacked cones, merged into one mesh).
     const trunkMesh = CreateCylinder("trunk", { height: w.trunkHeight, diameterBottom: w.trunkRadius * 2, diameterTop: w.trunkRadius * 2 * sc.trunkTopRatio, tessellation: 8 }, scene);
-    trunkMesh.material = litMaterial(scene, "bark");
+    this.barkMat = litMaterial(scene, "bark");
+    trunkMesh.material = this.barkMat;
     this.trunks = new Instanced(trunkMesh);
+    // A separate mesh, not a clone: clones share geometry, and thin-instance colours then get mixed up.
+    const birchMesh = CreateCylinder("birchTrunk", { height: w.trunkHeight, diameterBottom: w.trunkRadius * 2, diameterTop: w.trunkRadius * 2 * sc.trunkTopRatio, tessellation: 8 }, scene);
+    this.birchMat = litMaterial(scene, "birchBark");
+    birchMesh.material = this.birchMat;
+    this.birchTrunks = new Instanced(birchMesh);
 
     const tiers: Mesh[] = [];
     for (let i = 0; i < sc.crownTiers; i++) {
@@ -240,25 +267,82 @@ export class Scenery {
     this.sun.intensity = 0;
     this.sun.diffuse = Color3.FromArray(sc.sunColor);
     this.sun.specular = Color3.Black();
+    // A faint cool light from above and to one side, so trunks and the floor have a lit and a shaded side.
+    this.moon = new DirectionalLight("moon", new Vector3(-0.35, -0.85, 0.4), scene);
+    this.moon.diffuse = Color3.FromArray(sc.moonColor);
+    this.moon.specular = Color3.Black();
+    this.moon.intensity = sc.moonIntensity;
+  }
+
+  /**
+   * Swap the procedural stand-ins for the photographic textures (CC0, Poly Haven; see CREDITS.md). Any texture
+   * that is missing simply keeps its stand-in, so the experience always works.
+   */
+  async loadTextures(directoryUrl: string): Promise<void> {
+    const scene = this.ground.getScene();
+    let manifest: { textures: Record<string, { diffuse: string; normal: string; mean: number[] }> };
+    try {
+      const res = await fetch(new URL("manifest.json", directoryUrl));
+      if (!res.ok) return;
+      manifest = await res.json();
+    } catch {
+      return;
+    }
+    const sc = this.tuning.scenery;
+    const apply = (name: string, mat: StandardMaterial, uScale: number, vScale: number, key: keyof Scenery["means"]) => {
+      const info = manifest.textures[name];
+      if (!info) return;
+      const diffuse = new Texture(new URL(info.diffuse, directoryUrl).href, scene, false, true, Texture.TRILINEAR_SAMPLINGMODE, () => {
+        // Only once it has loaded do we switch to it and tint by its average colour.
+        mat.diffuseTexture = diffuse;
+        const normal = new Texture(new URL(info.normal, directoryUrl).href, scene, false, true, Texture.TRILINEAR_SAMPLINGMODE);
+        normal.uScale = uScale;
+        normal.vScale = vScale;
+        normal.anisotropicFilteringLevel = 4;
+        mat.bumpTexture = normal;
+        mat.bumpTexture.level = sc.normalStrength;
+        this.means[key] = info.mean;
+        this.setTrees(this.lastTrees.near, this.lastTrees.far);
+        this.update(0, 0, this.lastField, this.lastGround, true);
+      });
+      diffuse.uScale = uScale;
+      diffuse.vScale = vScale;
+      diffuse.anisotropicFilteringLevel = 4;
+    };
+    const period = this.period;
+    apply("forest_ground_04", this.groundMat, 400 / period, 400 / period, "ground");
+    apply("forrest_ground_01", this.meadowMat, 400 / sc.meadowTexturePeriod, 400 / sc.meadowTexturePeriod, "meadow");
+    apply("knotted_pine_bark", this.barkMat, 1, sc.barkRepeatsAlong, "bark");
+    apply("bark_platanus", this.birchMat, 1, sc.barkRepeatsAlong, "birch");
+  }
+
+  private tinted(c: readonly number[], mean: number[] | null): number[] {
+    // A photographic texture has its own average colour; dividing by it keeps the scene's mood colour as the average.
+    return mean ? [c[0] / mean[0], c[1] / mean[1], c[2] / mean[2]] : [...c];
   }
 
   /** Trees: collision trees nearby plus far silhouettes (the meadow's tree line), which never collide. */
   setTrees(near: readonly Tree[], far: readonly Tree[] = []): void {
+    this.lastTrees = { near, far };
     const sc = this.tuning.scenery;
     const h = this.tuning.world.trunkHeight;
-    const trunks: Array<{ m: Matrix; c: Rgb }> = [];
+    const conifers: Array<{ m: Matrix; c: Rgb }> = [];
+    const birches: Array<{ m: Matrix; c: Rgb }> = [];
     const crowns: Array<{ m: Matrix; c: Rgb }> = [];
     const farFrom = near.length; // the far tree line is always conifers: bare poles read as odd in the distance
     [...near, ...far].forEach((t, i) => {
       const birch = i < farFrom && speciesAt(t.x, t.z, sc.birchShare) === "birch";
       const k = (t.scale - 0.8) / 0.5; // 0–1 from the tree's own size
-      trunks.push({ m: at(t.x, h / 2, t.z, t.scale, 1, t.scale), c: tint((birch ? sc.birchTrunkColor : sc.conifertrunkColor), k, sc.trunkColorVariation) });
-      if (!birch) {
+      const m = at(t.x, h / 2, t.z, t.scale, 1, t.scale);
+      if (birch) birches.push({ m, c: tint(this.tinted(sc.birchTrunkColor, this.means.birch), k, sc.trunkColorVariation) });
+      else {
+        conifers.push({ m, c: tint(this.tinted(sc.conifertrunkColor, this.means.bark), k, sc.trunkColorVariation) });
         const tall = 0.85 + 0.3 * k;
         crowns.push({ m: at(t.x, 0, t.z, t.scale * 0.95, tall, t.scale * 0.95, t.x * 7.3 + t.z), c: tint(sc.crownColor, 1 - k, sc.crownColorVariation) });
       }
     });
-    this.trunks.set(trunks);
+    this.trunks.set(conifers);
+    this.birchTrunks.set(birches);
     this.crowns.set(crowns);
   }
 
@@ -287,16 +371,29 @@ export class Scenery {
     this.flowers.set(flowers.map((f) => ({ m: at(f.x, 0.14 * f.size, f.z, f.size, f.size, f.size), c: palette[Math.floor(f.hue * palette.length) % palette.length] })));
   }
 
-  /** Every frame: keep the ground under the player, and fade the sky and sun in with the meadow (0–1). */
-  update(x: number, z: number, field: number, ground: Rgb): void {
-    this.ground.position.x = Math.round(x / this.period) * this.period;
-    this.ground.position.z = Math.round(z / this.period) * this.period;
-    this.groundMat.diffuseColor.copyFromFloats(ground[0], ground[1], ground[2]);
+  /** Every frame: keep the ground under the player, and fade the sky, sun and meadow floor in with the meadow (0–1). */
+  update(x: number, z: number, field: number, ground: Rgb, force = false): void {
+    this.lastField = field;
+    this.lastGround = ground;
+    const sx = Math.round(x / this.period) * this.period;
+    const sz = Math.round(z / this.period) * this.period;
+    if (!force) {
+      this.ground.position.x = this.meadow.position.x = sx;
+      this.ground.position.z = this.meadow.position.z = sz;
+    }
+    const g = this.tinted(ground, this.means.ground);
+    this.groundMat.diffuseColor.copyFromFloats(g[0], g[1], g[2]);
+    const m = this.tinted(this.tuning.visual.groundField, this.means.meadow);
+    this.meadowMat.diffuseColor.copyFromFloats(m[0], m[1], m[2]);
     const on = field > 0.02;
+    this.meadow.setEnabled(on);
+    this.ground.setEnabled(field < 0.97); // fully in the meadow, the forest floor is hidden under it
+    this.meadowMat.alpha = field;
     this.sky.setEnabled(on);
     this.sunDisc.setEnabled(on);
     this.skyMat.alpha = field;
-        this.sunDiscMat.alpha = field * field;
+    this.sunDiscMat.alpha = field * field;
     this.sun.intensity = this.tuning.scenery.sunLightIntensity * field;
+    this.moon.intensity = this.tuning.scenery.moonIntensity * (1 - field);
   }
 }

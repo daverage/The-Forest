@@ -9,6 +9,8 @@ export interface VisualParams {
   sky: [number, number, number];
   ambient: number;
   ground: [number, number, number];
+  /** Colour grade and grain, all smoothed upstream. saturation is -100..100 (0 = unchanged). */
+  grade: { saturation: number; contrast: number; exposure: number; grain: number };
 }
 
 export interface VisualInputs {
@@ -61,5 +63,11 @@ export function visualParams(i: VisualInputs, tuning: Tuning): VisualParams {
     sky: sky3,
     ambient: Math.min(2, ambient * i.brightness),
     ground: mix3(v.groundColor, v.groundField, f),
+    grade: {
+      saturation: lerp(-lerp(v.grade.desaturationCalm, v.grade.desaturationPeak, d) * (1 - l), v.grade.saturationField, f),
+      contrast: lerp(lerp(v.grade.contrastCalm, v.grade.contrastPeak, d), 1, Math.max(l * 0.7, f)),
+      exposure: v.grade.exposure,
+      grain: lerp(lerp(v.grade.grainCalm, v.grade.grainPeak, d) * (1 - 0.8 * l), 0, f),
+    },
   };
 }
