@@ -61,6 +61,11 @@ export class StateModel {
     this.distress = tuning.distress.start;
   }
 
+  /** How many guides count as followed right now (followed just now or within the grace period). */
+  get helped(): number {
+    return (['rabbit', 'deer', 'support'] as const).filter((id) => this.sinceFollowed[id] <= this.tuning.guides.relief.graceSeconds).length;
+  }
+
   /** 0.3 → 1 over 30 s of following: the effect builds the longer you stay. */
   get deerFactor(): number {
     const d = this.tuning.guides.deer;

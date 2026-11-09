@@ -161,3 +161,21 @@ describe("nursery rhymes", () => {
     expect(new Set([0, 0.5, 0.99].map((p) => pickTune(p, null))).size).toBe(3);
   });
 });
+
+import { synthRustle, synthTwig } from "./presence";
+
+describe("sounds for the feeling of being watched", () => {
+  it("are short, quiet, finite and start and end softly", () => {
+    for (const s of [synthRustle(SR, createRng(1)), synthTwig(SR, createRng(2))]) {
+      expect(s.length / SR).toBeLessThan(0.7);
+      let peak = 0;
+      for (const v of s) {
+        expect(Number.isFinite(v)).toBe(true);
+        peak = Math.max(peak, Math.abs(v));
+      }
+      expect(peak).toBeGreaterThan(0.2);
+      expect(peak).toBeLessThanOrEqual(0.51);
+      expect(Math.abs(s[s.length - 1])).toBeLessThan(0.02);
+    }
+  });
+});

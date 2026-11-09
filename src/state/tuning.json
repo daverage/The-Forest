@@ -735,5 +735,71 @@
   },
   "preview": {
     "seconds": 20
+  },
+  "pacing": {
+    "$comment": "Restraint: every one-off distress effect asks the EventPacer first (audio/pacer.ts). Nothing in the first startQuietSeconds; at least globalGap between any two effects (longer when calm, shorter at peak Distress); at least kindGap between two of the same kind; never the same kind twice running; all spaced helpedFactor times further when two guides are followed (twice that with all three) and further on gentler intensities.",
+    "startQuietSeconds": 25,
+    "globalGapCalm": 48,
+    "globalGapPeak": 18,
+    "helpedFactor": 2.2,
+    "kindGap": {
+      "rhyme": 34,
+      "creak": 30,
+      "behind": 52,
+      "hush": 105,
+      "peripheral": 85
+    }
+  },
+  "presence": {
+    "$comment": "The feeling of being watched (audio/presence.ts): rare, and only with Distress up and the player not fully helped. Checked every checkSeconds; the chance rises from chanceAtLow to chanceAtPeak with Distress, then the pacer decides.",
+    "fromDistress": 22,
+    "checkSeconds": 6,
+    "chanceAtLow": 0.12,
+    "chanceAtPeak": 0.5,
+    "weights": {
+      "behind": 0.45,
+      "hush": 0.2,
+      "peripheral": 0.35
+    },
+    "behind": {
+      "distance": [
+        6,
+        10
+      ],
+      "bearingDeg": [
+        115,
+        245
+      ],
+      "volume": 0.55,
+      "turnedDeg": 38,
+      "stopSeconds": 0.3
+    },
+    "hush": {
+      "downSeconds": 1.4,
+      "holdSeconds": 1.4,
+      "upSeconds": 2.4,
+      "level": 0.1
+    },
+    "peripheral": {
+      "distance": [
+        11,
+        16
+      ],
+      "lingerSeconds": [
+        6,
+        9
+      ],
+      "fadeInSeconds": 2.2,
+      "fadeOutSeconds": 1.6,
+      "alpha": 0.5,
+      "edgeFraction": 0.9,
+      "height": 3.4,
+      "width": 1.1
+    },
+    "swellSeconds": [
+      31,
+      43,
+      53
+    ]
   }
 }

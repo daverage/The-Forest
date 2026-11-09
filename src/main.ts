@@ -42,6 +42,9 @@ import { showTitle, type BeginOptions } from "./ui/title";
 import helplines from "./ui/helplines.json";
 import { showCredits } from "./ui/credits";
 import { showIntro } from "./ui/intro";
+import { PresenceDirector } from "./audio/presence";
+import { createRng } from "./audio/rng";
+import { PresenceFigure } from "./visual/PresenceFigure";
 import { showSettings } from "./ui/settingsScreen";
 import { loadSettings, mixMultipliers, motionReduced, type KeyValueStore, type Settings } from "./ui/settings";
 import { clearProgress, loadProgress, resumable, saveProgress } from "./ui/save";
@@ -182,6 +185,9 @@ async function start(options: BeginOptions): Promise<void> {
   let phase: "forest" | "edge" | "field" = "forest";
   let autoEased = false;
   const eyeHeight = camera.position.y;
+  const presenceRng = createRng(Date.now() % 100000);
+  const presence = new PresenceDirector(tuning, audio.pacer, presenceRng);
+  const presenceFigure = new PresenceFigure(scene, camera, tuning);
   let bobSteps = 0;
   let bobAmount = 0;
   let fieldSeconds = 0;
@@ -189,6 +195,7 @@ async function start(options: BeginOptions): Promise<void> {
   let previewSeconds = 0;
   let previewEnded = false;
   let subtitleHtml = "";
+  const cueLines: Array<{ html: string; until: number }> = [];
   const subtitleBox = document.createElement("div");
   subtitleBox.className = "subtitles";
   subtitleBox.setAttribute("aria-live", "polite");
@@ -329,7 +336,7 @@ async function start(options: BeginOptions): Promise<void> {
         skipToTheWayOut: () => goToTheLight(),
       },
     );
-    (window as unknown as { __forest: unknown }).__forest = { state, audio, dev, camera, guides, stamina, tuning, debug: () => ({ blurAmount, vignetteAmount, qualityLevel, phase, edge, fieldAmount, visLight }) };
+    (window as unknown as { __forest: unknown }).__forest = { state, audio, dev, camera, guides, stamina, tuning, presenceFigure, debug: () => ({ blurAmount, vignetteAmount, qualityLevel, phase, edge, fieldAmount, visLight }) };
   }
 
   // Endless forest: the block of tiles around the player is rebuilt when they cross a tile edge,
@@ -435,6 +442,15 @@ async function start(options: BeginOptions): Promise<void> {
       state.guidesArrived = guides.summonedCount;
       state.update({ dt, moving, running, chases: chased.length, following });
 
+      // The feeling of being watched: rare, paced, only while Distress is up and the player is not fully helped. Never in the preview.
+      const watchedBy = options.preview ? null : presence.update(dt, { distress: state.distress, helped: state.helped, field: fieldAmount });
+      const pr = tuning.presence;
+      const between = (r: readonly number[]) => r[0] + presenceRng() * (r[1] - r[0]);
+      if (watchedBy === "behind") audio.music.presenceBehind(listener, between(pr.behind.bearingDeg), pr.behind.volume, between(pr.behind.distance));
+      else if (watchedBy === "hush") audio.music.hush();
+      else if (watchedBy === "peripheral") presenceFigure.show(presenceRng() < 0.5 ? -1 : 1, between(pr.peripheral.distance), between(pr.peripheral.lingerSeconds));
+      presenceFigure.update(dt, camera.rotation.y, reducedNow(), fieldAmount < 0.3 && state.helped < 3);
+
       // The way out: once the exit unlocks, the edge appears ahead along the guides' path.
       if (!edge && state.exitUnlocked) {
         // The guides have been leading along one way all along; the edge appears ahead on it.
@@ -483,6 +499,7 @@ async function start(options: BeginOptions): Promise<void> {
         birdEverySeconds,
         birdChorus: fieldAmount > 0.3,
         harmony: state.harmony,
+        helped: state.helped,
         beacon: help,
         atmosphere: { distress: state.distress, light: state.light, rabbit: state.rabbitFactor, harmony: state.harmony, field: fieldAmount, maxBpm: state.intensity.maxHeartbeatBpm },
         gains: (() => {
@@ -495,8 +512,10 @@ async function start(options: BeginOptions): Promise<void> {
       });
 
       // Subtitles with where each voice is (and, in mono, the direction alone): from the voices that are sounding now.
+      for (const cue of audio.music.cues.splice(0)) cueLines.push({ html: `<div class="line"><span class="where">${cue.bearing === null ? "" : describeDirection(cue.bearing - pose.yaw).arrow + " " + describeDirection(cue.bearing - pose.yaw).label}</span>${settings.subtitles ? cue.text : ""}</div>`, until: elapsed + 3.5 });
+      while (cueLines.length > 0 && cueLines[0].until < elapsed) cueLines.shift();
       if (settings.subtitles || settings.monoAudio) {
-        const lines = audio.voices.emitters
+        const lines = cueLines.map((c) => c.html).join("") + audio.voices.emitters
           .slice(-2)
           .map((e) => {
             const d = describeDirection(e.angle - pose.yaw);
@@ -545,7 +564,10 @@ async function start(options: BeginOptions): Promise<void> {
       scenery.animate(dt, visLight, fieldAmount);
 
       // Stillness blur and tunnel vision, always smoothed, stepped down on slow devices.
-      blurAmount = smooth(blurAmount, blurTarget(state.distress, state.stillSeconds, state.intensity, tuning) * (1 - tuning.guides.support.blurClear * state.supportFactor), dt, tuning.visual.blurRampSeconds);
+      // The continuous disturbances rise and fall slowly (each on its own long rhythm, never below two thirds), so they are felt in waves
+      // and not as a constant wash. Distress still sets how strong they are.
+      const swell = (i: number) => 0.66 + 0.34 * (0.5 + 0.5 * Math.sin((2 * Math.PI * elapsed) / tuning.presence.swellSeconds[i] + i * 2.1));
+      blurAmount = smooth(blurAmount, blurTarget(state.distress, state.stillSeconds, state.intensity, tuning) * swell(0) * (1 - tuning.guides.support.blurClear * state.supportFactor), dt, tuning.visual.blurRampSeconds);
       vignetteAmount = smooth(vignetteAmount, vignetteTarget(state.distress, tuning), dt, tuning.visual.blurRampSeconds);
       const level = governor.update(dt);
       if (level !== qualityLevel) {
@@ -557,13 +579,13 @@ async function start(options: BeginOptions): Promise<void> {
       // colour fringing at the edges, tunnel vision (the picture narrows), and a slow, faint swaying of the view (dizziness).
       const share = Math.min(1, state.intensity.maxBlur / tuning.visual.blurMax);
       const felt = (visDistress / 100) * share * (1 - fieldAmount);
-      postFx.fringe(felt, qualityLevel < 2);
+      postFx.fringe(felt * swell(1), qualityLevel < 2);
       const calm = reducedNow();
       camera.fov = ((settings.fieldOfView * Math.PI) / 180) * (1 - (calm ? 0 : tuning.visual.fovNarrow * felt));
-      camera.rotation.z += calm ? 0 : ((tuning.visual.dizzyRollDegrees * Math.PI) / 180) * felt * Math.sin((2 * Math.PI * elapsed) / tuning.visual.dizzySeconds);
+      camera.rotation.z += calm ? 0 : ((tuning.visual.dizzyRollDegrees * Math.PI) / 180) * felt * swell(2) * Math.sin((2 * Math.PI * elapsed) / tuning.visual.dizzySeconds);
       postFx.grade(vis.grade, qualityLevel);
       // Static at the screen edges: capped by the intensity, smoothed over seconds, never in the meadow, off on the slowest phones.
-      staticLevel = smooth(staticLevel, qualityLevel >= 2 ? 0 : staticAmount(visDistress, state.intensity.maxStatic, tuning) * (1 - fieldAmount), dt, 2.5);
+      staticLevel = smooth(staticLevel, qualityLevel >= 2 ? 0 : staticAmount(visDistress, state.intensity.maxStatic, tuning) * swell(2) * (1 - fieldAmount), dt, 2.5);
       edgeStatic.update(dt, staticLevel, state.intensity.maxStatic);
 
       dev.readout.distress = state.distress;

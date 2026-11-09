@@ -15,6 +15,8 @@ import type { StaticSound } from "@babylonjs/core/AudioV2/abstractAudio/staticSo
 import { atmosphereMix, type Mix, type MixInput } from "./mix";
 import { loadAmbience } from "./ambienceFiles";
 import { createRng, type Rng } from "./rng";
+import { synthRustle, synthTwig } from "./synth/presence";
+import type { EventPacer } from "./pacer";
 import { synthCreak, synthDrone, synthHeartbeat, synthPad, synthStrings, synthWind } from "./synth/beds";
 import { guitarPhrase, reverb } from "./synth/meadow";
 import { GUITAR_RECIPE, RHYME_RECIPES, RHYME_TUNES, pickTune, rhymeVariantFor, startMelody, variantFor, type RhymeTune, type RhymeVariant } from "./synth/melody";
@@ -64,6 +66,16 @@ export class MusicDirector {
   private meadowSounds: Array<{ sound: StaticSound; seconds: number; tune: boolean }> = [];
   private lastMeadow = -1;
   private creaks: StaticSound[] = [];
+  /** Set by the AudioDirector: every one-off effect asks it for permission. */
+  pacer: EventPacer | null = null;
+  /** Small sounds for the feeling of being watched (rustles and twigs), and the ones sounding now. */
+  private presenceSounds: StaticSound[] = [];
+  private watched: Array<{ sound: StaticSound; bearing: number; until: number; stopping: boolean }> = [];
+  /** The forest holding its breath: seconds into it (null when not), and the level the beds are held at. */
+  private hushT: number | null = null;
+  private hushLevel = 1;
+  /** Cues for the subtitles: what just happened, and where (a bearing in radians). */
+  readonly cues: Array<{ text: string; bearing: number | null }> = [];
   private rhymeTimer = 12;
   private creakTimer = 14;
   private guitarTimer = 2;
@@ -125,7 +137,37 @@ export class MusicDirector {
     for (let i = 0; i < (realCreak ? 1 : 3); i++) {
       this.creaks.push(await engine.createSoundAsync(`creak-${i}`, toBuffer(synthCreak(sr, createRng(100 + i))), { ...this.spatial(), outBus: this.musicBus }));
     }
+    // Small sounds for the feeling of being watched.
+    const mk = async (name: string, samples: Float32Array) => engine.createSoundAsync(name, toBuffer(samples), { ...this.spatial(), outBus: this.musicBus });
+    this.presenceSounds = [
+      await mk("rustle-a", synthRustle(sr, createRng(301))),
+      await mk("rustle-b", synthRustle(sr, createRng(302))),
+      await mk("twig-a", synthTwig(sr, createRng(303))),
+      await mk("twig-b", synthTwig(sr, createRng(304))),
+    ];
     void this.buildRhymesInBackground(toBuffer);
+  }
+
+  /**
+   * A small sound a few metres away outside the field of view (a leaf, a twig), fixed in the world. If the player turns to face
+   * it, it stops at once (see `update`), as if whatever made it had gone still. `bearing` is a world direction in radians.
+   */
+  presenceBehind(listener: Listener, relativeDeg: number, volume: number, distance: number): void {
+    if (this.presenceSounds.length === 0) return;
+    const sound = this.presenceSounds[Math.floor(this.rng() * this.presenceSounds.length)];
+    const bearing = listener.yaw + relativeDeg * DEG;
+    this.watched = this.watched.filter((w) => w.sound !== sound);
+    this.playSpatial(sound, volume, distance, bearing / DEG, 0, false, 1);
+    this.watched.push({ sound, bearing, until: this.clock + 1.4, stopping: false });
+    this.cues.push({ text: sound === this.presenceSounds[2] || sound === this.presenceSounds[3] ? "a twig snaps" : "leaves rustle", bearing });
+  }
+
+  /** The forest holds its breath: the beds fall away, wait, and come back. */
+  hush(): void {
+    if (this.hushT === null) {
+      this.hushT = 0;
+      this.cues.push({ text: "the forest goes silent", bearing: null });
+    }
   }
 
   private spatial() {
@@ -183,6 +225,29 @@ export class MusicDirector {
     const mix = atmosphereMix(input, this.tuning);
     this.last = mix;
 
+    // The forest holding its breath: the beds are held down for a few seconds, then let up again.
+    const h = this.tuning.presence.hush;
+    let hushTarget = 1;
+    if (this.hushT !== null) {
+      this.hushT += dt;
+      if (this.hushT < h.downSeconds + h.holdSeconds) hushTarget = h.level;
+      else if (this.hushT > h.downSeconds + h.holdSeconds + h.upSeconds) this.hushT = null;
+    }
+    const hushSeconds = hushTarget < 1 ? h.downSeconds : h.upSeconds;
+    this.hushLevel += (hushTarget - this.hushLevel) * (1 - Math.exp(-dt / (hushSeconds / 3)));
+    // A sound that was heard behind the player stops the moment they turn to face it.
+    const turnedAt = this.tuning.presence.behind.turnedDeg * DEG;
+    this.watched = this.watched.filter((w) => w.until > this.clock);
+    for (const w of this.watched) {
+      if (w.stopping) continue;
+      const diff = Math.abs(Math.atan2(Math.sin(w.bearing - listener.yaw), Math.cos(w.bearing - listener.yaw)));
+      if (diff < turnedAt) {
+        w.stopping = true;
+        const snd = w.sound as unknown as { setVolume?: (v: number, o?: { duration: number }) => void; stop: () => void };
+        if (snd.setVolume) snd.setVolume(0, { duration: this.tuning.presence.behind.stopSeconds });
+        window.setTimeout(() => snd.stop(), this.tuning.presence.behind.stopSeconds * 1000 + 60);
+      }
+    }
     // Beds glide to their targets.
     const k = 1 - Math.exp(-dt / a.stemSmoothSeconds);
     for (const name of ["drone", "strings", "pad", "wind", "night"] as const) {
@@ -191,7 +256,7 @@ export class MusicDirector {
       // In the meadow the wind and the pad slowly swell and ease, so the bed never sits still.
       const m = a.meadow;
       const swell = name === "wind" ? 1 + m.windSwell * input.field * Math.sin((this.clock / m.windSwellSeconds) * 2 * Math.PI) : name === "pad" ? 1 + m.padSwell * input.field * Math.sin((this.clock / m.padSwellSeconds) * 2 * Math.PI + 1) : 1;
-      bed.current += (mix[name] * swell * gains[name] * gains.master - bed.current) * k;
+      bed.current += (mix[name] * swell * this.hushLevel * gains[name] * gains.master - bed.current) * k;
       bed.sound.volume = Math.max(0, bed.current);
     }
 
@@ -237,7 +302,8 @@ export class MusicDirector {
 
     // Nursery rhymes drift past, wrong in the ways the GDD lists (more wrong as Distress rises).
     this.rhymeTimer -= dt;
-    if (mix.rhymesAllowed && this.rhymeTimer <= 0 && this.rhymes.size > 0) {
+    if (mix.rhymesAllowed && this.rhymeTimer <= 0 && this.rhymes.size > 0 && this.pacer && !this.pacer.request("rhyme")) this.rhymeTimer = 4; // not yet: the pacer spaces the effects out
+    else if (mix.rhymesAllowed && this.rhymeTimer <= 0 && this.rhymes.size > 0) {
       this.rhymeTimer = between(this.rng, a.rhymeEverySeconds) * (1 - 0.5 * d);
       const want = rhymeVariantFor(input.distress, distortion, this.rng());
       const tune = pickTune(this.rng(), this.lastTune);
@@ -253,7 +319,8 @@ export class MusicDirector {
 
     // Creaks and settling wood.
     this.creakTimer -= dt;
-    if (mix.creaksAllowed && this.creakTimer <= 0 && this.creaks.length > 0) {
+    if (mix.creaksAllowed && this.creakTimer <= 0 && this.creaks.length > 0 && this.pacer && !this.pacer.request("creak")) this.creakTimer = 4;
+    else if (mix.creaksAllowed && this.creakTimer <= 0 && this.creaks.length > 0) {
       this.creakTimer = between(this.rng, a.creakEverySeconds);
       const s = this.creaks[Math.floor(this.rng() * this.creaks.length)];
       this.playSpatial(s, a.creakVolume * mix.creakLevel * gains.creaks * gains.master, 10 + this.rng() * 8, this.rng() * 360, 0, false);
@@ -285,7 +352,7 @@ export class MusicDirector {
   /** Stop everything (Eject). */
   stopAll(): void {
     for (const bed of Object.values(this.beds)) bed?.sound.stop();
-    for (const s of [...this.rhymes.values(), ...this.creaks, ...this.meadowSounds.map((m) => m.sound)]) s?.stop();
+    for (const s of [...this.rhymes.values(), ...this.creaks, ...this.presenceSounds, ...this.meadowSounds.map((m) => m.sound)]) s?.stop();
     this.playing = [];
   }
 }

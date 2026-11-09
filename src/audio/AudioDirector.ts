@@ -15,6 +15,7 @@ import { synthWhisper } from "./whisper";
 import { synthChime } from "./chime";
 import { synthChirp } from "./birdsong";
 import { synthFootstep, type Surface } from "./synth/footsteps";
+import { EventPacer } from "./pacer";
 import { BIRD_KINDS, pickBird, synthBird, type BirdKind } from "./synth/meadow";
 import { MusicDirector, DEFAULT_GAINS, type MixGains } from "./MusicDirector";
 import { loadRealVoices } from "./realVoices";
@@ -49,6 +50,8 @@ export interface AudioFrame {
   harmony?: number;
   /** 0–1: when the player isn't following, chimes get louder, more frequent and carry further. */
   beacon?: number;
+  /** How many guides are being followed (the pacer spaces the effects further apart for a helped player). */
+  helped?: number;
   /** What the atmosphere needs to know (Distress, Light, the rabbit, harmony, the meadow). */
   atmosphere?: MixInput;
   /** Mix multipliers from the tuning panel. */
@@ -79,6 +82,8 @@ export class AudioDirector {
   private chimeClock = 0;
   /** The atmosphere: drone, strings, pad, wind, heartbeat, rhymes, creaks, guitar. */
   readonly music: MusicDirector;
+  /** Restraint: every one-off effect (rhymes, creaks, the feeling of being watched) asks this first. */
+  readonly pacer: EventPacer;
   private readonly birdRng = createRng(99);
   private busGain = 1;
   private ceilingGain = 1;
@@ -90,6 +95,8 @@ export class AudioDirector {
     seed = Date.now(),
   ) {
     this.music = new MusicDirector(tuning, mobile);
+    this.pacer = new EventPacer(tuning);
+    this.music.pacer = this.pacer;
     // A voice "lasts" as long as its words; its echo rings on after it.
     this.voices = new VoiceDirector(intensity, tuning, createRng(seed), (line) => this.durations.get(this.key(line, false)) ?? 3);
   }
@@ -238,6 +245,8 @@ export class AudioDirector {
 
   update(dt: number, listener: Listener, distress: number, extras: AudioFrame = {}): void {
     if (this.paused) return;
+    this.pacer.update(dt);
+    this.pacer.setContext(distress, extras.helped ?? 0, this.intensity.escalationSpeed);
     // Voices drop to about half volume while running, and glide rather than jump.
     // A little headroom when many whispers layer up, so they stay intense without clipping.
     const crowd = 1 / Math.sqrt(Math.max(1, this.voices.emitters.length / 2));
