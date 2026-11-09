@@ -170,7 +170,9 @@ export class AudioDirector {
   update(dt: number, listener: Listener, distress: number, extras: AudioFrame = {}): void {
     if (this.paused) return;
     // Voices drop to about half volume while running, and glide rather than jump.
-    const target = this.ceilingGain * (extras.running ? this.tuning.audio.runVoiceFactor : 1);
+    // A little headroom when many whispers layer up, so they stay intense without clipping.
+    const crowd = 1 / Math.sqrt(Math.max(1, this.voices.emitters.length / 2));
+    const target = this.ceilingGain * crowd * (extras.running ? this.tuning.audio.runVoiceFactor : 1);
     this.busGain += (target - this.busGain) * (1 - Math.exp(-dt / this.tuning.audio.busSmoothSeconds));
     this.voicesBus.volume = this.busGain;
 

@@ -92,7 +92,7 @@ export class VoiceDirector {
     return Math.max(1, Math.round(lerp(1, this.intensity.maxVoices, t)) - reduction);
   }
 
-  /** Seconds between new lines (8 s calm → 1 s at peak). */
+  /** Seconds between a voice's lines (8 s calm → 1 s at peak). With several voices, new ones start every gap ÷ voices. */
   gapSeconds(distress: number): number {
     const v = this.tuning.voices;
     return lerp(v.gapMaxSeconds, v.gapMinSeconds, clamp01(distress / 100));
@@ -136,7 +136,9 @@ export class VoiceDirector {
         spawned.push(e);
         this.spawnTimer = this.murmur
           ? lerp(this.tuning.voices.murmurGapMin, this.tuning.voices.murmurGapMax, this.rng())
-          : this.gapSeconds(distress) * (0.7 + 0.6 * this.rng());
+          : // The gap is per voice, so with several voices wanted a new one starts sooner and they
+            // genuinely overlap (otherwise the count is a ceiling that is never reached).
+            (this.gapSeconds(distress) / Math.max(1, this.targetVoices(distress, reduction))) * (0.7 + 0.6 * this.rng());
       }
     }
     return { spawned, ended };

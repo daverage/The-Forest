@@ -22,6 +22,13 @@ Issues found while reviewing `docs/game-design-document.md` and setting up the p
 | 14 | Bundle size. | No design change. Import Babylon from deep paths only (in CLAUDE.md). | CLAUDE.md |
 | 15 | Controls assumed gamers (WASD with side-step, mouse-look with pointer lock, twin-stick on phones), but the audience is mostly non-gamers. | **Decision: assume non-gamers for every decision.** Simple controls are the default: arrows or A/D turn, no pointer lock, the view drifts back to level; one thumb on phones (hold to walk, slide to turn, slide up to run). Game-style controls are an option. Landscape on phones. Assisted follow on by default. Smooth sliding past trees. No gaming jargon. A 10 s controls card plus one hint if the player hasn't moved. | GDD Controls, Accessibility; `controls.*`; `main.ts` |
 
+## Found in the third playtest ("never more than one voice")
+
+- **The voice count was a ceiling that was never reached.** Lines are 2–5 s long, but a new one only started every "gap" (6 s at Distress 20, 2.4 s at 80), so on average only one whisper sounded at a time at every Distress below the very top (measured: 0.6 to 1.0 at Distress 20 to 80, about 2 at 100, even at Full). The gap is now per voice (gap ÷ voices wanted), so the layers the intensity table promises really happen: at Standard about two at once at Distress 60 and three to four at the peak; at Gentle up to two. Tests measure the average, so this can't quietly regress.
+- **Gentle is the default on the title screen** and caps at two voices (and none of the harsher lines), which also makes it feel sparse. Choose Standard or Full to hear the full layering.
+- **Headroom.** With more whispers layered the bus eases down by about 3 dB at four voices so it doesn't clip.
+- **Still true:** the line bank is small (18 placeholder lines), so with layering at the peak it cycles faster than the 90 s no-repeat rule wants; real recordings (60–100 lines) fix this.
+
 ## Found in the second playtest (harmony too slow, guides only appear when triggered, guides stuck on trees)
 
 Decisions from the owner: **phase one simulates anxiety and panic, so it must last about five minutes at most if the player follows the animals; if they don't, the animals must be easy to spot or hear, by direction, when needed; the animals arrive as friends, family and medical support first, then medication, then therapy.**

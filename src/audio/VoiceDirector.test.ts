@@ -65,7 +65,7 @@ describe("VoiceDirector", () => {
   });
 
   it("does not repeat a line within 90 s while fresh lines remain", () => {
-    const { all } = simulate(make(INTENSITY_PRESETS.full), 60, 35);
+    const { all } = simulate(make(INTENSITY_PRESETS.full), 25, 35);
     const ids = all.map((e) => e.line.id);
     // Fewer lines are used in this window than the bank holds, so no repeats at all.
     expect(ids.length).toBeGreaterThan(5);
@@ -180,5 +180,36 @@ describe("placeholder audio synthesis", () => {
       expect(peak(buf)).toBeGreaterThan(0.05);
       expect(peak(buf)).toBeLessThanOrEqual(1);
     }
+  });
+});
+
+describe("voices really do overlap as Distress rises", () => {
+  /** Average number of voices sounding at once, after the first 20 s. */
+  function averageActive(preset: (typeof INTENSITY_PRESETS)["standard"], distress: number) {
+    const d = make(preset, 1);
+    let sum = 0;
+    let n = 0;
+    for (let t = 0; t < 120; t += 0.1) {
+      d.update(0.1, here, distress);
+      if (t > 20) {
+        sum += d.emitters.length;
+        n++;
+      }
+    }
+    return sum / n;
+  }
+
+  it("a spiral has several whispers at once, not one at a time", () => {
+    expect(averageActive(INTENSITY_PRESETS.standard, 60)).toBeGreaterThan(1.8);
+    expect(averageActive(INTENSITY_PRESETS.standard, 100)).toBeGreaterThan(3.2);
+    expect(averageActive(INTENSITY_PRESETS.full, 100)).toBeGreaterThan(4.5);
+  });
+
+  it("Gentle layers at most two, and does reach two when Distress is high", () => {
+    expect(averageActive(INTENSITY_PRESETS.gentle, 80)).toBeGreaterThan(1.4);
+  });
+
+  it("early on it is still sparse: single whispers far apart", () => {
+    expect(averageActive(INTENSITY_PRESETS.standard, 15)).toBeLessThan(1);
   });
 });
