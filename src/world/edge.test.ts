@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { along, fieldMix, inField, keepFraction, thinTrees, type EdgeLine } from "./edge";
+import { along, fieldMix, horizonTrees, inField, keepFraction, thinTrees, type EdgeLine } from "./edge";
 import { treesAround } from "./tiles";
 import tuning from "../state/tuning.json";
 
@@ -39,5 +39,16 @@ describe("forest edge", () => {
     expect(fieldMix(tuning.edge.fieldStart, tuning)).toBe(1);
     expect(inField(tuning.edge.fieldStart, tuning)).toBe(true);
     expect(inField(tuning.edge.fieldStart - 1, tuning)).toBe(false);
+  });
+
+  it("gives the meadow a far tree line on the far side only, the same every time", () => {
+    const ring = horizonTrees({ ox: 5, oz: -3, heading: 0.7 }, tuning);
+    expect(ring.length).toBeGreaterThan(tuning.scenery.horizonTrees * 0.3);
+    expect(ring).toEqual(horizonTrees({ ox: 5, oz: -3, heading: 0.7 }, tuning));
+    const e = { ox: 5, oz: -3, heading: 0.7 };
+    for (const t of ring) {
+      expect(along(e, t.x, t.z)).toBeGreaterThanOrEqual(tuning.edge.fieldStart + tuning.scenery.horizonMinAlong);
+      expect(Math.hypot(t.x - e.ox, t.z - e.oz)).toBeLessThan(220); // inside the far clip, so it can be seen
+    }
   });
 });

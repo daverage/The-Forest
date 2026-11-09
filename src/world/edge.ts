@@ -41,3 +41,29 @@ export function fieldMix(distance: number, tuning: Tuning): number {
 export function inField(distance: number, tuning: Tuning): boolean {
   return distance >= tuning.edge.fieldStart;
 }
+
+/**
+ * A far tree line for the meadow: a ring of tall silhouettes round the meadow's centre, only on the far
+ * side of the way out, so the sunlit field has a dark horizon of trees (GDD: The field). They never
+ * collide. Deterministic: the same edge gives the same ring.
+ */
+export function horizonTrees(edge: EdgeLine, tuning: Tuning): Tree[] {
+  const sc = tuning.scenery;
+  const e = tuning.edge;
+  const dx = Math.sin(edge.heading);
+  const dz = Math.cos(edge.heading);
+  const cx = edge.ox + dx * (e.fieldStart + sc.horizonRadius * 0.5);
+  const cz = edge.oz + dz * (e.fieldStart + sc.horizonRadius * 0.5);
+  const out: Tree[] = [];
+  for (let i = 0; i < sc.horizonTrees; i++) {
+    // Evenly spread round the ring with a stable wobble, so it looks like a tree line and not a fence.
+    const a = (i / sc.horizonTrees) * Math.PI * 2 + 0.37 * Math.sin(i * 12.9898);
+    const jitter = (Math.abs(Math.sin(i * 78.233) * 43758.5453) % 1) * 2 - 1;
+    const radius = sc.horizonRadius + jitter * sc.horizonRadiusJitter;
+    const x = cx + Math.sin(a) * radius;
+    const z = cz + Math.cos(a) * radius;
+    if (along(edge, x, z) < e.fieldStart + sc.horizonMinAlong) continue; // the forest side already has trees
+    out.push({ x, z, scale: 1.1 + 0.9 * ((Math.abs(Math.sin(i * 4.1414) * 9301.7) % 1)), r: 0 });
+  }
+  return out;
+}

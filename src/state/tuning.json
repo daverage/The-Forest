@@ -350,5 +350,97 @@
     "whisperRelief": 0.75,
     "reliefRhymeCutoff": 0.7,
     "reliefCreakCutoff": 0.8
+  },
+  "scenery": {
+    "$comment": "Look of the world (GDD: World and visual design). Grey-box low-poly, all thin instances so each kind is one draw call. Everything here is decoration; only trunks collide.",
+    "birchShare": 0.25,
+    "trunkTopRatio": 0.6,
+    "crownStartHeight": 3.2,
+    "crownTiers": 4,
+    "crownTierHeight": 3.6,
+    "crownTierStep": 2.0,
+    "crownRadius": 2.0,
+    "crownRadiusTaper": 0.18,
+    "crownColor": [
+      0.05,
+      0.12,
+      0.1
+    ],
+    "crownColorVariation": 0.35,
+    "conifertrunkColor": [
+      0.3,
+      0.24,
+      0.2
+    ],
+    "birchTrunkColor": [
+      0.68,
+      0.68,
+      0.64
+    ],
+    "trunkColorVariation": 0.25,
+    "groundTexturePeriod": 8,
+    "groundTextureSize": 256,
+    "cover": {
+      "ferns": 12,
+      "rocks": 5,
+      "logs": 1
+    },
+    "fernColor": [
+      0.1,
+      0.22,
+      0.15
+    ],
+    "rockColor": [
+      0.36,
+      0.37,
+      0.38
+    ],
+    "logColor": [
+      0.22,
+      0.17,
+      0.13
+    ],
+    "grassPerTile": 1800,
+    "grassColors": [
+      [
+        0.28,
+        0.5,
+        0.17
+      ],
+      [
+        0.38,
+        0.6,
+        0.2
+      ],
+      [
+        0.45,
+        0.62,
+        0.22
+      ],
+      [
+        0.33,
+        0.55,
+        0.25
+      ]
+    ],
+    "skyRadius": 198,
+    "skyZenith": [
+      0.6,
+      0.76,
+      1.0
+    ],
+    "sunElevationDegrees": 34,
+    "sunAzimuthDegrees": 20,
+    "sunSize": 16,
+    "sunColor": [
+      1,
+      0.96,
+      0.82
+    ],
+    "sunLightIntensity": 0.9,
+    "horizonTrees": 80,
+    "horizonRadius": 78,
+    "horizonRadiusJitter": 14,
+    "horizonMinAlong": 18
   }
 }

@@ -7,14 +7,9 @@ import { Engine } from "@babylonjs/core/Engines/engine";
 import { Scene } from "@babylonjs/core/scene";
 import { UniversalCamera } from "@babylonjs/core/Cameras/universalCamera";
 import { HemisphericLight } from "@babylonjs/core/Lights/hemisphericLight";
-import { Matrix, Quaternion, Vector3 } from "@babylonjs/core/Maths/math.vector";
+import { Vector3 } from "@babylonjs/core/Maths/math.vector";
 import { Color3, Color4 } from "@babylonjs/core/Maths/math.color";
-import { CreateGround } from "@babylonjs/core/Meshes/Builders/groundBuilder";
-import { CreateCylinder } from "@babylonjs/core/Meshes/Builders/cylinderBuilder";
-import { CreateSphere } from "@babylonjs/core/Meshes/Builders/sphereBuilder";
-import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial";
 import type { FreeCameraMouseInput } from "@babylonjs/core/Cameras/Inputs/freeCameraMouseInput";
-import "@babylonjs/core/Meshes/thinInstanceMesh";
 
 import { StateModel, type GuideId } from "./state/StateModel";
 import tuning from "./state/tuning.json";
@@ -33,7 +28,9 @@ import { PostFX } from "./visual/PostFX";
 import { QualityGovernor } from "./visual/quality";
 import { blurTarget, vignetteTarget, smooth } from "./visual/blur";
 import { treesAround, flowersForTile, resolveTrunks, steerAround, tileOf, type Flower, type Tree, type TileConfig } from "./world/tiles";
-import { along, fieldMix, inField, thinTrees, type EdgeLine } from "./world/edge";
+import { coverForTile, grassForTile, type Cover, type Tuft } from "./world/scatter";
+import { Scenery } from "./visual/scenery";
+import { along, fieldMix, horizonTrees, inField, keepFraction, thinTrees, type EdgeLine } from "./world/edge";
 import { visualParams } from "./visual/VisualDirector";
 import { createHud } from "./ui/hud";
 import { watchOrientation } from "./ui/orientation";
@@ -51,7 +48,6 @@ const tileCfg: TileConfig = {
 
 function createForest() {
   const scene = new Scene(engine);
-  const v = tuning.visual;
   scene.fogMode = Scene.FOGMODE_EXP2;
 
   const camera = new UniversalCamera("player", new Vector3(0, 1.7, 0), scene);
@@ -71,56 +67,9 @@ function createForest() {
   const light = new HemisphericLight("sky", new Vector3(0, 1, 0), scene);
   light.groundColor = new Color3(0.5, 0.55, 0.6);
 
-  const groundMat = new StandardMaterial("ground", scene);
-  groundMat.diffuseColor = Color3.FromArray(v.groundColor);
-  groundMat.specularColor = Color3.Black();
-  // Flat colour, so the plane can follow the player without any visible sliding.
-  const ground = CreateGround("ground", { width: 400, height: 400 }, scene);
-  ground.material = groundMat;
+  const scenery = new Scenery(scene, tuning);
 
-  // Grey-box trunks as thin instances: one draw call (GDD: Performance budget).
-  const barkMat = new StandardMaterial("bark", scene);
-  barkMat.diffuseColor = Color3.FromArray(v.trunkColor);
-  barkMat.specularColor = Color3.Black();
-  const trunk = CreateCylinder("trunk", { height: tuning.world.trunkHeight, diameter: tuning.world.trunkRadius * 2, tessellation: 8 }, scene);
-  trunk.material = barkMat;
-  trunk.alwaysSelectAsActiveMesh = true; // instances are spread far from the base mesh
-
-  const setTrees = (trees: readonly Tree[]) => {
-    const matrices = new Float32Array(trees.length * 16);
-    const q = Quaternion.Identity();
-    trees.forEach((t, i) => {
-      Matrix.Compose(new Vector3(t.scale, 1, t.scale), q, new Vector3(t.x, tuning.world.trunkHeight / 2, t.z)).copyToArray(matrices, i * 16);
-    });
-    trunk.thinInstanceSetBuffer("matrix", matrices, 16, true);
-  };
-
-  // Wildflowers for the meadow: tiny thin instances with a colour each.
-  const flowerMat = new StandardMaterial("flower", scene);
-  flowerMat.diffuseColor = Color3.White();
-  flowerMat.emissiveColor = new Color3(0.25, 0.25, 0.25);
-  flowerMat.specularColor = Color3.Black();
-  const flower = CreateSphere("flower", { diameter: 0.18, segments: 4 }, scene);
-  flower.material = flowerMat;
-  flower.alwaysSelectAsActiveMesh = true;
-  flower.setEnabled(false);
-  const palette = [[1, 0.9, 0.3], [1, 1, 1], [1, 0.6, 0.75], [0.75, 0.65, 1], [1, 0.6, 0.3]];
-  const setFlowers = (flowers: readonly Flower[]) => {
-    flower.setEnabled(flowers.length > 0);
-    if (flowers.length === 0) return;
-    const matrices = new Float32Array(flowers.length * 16);
-    const colors = new Float32Array(flowers.length * 4);
-    const q = Quaternion.Identity();
-    flowers.forEach((f, i) => {
-      Matrix.Compose(new Vector3(f.size, f.size, f.size), q, new Vector3(f.x, 0.14 * f.size, f.z)).copyToArray(matrices, i * 16);
-      const c = palette[Math.floor(f.hue * palette.length) % palette.length];
-      colors.set([c[0], c[1], c[2], 1], i * 4);
-    });
-    flower.thinInstanceSetBuffer("matrix", matrices, 16, true);
-    flower.thinInstanceSetBuffer("color", colors, 4, true);
-  };
-
-  return { scene, camera, light, ground, groundMat, setTrees, setFlowers };
+  return { scene, camera, light, scenery };
 }
 
 async function start(options: BeginOptions): Promise<void> {
@@ -132,7 +81,7 @@ async function start(options: BeginOptions): Promise<void> {
 
   // Building the sound takes a moment (it is all made in code), so say so.
   ui.innerHTML = '<section class="panel"><p>Preparing the forest…</p></section>';
-  const { scene, camera, light, ground, groundMat, setTrees, setFlowers } = createForest();
+  const { scene, camera, light, scenery } = createForest();
   const state = new StateModel(intensityFor(options.intensity));
   const audio = new AudioDirector(state.intensity, tuning, platform === "mobile");
   // The start button is the user gesture that unlocks Web Audio (GDD: Mobile limits).
@@ -249,18 +198,28 @@ async function start(options: BeginOptions): Promise<void> {
     if (key === tileKey && !force) return;
     tileKey = key;
     trees = thinTrees(treesAround(x, z, tileCfg), edge, tuning);
-    setTrees(trees);
+    scenery.setTrees(trees, edge ? horizonTrees(edge, tuning) : []);
+    const cx = tileOf(x, tileCfg.tileSize);
+    const cz = tileOf(z, tileCfg.tileSize);
+    const cover: Cover[] = [];
     const flowers: Flower[] = [];
-    if (edge) {
-      const cx = tileOf(x, tileCfg.tileSize);
-      const cz = tileOf(z, tileCfg.tileSize);
-      for (let dx = -1; dx <= 1; dx++)
-        for (let dz = -1; dz <= 1; dz++)
-          for (const f of flowersForTile(cx + dx, cz + dz, tuning.visual.flowersPerTile, tileCfg.tileSize)) {
-            if (along(edge, f.x, f.z) >= tuning.edge.thinEnd) flowers.push(f);
-          }
-    }
-    setFlowers(flowers);
+    const grass: Tuft[] = [];
+    for (let dx = -1; dx <= 1; dx++)
+      for (let dz = -1; dz <= 1; dz++) {
+        for (const c of coverForTile(cx + dx, cz + dz, tuning.scenery.cover, tileCfg.tileSize, tileCfg.clearingRadius)) {
+          if (!edge || c.r < keepFraction(along(edge, c.x, c.z), tuning)) cover.push(c);
+        }
+        if (!edge) continue;
+        for (const f of flowersForTile(cx + dx, cz + dz, tuning.visual.flowersPerTile, tileCfg.tileSize)) {
+          if (along(edge, f.x, f.z) >= tuning.edge.thinEnd) flowers.push(f);
+        }
+        for (const t of grassForTile(cx + dx, cz + dz, tuning.scenery.grassPerTile, tileCfg.tileSize)) {
+          if (along(edge, t.x, t.z) >= tuning.edge.thinEnd) grass.push(t);
+        }
+      }
+    scenery.setCover(cover);
+    scenery.setFlowers(flowers);
+    scenery.setGrass(grass);
   };
   refreshTiles(camera.position.x, camera.position.z);
 
@@ -281,8 +240,6 @@ async function start(options: BeginOptions): Promise<void> {
       camera.position.z = pose.z;
       camera.rotation.y = pose.yaw;
       refreshTiles(pose.x, pose.z);
-      ground.position.x = pose.x;
-      ground.position.z = pose.z;
       // "Moving" is the player's intent, so pushing against a trunk is not rumination.
       const moving = input.forward !== 0;
 
@@ -370,7 +327,7 @@ async function start(options: BeginOptions): Promise<void> {
       scene.fogColor = new Color3(...vis.sky);
       scene.clearColor = new Color4(...vis.sky, 1);
       light.intensity = vis.ambient;
-      groundMat.diffuseColor.copyFromFloats(...vis.ground);
+      scenery.update(pose.x, pose.z, fieldAmount, vis.ground);
 
       // Stillness blur and tunnel vision, always smoothed, stepped down on slow devices.
       blurAmount = smooth(blurAmount, blurTarget(state.distress, state.stillSeconds, state.intensity, tuning) * (1 - tuning.guides.support.blurClear * state.supportFactor), dt, tuning.visual.blurRampSeconds);
