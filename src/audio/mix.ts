@@ -30,6 +30,8 @@ export interface Mix {
   strings: number;
   pad: number;
   wind: number;
+  /** A night-forest bed (recorded): only in the forest, softer as Light rises. */
+  night: number;
   /** Overall heartbeat loudness; the muffled share is `heartbeatMuffle`. */
   heartbeat: number;
   heartbeatMuffle: number;
@@ -69,6 +71,7 @@ export function atmosphereMix(i: MixInput, tuning: Tuning): Mix {
     forest * smooth(a.stringsFromDistress / 100, a.stringsFullDistress / 100, d) * a.stringsLevel * (1 - clamp01(i.rabbit)) * (1 - l);
   const pad = clamp01(forest * (l * a.padWithLight + clamp01(i.harmony) * a.padWithHarmony) + clamp01(i.field) * a.padField);
   const wind = lerp(a.windForest, a.windField, clamp01(i.field));
+  const night = forest * a.nightLevel * (1 - 0.6 * l);
 
   const muffle = smooth(a.heartbeatMuffleFrom / 100, 1, d);
   // Louder and closer as Distress rises; it fades almost to silence in the meadow.
@@ -79,6 +82,7 @@ export function atmosphereMix(i: MixInput, tuning: Tuning): Mix {
     strings,
     pad,
     wind,
+    night,
     heartbeat,
     heartbeatMuffle: muffle,
     bpm: heartbeatBpm(i.distress, i.light, i.maxBpm, tuning),

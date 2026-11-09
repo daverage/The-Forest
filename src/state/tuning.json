@@ -328,6 +328,7 @@
     "guitarVolume": 0.55,
     "musicVolume": 0.8,
     "heartbeatVolume": 0.9,
-    "synthRate": 24000
+    "synthRate": 24000,
+    "nightLevel": 0.45
   }
 }

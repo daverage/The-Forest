@@ -1,0 +1,14 @@
+{
+  "note": "CC0 sound effects from OpenGameArt, processed by tools/make-ambience.py. Credits in CREDITS.md.",
+  "formats": [
+    "ogg",
+    "mp4"
+  ],
+  "files": {
+    "heartbeat-dry": "heartbeat-dry",
+    "heartbeat-muffled": "heartbeat-muffled",
+    "creak": "creak",
+    "wind": "wind",
+    "forest-night": "forest-night"
+  }
+}

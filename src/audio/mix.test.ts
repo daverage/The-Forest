@@ -18,6 +18,12 @@ describe("atmosphere mix", () => {
     expect(mix({ distress: 100, light: 60 }).strings).toBeLessThan(mix({ distress: 100 }).strings);
   });
 
+  it("the night-forest bed is part of the forest, softer with Light, and gone in the meadow", () => {
+    expect(mix({}).night).toBeGreaterThan(0.2);
+    expect(mix({ light: 100 }).night).toBeLessThan(mix({}).night);
+    expect(mix({ field: 1 }).night).toBe(0);
+  });
+
   it("the warm pad comes in with Light and with the guides coming into step", () => {
     expect(mix({}).pad).toBe(0);
     expect(mix({ light: 80 }).pad).toBeGreaterThan(0.2);

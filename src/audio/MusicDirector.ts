@@ -13,6 +13,7 @@ import type { AudioBus } from "@babylonjs/core/AudioV2/abstractAudio/audioBus";
 import type { StaticSound } from "@babylonjs/core/AudioV2/abstractAudio/staticSound";
 
 import { atmosphereMix, type Mix, type MixInput } from "./mix";
+import { loadAmbience } from "./ambienceFiles";
 import { createRng, type Rng } from "./rng";
 import { synthCreak, synthDrone, synthHeartbeat, synthPad, synthStrings, synthWind } from "./synth/beds";
 import { GUITAR_RECIPE, RHYME_RECIPES, TWINKLE, rhymeVariantFor, startMelody, type RhymeVariant } from "./synth/melody";
@@ -26,6 +27,7 @@ export interface MixGains {
   strings: number;
   pad: number;
   wind: number;
+  night: number;
   heartbeat: number;
   rhymes: number;
   creaks: number;
@@ -33,7 +35,7 @@ export interface MixGains {
   whispers: number;
 }
 
-export const DEFAULT_GAINS: MixGains = { master: 1, drone: 1, strings: 1, pad: 1, wind: 1, heartbeat: 1, rhymes: 1, creaks: 1, whispers: 1 };
+export const DEFAULT_GAINS: MixGains = { master: 1, drone: 1, strings: 1, pad: 1, wind: 1, night: 1, heartbeat: 1, rhymes: 1, creaks: 1, whispers: 1 };
 
 const tick = () => new Promise<void>((r) => setTimeout(r, 0));
 const DEG = Math.PI / 180;
@@ -46,7 +48,9 @@ interface Bed {
 
 export class MusicDirector {
   private readonly rng = createRng(2024);
-  private beds: Partial<Record<"drone" | "strings" | "pad" | "wind", Bed>> = {};
+  private beds: Partial<Record<"drone" | "strings" | "pad" | "wind" | "night", Bed>> = {};
+  /** How many recorded sound-effect files loaded (the rest are synthesised). */
+  recordedFiles = 0;
   private beatDry!: StaticSound;
   private beatMuffled!: StaticSound;
   private beatTimer = 1;
@@ -85,23 +89,34 @@ export class MusicDirector {
       buf.copyToChannel(samples as Float32Array<ArrayBuffer>, 0);
       return buf;
     };
+    // Recorded (CC0) sound effects where there are any; the synthesised ones otherwise.
+    const amb = await loadAmbience(ctx, new URL("audio/amb/", document.baseURI).href);
+    this.recordedFiles = amb.size;
     const seconds = a.loopSeconds;
-    const loops: Array<["drone" | "strings" | "pad" | "wind", () => Float32Array]> = [
-      ["drone", () => synthDrone(sr, seconds)],
-      ["strings", () => synthStrings(sr, seconds)],
-      ["pad", () => synthPad(sr, seconds)],
-      ["wind", () => synthWind(sr, createRng(7), seconds)],
+    const loops: Array<["drone" | "strings" | "pad" | "wind", () => AudioBuffer]> = [
+      ["drone", () => toBuffer(synthDrone(sr, seconds))],
+      ["strings", () => toBuffer(synthStrings(sr, seconds))],
+      ["pad", () => toBuffer(synthPad(sr, seconds))],
+      ["wind", () => amb.get("wind") ?? toBuffer(synthWind(sr, createRng(7), seconds))],
     ];
     for (const [name, make] of loops) {
-      const sound = await engine.createSoundAsync(`bed-${name}`, toBuffer(make()), { loop: true, volume: 0, outBus: this.musicBus });
+      const sound = await engine.createSoundAsync(`bed-${name}`, make(), { loop: true, volume: 0, outBus: this.musicBus });
       sound.play();
       this.beds[name] = { sound, current: 0 };
       await tick(); // keep the page alive while the beds are built
     }
+    const night = amb.get("forest-night");
+    if (night) {
+      const sound = await engine.createSoundAsync("bed-night", night, { loop: true, volume: 0, outBus: this.musicBus });
+      sound.play();
+      this.beds.night = { sound, current: 0 };
+    }
 
-    this.beatDry = await engine.createSoundAsync("beat-dry", toBuffer(synthHeartbeat(sr, false)), { outBus: this.heartbeatBus });
-    this.beatMuffled = await engine.createSoundAsync("beat-muffled", toBuffer(synthHeartbeat(sr, true)), { outBus: this.heartbeatBus });
-    for (let i = 0; i < 3; i++) {
+    this.beatDry = await engine.createSoundAsync("beat-dry", amb.get("heartbeat-dry") ?? toBuffer(synthHeartbeat(sr, false)), { outBus: this.heartbeatBus });
+    this.beatMuffled = await engine.createSoundAsync("beat-muffled", amb.get("heartbeat-muffled") ?? toBuffer(synthHeartbeat(sr, true)), { outBus: this.heartbeatBus });
+    const realCreak = amb.get("creak");
+    if (realCreak) this.creaks.push(await engine.createSoundAsync("creak-real", realCreak, { ...this.spatial(), outBus: this.musicBus }));
+    for (let i = 0; i < (realCreak ? 1 : 3); i++) {
       this.creaks.push(await engine.createSoundAsync(`creak-${i}`, toBuffer(synthCreak(sr, createRng(100 + i))), { ...this.spatial(), outBus: this.musicBus }));
     }
     void this.buildRhymesInBackground(toBuffer);
@@ -146,7 +161,7 @@ export class MusicDirector {
 
     // Beds glide to their targets.
     const k = 1 - Math.exp(-dt / a.stemSmoothSeconds);
-    for (const name of ["drone", "strings", "pad", "wind"] as const) {
+    for (const name of ["drone", "strings", "pad", "wind", "night"] as const) {
       const bed = this.beds[name];
       if (!bed) continue;
       bed.current += (mix[name] * gains[name] * gains.master - bed.current) * k;

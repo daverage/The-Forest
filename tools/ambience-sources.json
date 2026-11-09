@@ -1,0 +1,10 @@
+{
+  "note": "CC0 sound effects used by tools/make-ambience.py. Each licence was read on the page when downloaded (2026-11-09). Re-check a page's licence before relying on it: authors can change it.",
+  "sources": [
+    { "file": "heartbeat_single.flac", "url": "https://opengameart.org/sites/default/files/heartbeat.mp3_.flac", "page": "https://opengameart.org/content/heartbeat-single-sound", "title": "Heartbeat (single sound)", "author": "Independent.nu", "licence": "CC0" },
+    { "file": "heartbeat_slow_0.wav", "url": "https://opengameart.org/sites/default/files/heartbeat_slow_0.wav", "page": "https://opengameart.org/content/heartbeat-sounds", "title": "Heartbeat sounds (slow)", "author": "bart", "licence": "CC0" },
+    { "file": "tree_creak_0.ogg", "url": "https://opengameart.org/sites/default/files/tree_creak_0.ogg", "page": "https://opengameart.org/node/132362", "title": "Tree Creaking", "author": "AntumDeluge (recording by Department64)", "licence": "CC0" },
+    { "file": "wind.zip", "url": "https://opengameart.org/sites/default/files/wind.zip", "page": "https://opengameart.org/content/wind", "title": "Wind", "author": "IgnasD", "licence": "CC0" },
+    { "file": "Forest_Ambience.mp3", "url": "https://opengameart.org/sites/default/files/Forest_Ambience.mp3", "page": "https://opengameart.org/content/forest-ambience", "title": "Forest Ambience", "author": "TinyWorlds", "licence": "CC0" }
+  ]
+}

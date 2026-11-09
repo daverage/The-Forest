@@ -23,7 +23,13 @@ All of it follows Distress, Light, harmony and the meadow through one pure funct
 
 Start-up: the beds and one-shots build in about half a second, the six rhyme variants and the guitar tune build in the background, a few notes at a time, so a phone never freezes (the page shows "Preparing the forest…").
 
-## Generated whispers (new)
+## Recorded sound effects (new, CC0)
+
+With the project's network opened to OpenGameArt, five CC0 sounds were downloaded and processed by `tools/make-ambience.py` (sources and licences in `tools/ambience-sources.json`, rows in `CREDITS.md`): a **single heartbeat** (Independent.nu) and a **low close heartbeat** (bart), a **tree creak** (AntumDeluge, recording by Department64), a **seamless wind loop** (IgnasD, two clips crossfaded), and a **night-forest bed** with insects (TinyWorlds). The game uses them in place of the synthesised heartbeat, creak and wind, adds the night bed (louder in the dark, softer with Light, gone in the meadow), and keeps the synthesised versions as fallbacks. The tuning panel's "effects from" readout says how many files loaded; the Mix folder has a "night" slider. 0.9 MB.
+
+Other CC0 candidates found, not yet used (each page's licence to be re-read when downloading): **footsteps on leaves** (OpenGameArt "random sounds samples" by HaelDB, which mixes licences, so check each file; "railgun CC0 sfx movement"), **dark ambient** loops ("Ambient Horror Track 01" by CleytonKauffman, "Dark Cavern Ambient" by Paul Wortmann, "Insistent: background loop" by yd, "Paranoid Truth" by Tsorthan Grove), **music box** ("4 Music Box Tracks" by Aureolus Omicron: a spooky waltz and others, not Twinkle, so useful as eerie beds rather than the rhyme), more **birds and wind** ("Birds and Wind - Ambient" by Samsara), and **BigSoundBank** heartbeat recordings. **Sonniss GDC bundles** are royalty-free (not CC0), huge, and their licence text should be read before use. Not Freesound: downloads need a login. Avoid anything CC-BY-SA/NC or with attribution terms we haven't recorded (for example OpenGameArt's "Wind Loop" by AntumDeluge is CC-BY 3.0).
+
+## Generated whispers
 
 `tools/make-whispers.py` makes the 18 lines as spoken whispers with **eSpeak NG** (free, offline, no account): each line is spoken by three different eSpeak voices, converted to a true unpitched whisper (only the spectral envelope is kept and re-excited with noise, so the words stay intelligible and the male/female pitch is gone), stacked in near-unison, lightly breathed, and written as a dry and a wet take (slapback echo plus a dark 3.5 s tail), Opus in OGG with an AAC-in-MP4 fallback, 1.8 MB in all, into `public/audio/voices/` with a `manifest.json`. A whitened pitch measure puts the result at the level of noise (0.09, against 0.33 for normal speech), and the spectrogram shows speech formants with no harmonics, which is what a whisper looks like. The game loads these files, and falls back to the synthesised whisper for any line without a file (the tuning panel's "voices from" readout says how many files loaded). Re-run the tool whenever `src/audio/voiceLines.json` changes.
 
@@ -37,8 +43,7 @@ A hosted text-to-speech service can whisper much more naturally than eSpeak (for
 
 1. **Voices: by far the biggest gap.** Noise bursts are not cruel words in a human whisper, so the 18 lines now also exist as **generated whispers** (see below) that are actually intelligible. They are a stand-in: robotic in rhythm, and the best source of dread will still be real recordings (see `docs/voice-recording-kit.md`): 4 to 6 speakers, whispered, dry. A better hosted generator (see below) is a middle step.
 2. **Music.** Synthesised drones are a bed, not music. The GDD's plan is the right one: sustained, heavily processed ambient guitar (e-bow, reverse delay, long reverb) for the drone, strings and melodic layers, a real music box (a DIY paper-strip box, punched and recorded) for the rhymes, and an acoustic guitar for the meadow.
-3. **Ambience.** Real wind, creaks, leaf footsteps, distant birds: CC0 from Freesound or Sonniss (every file goes in `CREDITS.md`).
-4. **Heartbeat.** A real recorded beat (or a CC0 one) will sound less like a synth.
+3. **Ambience.** Wind, creak, heartbeat and a night bed are now real CC0 recordings (above). Still synthesised or missing: leaf footsteps, distant birds, a darker drone/music bed. Candidates are listed above; every file goes in `CREDITS.md`.
 
 ## How a recording replaces a placeholder (to build next)
 
