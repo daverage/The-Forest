@@ -292,7 +292,7 @@
     "beamWidth": 1.2
   },
   "atmosphere": {
-    "$comment": "What is audible, and how loud, at each Distress and Light (GDD: Music stems, Heartbeat, Discordant nursery rhymes). Placeholder sounds are synthesised in code; real recordings replace them without changing these rules. Levels are 0-1 before the master mix sliders.",
+    "$comment": "What is audible, and how loud, at each Distress and Light (GDD: Music stems, Heartbeat, Discordant nursery rhymes). Placeholder sounds are synthesised in code; real recordings replace them without changing these rules. Levels are 0-1 before the master mix sliders. Relief (how far Light and the guides' harmony have come) takes the oppressive layers away: drone, strings, heartbeat, wind, night bed, creaks, rhymes and whispers all fall as it rises, so the sound lightens along with the forest.",
     "loopSeconds": 12,
     "stemSmoothSeconds": 1.5,
     "droneCalm": 0.35,
@@ -329,6 +329,16 @@
     "musicVolume": 0.8,
     "heartbeatVolume": 0.9,
     "synthRate": 24000,
-    "nightLevel": 0.45
+    "nightLevel": 0.45,
+    "droneRelief": 0.92,
+    "stringsRelief": 1.0,
+    "heartbeatRelief": 0.85,
+    "windRelief": 0.55,
+    "nightRelief": 0.85,
+    "rhymeRelief": 1.0,
+    "creakRelief": 0.9,
+    "whisperRelief": 0.75,
+    "reliefRhymeCutoff": 0.7,
+    "reliefCreakCutoff": 0.8
   }
 }

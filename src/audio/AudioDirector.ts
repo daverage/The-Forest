@@ -16,7 +16,7 @@ import { synthChime } from "./chime";
 import { synthChirp } from "./birdsong";
 import { MusicDirector, DEFAULT_GAINS, type MixGains } from "./MusicDirector";
 import { loadRealVoices } from "./realVoices";
-import type { MixInput } from "./mix";
+import { reliefOf, type MixInput } from "./mix";
 import { createRng } from "./rng";
 import { VOICE_LINES, type VoiceLine } from "./voiceLines";
 import type { IntensitySettings } from "../state/intensity";
@@ -193,14 +193,16 @@ export class AudioDirector {
     // A little headroom when many whispers layer up, so they stay intense without clipping.
     const crowd = 1 / Math.sqrt(Math.max(1, this.voices.emitters.length / 2));
     const gains = { ...DEFAULT_GAINS, ...extras.gains };
-    const target = this.ceilingGain * crowd * gains.whispers * gains.master * (extras.running ? this.tuning.audio.runVoiceFactor : 1);
+    // The whispers lose their grip as Light and harmony rise (the deer also quietens them separately).
+    const relief = extras.atmosphere ? reliefOf(extras.atmosphere.light, extras.atmosphere.harmony, this.tuning) : 0;
+    const target = this.ceilingGain * crowd * gains.whispers * gains.master * (1 - this.tuning.atmosphere.whisperRelief * relief) * (extras.running ? this.tuning.audio.runVoiceFactor : 1);
     this.busGain += (target - this.busGain) * (1 - Math.exp(-dt / this.tuning.audio.busSmoothSeconds));
     this.voicesBus.volume = this.busGain;
 
     if (extras.atmosphere) this.music.update(dt, extras.atmosphere, listener, this.intensity.rhymeDistortion, gains);
     this.updateGuideChimes(dt, extras.guides ?? {}, extras.harmony ?? 0, extras.beacon ?? 0);
     this.updateBirds(dt, listener, extras.birdEverySeconds ?? null);
-    const { spawned, ended } = this.voices.update(dt, listener, distress, extras.voiceReduction ?? 0);
+    const { spawned, ended } = this.voices.update(dt, listener, distress, (extras.voiceReduction ?? 0) + Math.floor(relief * 2));
     for (const e of ended) this.playing.delete(e.id);
     for (const e of spawned) this.start(e, listener);
     for (const e of this.voices.emitters) {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { atmosphereMix, heartbeatBpm, type MixInput } from "./mix";
+import { atmosphereMix, heartbeatBpm, reliefOf, type MixInput } from "./mix";
 import tuning from "../state/tuning.json";
 
 const base: MixInput = { distress: 0, light: 0, rabbit: 0, harmony: 0, field: 0, maxBpm: 140 };
@@ -70,5 +70,44 @@ describe("heartbeat", () => {
     expect(mix({ distress: 90 }).heartbeatMuffle).toBeGreaterThan(mix({ distress: 20 }).heartbeatMuffle);
     expect(mix({ distress: 79 }).irregular).toBe(false);
     expect(mix({ distress: 85 }).irregular).toBe(true);
+  });
+});
+
+describe("the oppressive sounds fade as Light and harmony rise", () => {
+  // The same Distress throughout, so only Light and harmony change what is heard.
+  const at = (light: number, harmony: number) => mix({ distress: 70, light, harmony });
+  const steps: Array<[number, number]> = [[0, 0], [25, 0.2], [50, 0.5], [75, 0.8], [100, 1]];
+
+  it("relief is the further on of Light and (weighted) harmony", () => {
+    expect(reliefOf(0, 0, tuning)).toBe(0);
+    expect(reliefOf(50, 0, tuning)).toBeCloseTo(0.5);
+    expect(reliefOf(10, 1, tuning)).toBeCloseTo(tuning.harmony.visualWeight);
+    expect(reliefOf(100, 1, tuning)).toBe(1);
+  });
+
+  it.each(["drone", "strings", "heartbeat", "wind", "night", "rhymeLevel", "creakLevel"] as const)("%s only ever gets quieter as relief grows", (layer) => {
+    const levels = steps.map(([l, h]) => at(l, h)[layer]);
+    for (let i = 1; i < levels.length; i++) expect(levels[i], `${layer} step ${i}`).toBeLessThanOrEqual(levels[i - 1] + 1e-9);
+    expect(levels[levels.length - 1]).toBeLessThan(levels[0]);
+  });
+
+  it("by the time Light and harmony are well on, the dark layers are mostly gone", () => {
+    const start = at(0, 0);
+    const late = at(80, 0.85);
+    expect(late.drone).toBeLessThan(start.drone * 0.45);
+    expect(late.strings).toBeLessThan(start.strings * 0.15);
+    expect(late.heartbeat).toBeLessThan(start.heartbeat * 0.5);
+    expect(late.night).toBeLessThan(start.night * 0.45);
+    expect(late.rhymeLevel).toBeLessThan(0.3);
+  });
+
+  it("rhymes and creaks stop coming altogether once relief is high", () => {
+    expect(at(0, 0).rhymesAllowed).toBe(true);
+    expect(at(90, 1).rhymesAllowed).toBe(false);
+    expect(at(95, 1).creaksAllowed).toBe(false);
+  });
+
+  it("the warm pad rises as the dark layers fall", () => {
+    expect(at(80, 0.85).pad).toBeGreaterThan(at(0, 0).pad + 0.3);
   });
 });

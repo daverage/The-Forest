@@ -6,6 +6,8 @@
 
 ## What plays now
 
+**The dark layers fade as the player comes through:** a single measure, *relief* (Light, or the guides' harmony weighted 0.8, whichever is further on; the same measure the visuals use), takes the drone, dissonant strings, heartbeat, wind, night bed, creaks, rhymes and the whispers down as it rises, even if Distress is still high, while the warm pad comes up. At relief 0.8 the drone is under half, the strings almost gone, the heartbeat a half and slower, and rhymes and creaks have stopped coming. Playtest note: before this, only Distress and the meadow moved the sound, so the oppressive layers stayed loud as the forest lightened.
+
 All of it follows Distress, Light, harmony and the meadow through one pure function (`src/audio/mix.ts`, tested), so the sound changes with the same numbers as everything else. Levels glide, never faster than about 1.5 s.
 
 | Layer (GDD stem) | What it is now | When |

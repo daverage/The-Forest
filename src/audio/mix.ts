@@ -40,6 +40,11 @@ export interface Mix {
   irregular: boolean;
   rhymesAllowed: boolean;
   creaksAllowed: boolean;
+  /** 0–1 how far Light and harmony have come; the whispers' level also falls with it. */
+  relief: number;
+  /** Levels (0–1) for the one-shots, which fall as relief rises. */
+  rhymeLevel: number;
+  creakLevel: number;
   /** The meadow's in-tune guitar tune may play. */
   guitarAllowed: boolean;
 }
@@ -60,22 +65,33 @@ export function heartbeatBpm(distress: number, light: number, maxBpm: number, tu
   return lerp(capped, h.bpmAt0, clamp01(light / 100) * tuning.atmosphere.heartbeatRestingEase);
 }
 
+/**
+ * How far the player has come, 0–1: Light, or the guides coming into step, whichever is further
+ * on (the same measure the visuals use). The oppressive sounds fade as it rises.
+ */
+export function reliefOf(light: number, harmony: number, tuning: Tuning): number {
+  return Math.max(clamp01(light / 100), tuning.harmony.visualWeight * clamp01(harmony));
+}
+
 export function atmosphereMix(i: MixInput, tuning: Tuning): Mix {
   const a = tuning.atmosphere;
   const d = clamp01(i.distress / 100);
   const l = clamp01(i.light / 100);
   const forest = 1 - clamp01(i.field);
 
-  const drone = forest * lerp(a.droneCalm, a.dronePeak, d) * (1 - 0.5 * l);
+  const relief = reliefOf(i.light, i.harmony, tuning);
+  const fade = (amount: number) => 1 - clamp01(amount) * relief;
+
+  const drone = forest * lerp(a.droneCalm, a.dronePeak, d) * fade(a.droneRelief);
   const strings =
-    forest * smooth(a.stringsFromDistress / 100, a.stringsFullDistress / 100, d) * a.stringsLevel * (1 - clamp01(i.rabbit)) * (1 - l);
+    forest * smooth(a.stringsFromDistress / 100, a.stringsFullDistress / 100, d) * a.stringsLevel * (1 - clamp01(i.rabbit)) * fade(a.stringsRelief) ** 2;
   const pad = clamp01(forest * (l * a.padWithLight + clamp01(i.harmony) * a.padWithHarmony) + clamp01(i.field) * a.padField);
-  const wind = lerp(a.windForest, a.windField, clamp01(i.field));
-  const night = forest * a.nightLevel * (1 - 0.6 * l);
+  const wind = lerp(a.windForest, a.windField, clamp01(i.field)) * fade(a.windRelief);
+  const night = forest * a.nightLevel * fade(a.nightRelief);
 
   const muffle = smooth(a.heartbeatMuffleFrom / 100, 1, d);
-  // Louder and closer as Distress rises; it fades almost to silence in the meadow.
-  const heartbeat = forest ** 2 * lerp(a.heartbeatCalm, a.heartbeatPeak, d) * (1 - 0.5 * l);
+  // Louder and closer as Distress rises; it fades almost to silence as relief grows and in the meadow.
+  const heartbeat = forest ** 2 * lerp(a.heartbeatCalm, a.heartbeatPeak, d) * fade(a.heartbeatRelief);
 
   return {
     drone,
@@ -87,8 +103,11 @@ export function atmosphereMix(i: MixInput, tuning: Tuning): Mix {
     heartbeatMuffle: muffle,
     bpm: heartbeatBpm(i.distress, i.light, i.maxBpm, tuning),
     irregular: i.distress > tuning.heartbeat.irregularAbove,
-    rhymesAllowed: forest > 0.2 && i.distress >= a.rhymeFromDistress,
-    creaksAllowed: forest > 0.2,
+    rhymesAllowed: forest > 0.2 && i.distress >= a.rhymeFromDistress && relief < a.reliefRhymeCutoff,
+    creaksAllowed: forest > 0.2 && relief < a.reliefCreakCutoff,
+    relief,
+    rhymeLevel: fade(a.rhymeRelief),
+    creakLevel: fade(a.creakRelief),
     guitarAllowed: i.field > 0.7,
   };
 }

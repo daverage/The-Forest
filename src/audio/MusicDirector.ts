@@ -214,11 +214,11 @@ export class MusicDirector {
       this.rhymeTimer = between(this.rng, a.rhymeEverySeconds) * (1 - 0.5 * d);
       const want = rhymeVariantFor(input.distress, distortion, this.rng());
       const sound = this.rhymes.get(want) ?? this.rhymes.get("inTune");
-      if (sound) this.playSpatial(sound, a.rhymeVolume * gains.rhymes * gains.master, between(this.rng, a.rhymeDistance), 120 + this.rng() * 120, 14, true);
+      if (sound) this.playSpatial(sound, a.rhymeVolume * mix.rhymeLevel * gains.rhymes * gains.master, between(this.rng, a.rhymeDistance), 120 + this.rng() * 120, 14, true);
       // At the top, a second rhyme in a different key plays over the first.
       if (input.distress >= 60 && this.rng() < 0.4) {
         const other = this.rhymes.get(rhymeVariantFor(input.distress, distortion, this.rng() < 0.5 ? 0.9 : 0.1));
-        if (other && other !== sound) this.playSpatial(other, a.rhymeVolume * 0.7 * gains.rhymes * gains.master, between(this.rng, a.rhymeDistance), 100 + this.rng() * 160, 14, true);
+        if (other && other !== sound) this.playSpatial(other, a.rhymeVolume * 0.7 * mix.rhymeLevel * gains.rhymes * gains.master, between(this.rng, a.rhymeDistance), 100 + this.rng() * 160, 14, true);
       }
     }
 
@@ -227,7 +227,7 @@ export class MusicDirector {
     if (mix.creaksAllowed && this.creakTimer <= 0 && this.creaks.length > 0) {
       this.creakTimer = between(this.rng, a.creakEverySeconds);
       const s = this.creaks[Math.floor(this.rng() * this.creaks.length)];
-      this.playSpatial(s, a.creakVolume * gains.creaks * gains.master, 10 + this.rng() * 8, this.rng() * 360, 0, false);
+      this.playSpatial(s, a.creakVolume * mix.creakLevel * gains.creaks * gains.master, 10 + this.rng() * 8, this.rng() * 360, 0, false);
     }
 
     // The payoff: in the meadow the same tune returns, in tune, on a plucked string.
