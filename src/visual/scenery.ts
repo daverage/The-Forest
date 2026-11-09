@@ -483,26 +483,44 @@ export class Scenery {
     this.logs = new Instanced(logMesh);
 
     // Meadow: grass clumps (a fan of five blades each, so the grass reads as grass and not as scattered cones), and flowers on stems.
-    const blades: Mesh[] = [];
+    // Each clump is a fan of five flat, tapering blades (three triangles each, drawn from both sides): about a quarter of the
+    // triangles of the round blades it replaces, which matters on a phone (the meadow had grown past 300 000 triangles).
+    // Darker at the root, lighter at the tip, which gives the meadow depth and shade for free.
+    const gPos: number[] = [];
+    const gNrm: number[] = [];
+    const gCol: number[] = [];
+    const gIdx: number[] = [];
     for (let i = 0; i < 5; i++) {
-      const blade = CreateCylinder(`blade${i}`, { height: 0.7, diameterBottom: 0.09, diameterTop: 0, tessellation: 3 }, scene);
-      blade.bakeTransformIntoVertices(Matrix.Translation(0, 0.35, 0));
-      blade.rotation.x = 0.18 + 0.12 * (i % 3); // each leans out a little, a different way
-      blade.rotation.y = (i / 5) * Math.PI * 2 + i * 0.6;
-      blade.bakeCurrentTransformIntoVertices();
-      blades.push(blade);
+      const yaw = (i / 5) * Math.PI * 2 + i * 0.6;
+      const lean = 0.18 + 0.12 * (i % 3);
+      const cy = Math.cos(yaw);
+      const sy = Math.sin(yaw);
+      // The blade in its own plane: width across x, height up y, leaning out along z.
+      const pts: Array<[number, number, number, number]> = [
+        [-0.05, 0, 0, 0.5],
+        [0.05, 0, 0, 0.5],
+        [-0.035, 0.36, 0.36 * Math.tan(lean), 0.75],
+        [0.035, 0.36, 0.36 * Math.tan(lean), 0.75],
+        [0, 0.72, 0.72 * Math.tan(lean) * 1.5, 1],
+      ];
+      const o = gPos.length / 3;
+      for (const [x, y, z, shade] of pts) {
+        gPos.push(x * cy + z * sy, y, -x * sy + z * cy);
+        gNrm.push(-Math.sin(yaw) * 0.2 + sy, 0.7, cy * 0.8);
+        gCol.push(shade, shade, shade, 1);
+      }
+      gIdx.push(o, o + 1, o + 3, o, o + 3, o + 2, o + 2, o + 3, o + 4);
     }
-    const grassMesh = Mesh.MergeMeshes(blades, true, true) as Mesh;
-    grassMesh.name = "grass";
-    // Darker at the root, lighter at the tip: the cheapest way to give a meadow depth and shade.
-    const gp = grassMesh.getVerticesData("position") as number[];
-    const gc: number[] = [];
-    for (let i = 1; i < gp.length; i += 3) {
-      const t = 0.5 + 0.5 * Math.min(1, Math.max(0, gp[i] / 0.7));
-      gc.push(t, t, t, 1);
-    }
-    grassMesh.setVerticesData("color", gc);
+    const grassMesh = new Mesh("grass", scene);
+    const grassVd = new VertexData();
+    grassVd.positions = gPos;
+    grassVd.normals = gNrm;
+    grassVd.colors = gCol;
+    grassVd.indices = gIdx;
+    grassVd.applyToMesh(grassMesh);
     const grassMat = litMaterial(scene, "grass");
+    grassMat.backFaceCulling = false;
+    grassMat.twoSidedLighting = true;
     new WindPlugin(grassMat, sc.wind.grassAmount, sc.wind.speed * 1.4);
     grassMat.emissiveColor = new Color3(0.08, 0.12, 0.05);
     grassMesh.material = grassMat;

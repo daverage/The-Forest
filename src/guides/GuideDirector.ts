@@ -40,6 +40,9 @@ export class GuideDirector {
   anchor = { x: 0, z: 0 };
   /** Direction of the way out. */
   pathHeading = 0;
+  /** The way twists and turns (gentle S-bends) until the way out opens; then it holds its heading so the meadow lies straight ahead. */
+  private winding = true;
+  private readonly windPhase = [0, 0];
   /** Current sideways spread between the outer guides, in metres. */
   separation = 0;
   /** Seconds the player has followed the most recently arrived guide (lapses drain it); the next guide comes at the tuning's threshold. */
@@ -57,6 +60,8 @@ export class GuideDirector {
     private readonly rng: Rng,
   ) {
     const g = tuning.guides;
+    this.windPhase[0] = rng() * Math.PI * 2;
+    this.windPhase[1] = rng() * Math.PI * 2;
     const base = (): GuideParams => ({
       waitSeconds: intensity.guideWaitSeconds,
       fadeSeconds: g.deer.fadeSeconds,
@@ -168,11 +173,19 @@ export class GuideDirector {
     if (this.playing) this.playStep(dt, player);
 
     const active = GUIDE_ORDER.filter((id) => this.active(id));
+    const leading = active.some((id) => this.guides[id].state === "leading" || this.guides[id].state === "looking");
+    // The way bends: two slow waves of turning, so the path wanders in S-curves rather than running straight. Bends only
+    // while the group is moving on (never while it waits), and gently enough (a turning circle of 12 m or more) to follow.
+    if (this.winding && leading) {
+      const w = g.winding;
+      const moving = clamp(this.anchorSpeed / w.fullAtSpeed, 0, 1);
+      const turn = w.turnRate1 * Math.sin((2 * Math.PI * this.clock) / w.period1 + this.windPhase[0]) + w.turnRate2 * Math.sin((2 * Math.PI * this.clock) / w.period2 + this.windPhase[1]);
+      this.pathHeading += turn * moving * dt;
+    }
     const dirX = Math.sin(this.pathHeading);
     const dirZ = Math.cos(this.pathHeading);
 
     // --- The anchor: about anchorGap ahead of the player, pausing if they fall back.
-    const leading = active.some((id) => this.guides[id].state === "leading" || this.guides[id].state === "looking");
     let targetSpeed = 0;
     if (active.length > 0 && leading) {
       const ax = this.anchor.x - player.x;
@@ -289,6 +302,16 @@ export class GuideDirector {
       deer.playGoal = { ...spot, speed: pl.deerSpeed };
       this.playTimer.deer = lerp(pl.deerPauseMin, pl.deerPauseMax, this.rng());
     }
+  }
+
+  setWinding(on: boolean): void {
+    this.winding = on;
+  }
+
+  /** The most the way's heading changes in a second (radians), at the peak of a bend. */
+  static maxTurnRate(tuning: Tuning): number {
+    const w = tuning.guides.winding;
+    return w.turnRate1 + w.turnRate2;
   }
 
   /** A guide that faded away because the player strayed comes back 20–40 s later. */

@@ -24,7 +24,9 @@ function offlineWorker(): Plugin {
           if (statSync(full).isDirectory()) walk(full);
           else {
             const rel = relative(outDir, full).split("\\").join("/");
-            if (!rel.endsWith(".map") && rel !== "sw.js") files.push(rel);
+            // Audio ships in two formats (Opus in Ogg, and AAC in .mp4 for Safari); a device uses one, so only the Ogg is stored ahead
+            // of time. The .mp4 copies are cached the first time a device asks for them.
+            if (!rel.endsWith(".map") && !rel.endsWith(".mp4") && rel !== "sw.js") files.push(rel);
           }
         }
       };

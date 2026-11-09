@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { StateModel, type FrameInput, type GuideId } from "./StateModel";
 import { INTENSITY_PRESETS } from "./intensity";
+import tuning from "./tuning.json";
 
 const frame = (over: Partial<FrameInput> = {}): FrameInput => ({
   dt: 1,
@@ -16,20 +17,39 @@ const run = (m: StateModel, seconds: number, over: Partial<FrameInput> = {}) => 
 };
 
 describe("StateModel", () => {
-  it("distress rises slowly while walking", () => {
+  it("the dread is already there at the start, and builds as you walk alone", () => {
     const m = new StateModel(INTENSITY_PRESETS.standard);
+    expect(m.distress).toBe(tuning.distress.start);
+    expect(m.distress).toBeGreaterThan(5);
     run(m, 10);
-    expect(m.distress).toBeCloseTo(4.5);
+    expect(m.distress).toBeCloseTo(tuning.distress.start + 10 * tuning.distress.walkRise);
+  });
+
+  it("walking after a guide holds the dread off and then eases it", () => {
+    const alone = new StateModel(INTENSITY_PRESETS.standard);
+    const guided = new StateModel(INTENSITY_PRESETS.standard);
+    run(alone, 20);
+    run(guided, 20, { following: new Set<GuideId>(["support"]) });
+    expect(guided.distress).toBeLessThan(tuning.distress.start); // it falls, not just stops rising
+    expect(guided.distress).toBeLessThan(alone.distress - 15);
+  });
+
+  it("more guides ease it faster", () => {
+    const one = new StateModel(INTENSITY_PRESETS.standard);
+    const three = new StateModel(INTENSITY_PRESETS.standard);
+    one.distress = three.distress = 60;
+    run(one, 10, { following: new Set<GuideId>(["support"]) });
+    run(three, 10, { following: new Set<GuideId>(["support", "rabbit", "deer"]) });
+    expect(three.distress).toBeLessThan(one.distress);
   });
 
   it("walking alone builds Distress into the spiral within about three minutes (the forest is short)", () => {
     const m = new StateModel(INTENSITY_PRESETS.standard);
-    run(m, 60);
-    expect(m.distress).toBeGreaterThan(22);
-    expect(m.distress).toBeLessThan(32);
+    run(m, 30);
+    expect(m.distress).toBeGreaterThan(35); // the fox arrives at 30 s to find a player already well into the dread
+    expect(m.distress).toBeLessThan(55);
     run(m, 120);
-    expect(m.distress).toBeGreaterThan(70);
-    expect(m.distress).toBeLessThan(90);
+    expect(m.distress).toBeGreaterThan(80);
   });
 
   it("standing still raises distress faster after the delay", () => {
@@ -49,7 +69,7 @@ describe("StateModel", () => {
     const m = new StateModel(INTENSITY_PRESETS.standard);
     m.distress = 60;
     run(m, 60, { running: true, following: new Set<GuideId>(["support"]) });
-    expect(m.distress).toBe(10);
+    expect(m.distress).toBeLessThanOrEqual(tuning.guides.support.distressFloor);
   });
 
   it("gentle intensity escalates at half speed", () => {
@@ -57,7 +77,7 @@ describe("StateModel", () => {
     const standard = new StateModel(INTENSITY_PRESETS.standard);
     run(gentle, 10);
     run(standard, 10);
-    expect(gentle.distress).toBeCloseTo(standard.distress / 2);
+    expect(gentle.distress - tuning.distress.start).toBeCloseTo((standard.distress - tuning.distress.start) / 2);
   });
 
   it("light drains when no guide is followed and never goes negative", () => {
@@ -82,22 +102,28 @@ describe("StateModel", () => {
     expect(three.light).toBeGreaterThan(one.light * 3);
   });
 
-  it("all three guides, followed from the start, reach the exit threshold in under two minutes; one guide takes far longer", () => {
-    const three = new StateModel(INTENSITY_PRESETS.standard);
-    run(three, 115, { following: new Set<GuideId>(["rabbit", "deer", "support"]) });
-    expect(three.light).toBeGreaterThanOrEqual(85);
-
-    const one = new StateModel(INTENSITY_PRESETS.standard);
-    run(one, 115, { following: new Set<GuideId>(["rabbit"]) });
-    expect(one.light).toBeLessThan(40);
+  it("from the worst of it, all three guides bring Distress down to the exit threshold in about a minute; one guide takes much longer", () => {
+    const secondsToExit = (ids: GuideId[]) => {
+      const m = new StateModel(INTENSITY_PRESETS.standard);
+      m.distress = 70;
+      for (let t = 1; t <= 600; t++) {
+        m.update(frame({ following: new Set<GuideId>(ids) }));
+        if (m.distress <= tuning.exit.distressBelow) return t;
+      }
+      return Infinity;
+    };
+    const three = secondsToExit(["rabbit", "deer", "support"]);
+    const one = secondsToExit(["rabbit"]);
+    expect(three).toBeLessThan(75);
+    expect(one).toBeGreaterThan(three * 1.8);
   });
 
   it("harmony grows with consistent following, faster with more guides, and fades slowly", () => {
     const all = new Set<GuideId>(["rabbit", "deer", "support"]);
     const one = new StateModel(INTENSITY_PRESETS.standard);
     const three = new StateModel(INTENSITY_PRESETS.standard);
-    run(one, 60, { following: new Set<GuideId>(["rabbit"]) });
-    run(three, 60, { following: all });
+    run(one, 10, { following: new Set<GuideId>(["rabbit"]) });
+    run(three, 10, { following: all });
     expect(three.harmony).toBeCloseTo(one.harmony * 3, 2);
     const kept = three.harmony;
     run(three, 20, {});
@@ -114,16 +140,16 @@ describe("StateModel", () => {
     expect(inStep.light).toBeGreaterThan(apart.light * 1.8);
   });
 
-  it("the way out needs the guides in step, not just Light", () => {
+  it("the way out opens when Distress itself has come down, and has stayed down", () => {
     const m = new StateModel(INTENSITY_PRESETS.standard);
     const all = new Set<GuideId>(["rabbit", "deer", "support"]);
-    m.light = 100;
-    m.harmony = 0.3;
+    m.distress = 70;
     for (const id of all) m.everFollowed.add(id);
-    run(m, 30, { following: all });
-    expect(m.light).toBe(100);
+    run(m, 5, { following: all });
+    expect(m.distress).toBeGreaterThan(tuning.exit.distressBelow);
     expect(m.exitUnlocked).toBe(false);
-    run(m, 120, { following: all });
+    run(m, 200, { following: all });
+    expect(m.distress).toBeLessThanOrEqual(tuning.exit.distressBelow);
     expect(m.exitUnlocked).toBe(true);
   });
 
@@ -173,9 +199,9 @@ describe("StateModel", () => {
 
   it("the deer does not push Distress up when it is already below the floor", () => {
     const m = new StateModel(INTENSITY_PRESETS.standard);
-    m.distress = 10;
+    m.distress = tuning.guides.deer.distressFloor - 1;
     run(m, 5, { following: new Set<GuideId>(["deer"]) });
-    expect(m.distress).toBeGreaterThanOrEqual(10);
+    expect(m.distress).toBeGreaterThanOrEqual(tuning.guides.deer.distressFloor - 1);
   });
 });
 

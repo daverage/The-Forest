@@ -122,6 +122,19 @@ async function start(options: BeginOptions): Promise<void> {
   const intensityFor = (name: IntensityName) =>
     capForPlatform(settingsFor(name, custom), platform, tuning.audio.maxVoicesMobile);
 
+  // On a phone, fill the screen and hold it sideways: the start button is the user gesture the browser wants for this. Where it is
+  // refused (iPhones, embedded pages) nothing happens and the rotate card does the asking instead.
+  if (platform === "mobile" && !options.preview) {
+    void (async () => {
+      try {
+        await document.documentElement.requestFullscreen?.();
+        await (screen.orientation as unknown as { lock?: (o: string) => Promise<void> }).lock?.("landscape");
+      } catch {
+        /* not allowed here: carry on */
+      }
+    })();
+  }
+
   // Building the sound takes a moment (it is all made in code), so say so.
   ui.innerHTML = '<section class="panel"><p>Preparing the forest…</p></section>';
   const { scene, camera, light, scenery } = createForest();
@@ -425,6 +438,7 @@ async function start(options: BeginOptions): Promise<void> {
       if (!edge && state.exitUnlocked) {
         // The guides have been leading along one way all along; the edge appears ahead on it.
         edge = { ox: pose.x, oz: pose.z, heading: guides.pathHeading };
+        guides.setWinding(false); // from here the way runs straight, into the meadow
         phase = "edge";
         state.settleTarget = tuning.edge.distressAtEdge;
         state.lightLocked = true;

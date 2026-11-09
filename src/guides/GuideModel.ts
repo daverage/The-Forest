@@ -340,7 +340,14 @@ export class GuideModel {
       if (model.unitsPerSecond) this.pace = model.unitsPerSecond * holder.scaling.x;
       if (model.faceBack) holder.rotation.y = Math.PI;
       const groups = result.animationGroups;
-      for (const g of groups) g.stop();
+      for (const g of groups) {
+        g.stop();
+        // Cross-fade between walking and standing instead of snapping from one to the other.
+        for (const ta of g.targetedAnimations) {
+          ta.animation.enableBlending = true;
+          ta.animation.blendingSpeed = 0.07;
+        }
+      }
       const find = (name: string) => groups.find((g) => g.name.toLowerCase() === name.toLowerCase()) ?? null;
       this.premade = { walk: find(model.walk), idle: find(model.idle), playing: "" };
       this.figure.setEnabled(false); // the built animal gives way

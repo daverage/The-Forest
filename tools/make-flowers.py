@@ -5,7 +5,7 @@ import json, pathlib, bpy
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 OUT = ROOT / "src/visual/flowerData.json"
-RATIO = 0.45
+RATIO = 0.3
 result = {}
 for name in ["red", "yellow", "purple"]:
     bpy.ops.wm.read_factory_settings(use_empty=True)

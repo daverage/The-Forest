@@ -368,3 +368,33 @@ describe("play in the meadow", () => {
     expect(GUIDE_ORDER.every((id) => d.guides[id].playGoal === null)).toBe(true);
   });
 });
+
+describe("a winding way", () => {
+  it("the way bends as the group walks on, never faster than a player can follow", () => {
+    const d = make();
+    d.summonNext(player);
+    let p: Pose = { x: 0, z: 0, yaw: d.pathHeading };
+    const start = d.pathHeading;
+    let prev = start;
+    let swing = 0;
+    let fastest = 0;
+    for (let t = 0; t < 200; t += 0.1) {
+      const h = d.pathHeading;
+      p = { x: d.anchor.x - 5 * Math.sin(h), z: d.anchor.z - 5 * Math.cos(h), yaw: h };
+      d.update(0.1, 1000 + t, 30, p, { vx: Math.sin(h) * 1.7, vz: Math.cos(h) * 1.7 }, 0.2);
+      fastest = Math.max(fastest, Math.abs(d.pathHeading - prev) / 0.1);
+      swing = Math.max(swing, Math.abs(d.pathHeading - start));
+      prev = d.pathHeading;
+    }
+    expect(swing).toBeGreaterThan(0.35); // at least about 20 degrees off its first heading
+    expect(fastest).toBeLessThanOrEqual(GuideDirector.maxTurnRate(tuning) + 1e-6);
+  });
+  it("holds its heading once told to stop winding", () => {
+    const d = make();
+    d.summonNext(player);
+    d.setWinding(false);
+    const h0 = d.pathHeading;
+    for (let t = 0; t < 60; t += 0.1) d.update(0.1, 1000 + t, 30, { x: d.anchor.x - 5 * Math.sin(d.pathHeading), z: d.anchor.z - 5 * Math.cos(d.pathHeading), yaw: d.pathHeading }, { vx: 1.7 * Math.sin(d.pathHeading), vz: 1.7 * Math.cos(d.pathHeading) }, 0.2);
+    expect(d.pathHeading).toBe(h0);
+  });
+});

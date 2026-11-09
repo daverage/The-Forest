@@ -25,7 +25,8 @@ export interface FrameInput {
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 
 export class StateModel {
-  distress = 0;
+  /** Starts above zero: the dread is already there when the forest begins (tuning `distress.start`). */
+  distress: number;
   light = 0;
   /** Seconds the player has been standing still. */
   stillSeconds = 0;
@@ -52,7 +53,9 @@ export class StateModel {
   constructor(
     public intensity: IntensitySettings,
     readonly tuning: Tuning = tuningJson,
-  ) {}
+  ) {
+    this.distress = tuning.distress.start;
+  }
 
   /** 0.3 → 1 over 30 s of following: the effect builds the longer you stay. */
   get deerFactor(): number {
@@ -76,7 +79,7 @@ export class StateModel {
   get exitUnlocked(): boolean {
     const t = this.tuning.exit;
     const guidesOk = !t.requireAllGuidesFollowed || this.everFollowed.size === 3;
-    return guidesOk && this.harmony >= t.harmonyThreshold && this.exitHoldSeconds >= t.holdSeconds;
+    return guidesOk && this.exitHoldSeconds >= t.holdSeconds;
   }
 
   update(input: FrameInput): void {
@@ -95,16 +98,17 @@ export class StateModel {
       delta -= d.runFall;
     } else if (this.stillSeconds > d.stillDelaySeconds) {
       delta += d.stillRise * speed;
-    } else {
+    } else if (input.following.size === 0) {
+      // Alone, the dread keeps building as you walk. Walking after a guide holds it off: it only eases (below).
       delta += d.walkRise * speed;
     }
 
     let next = this.distress + delta * dt + input.chases * d.chaseSpike * speed;
 
     // Running only helps down to a floor; the support guide lowers that floor.
-    if (input.running && this.distress >= (input.following.has("support") ? g.support.distressFloor : d.runFloor)) {
+    if (input.running) {
       const floor = input.following.has("support") ? g.support.distressFloor : d.runFloor;
-      next = Math.max(next, floor);
+      next = Math.max(next, Math.min(this.distress, floor)); // running cannot take it below the floor (it does not lift it to the floor either)
     }
 
     // Following any guide eases Distress a little, more with more guides (GDD: one helps a
@@ -150,10 +154,8 @@ export class StateModel {
     );
 
     // --- Timers -----------------------------------------------------------
-    this.exitHoldSeconds =
-      this.light >= this.tuning.exit.lightThreshold && this.harmony >= this.tuning.exit.harmonyThreshold
-        ? this.exitHoldSeconds + dt
-        : 0;
+    // The way out opens when Distress itself has come down (and every kind of help has been followed), and stays down for a while.
+    this.exitHoldSeconds = this.distress <= this.tuning.exit.distressBelow ? this.exitHoldSeconds + dt : 0;
     this.peakSeconds =
       this.distress >= this.tuning.safety.peakDistress ? this.peakSeconds + dt : 0;
   }

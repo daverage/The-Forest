@@ -211,8 +211,16 @@ export class GuideBehaviour {
           if (gd < 0.4) this.playGoal = null;
           else {
             const step = Math.min(gd, this.playGoal.speed * dt);
-            this.x += (gx / gd) * step;
-            this.z += (gz / gd) * step;
+            const nx = this.x + (gx / gd) * step;
+            const nz = this.z + (gz / gd) * step;
+            // Never step into the 3.5 m round the player: give that goal up (the director picks another).
+            const nearNew = Math.hypot(player.x - nx, player.z - nz);
+            if (nearNew < g.play.keepFromPlayer && nearNew < dist) this.playGoal = null;
+            else {
+              this.x = nx;
+              this.z = nz;
+            }
+            if (!this.playGoal) return false;
             this.facing += wrapAngle(Math.atan2(gx, gz) - this.facing) * Math.min(1, dt * 5);
             this.moving = true;
           }
