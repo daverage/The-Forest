@@ -282,7 +282,7 @@ export class GuideModel {
   /** Swap the built animal for a premade, animated one, drawn with the same glowing material. */
   private async loadPremade(model: NonNullable<(typeof MODELS)[GuideId]>, height: number): Promise<void> {
     try {
-      const [{ ImportMeshAsync }] = await Promise.all([import("@babylonjs/core/Loading/sceneLoader"), import("@babylonjs/loaders/glTF")]);
+      const [{ ImportMeshAsync }] = await Promise.all([import("@babylonjs/core/Loading/sceneLoader"), import("@babylonjs/loaders/glTF/glTFFileLoader")]);
       const result = await ImportMeshAsync(new URL(model.file, document.baseURI).href, this.scene);
       const holder = new TransformNode(`${this.id}-premade`, this.scene);
       holder.parent = this.root;
