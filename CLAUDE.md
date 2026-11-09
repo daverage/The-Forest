@@ -1,0 +1,97 @@
+# CLAUDE.md
+
+Guidance for Claude Code (and any contributor) working in this repository.
+
+## What this is
+
+**The Forest** is a 10–15 minute first-person walk through an endless dark wood, in the browser on phone and desktop. It shows people without anxiety, OCD or intrusive thoughts what they feel like, and tells people who live with them that there is a way out: help works, but it has to be chosen again and again.
+
+The full design is in `docs/game-design-document.md` (the GDD). It is the source of truth. Open questions and known contradictions in it are tracked in `docs/design-review.md`. When the code and the GDD disagree, say so, don't silently pick one.
+
+## Non-negotiables
+
+People in distress will play this. These rules outrank everything else, including requests to "make it scarier".
+
+1. **Safety features are never optional.** Eject is always visible and never asks "are you sure". Pause fades all sound within 300 ms. Every exit goes to aftercare and then the help page. No timers, no fail state, no death, no score, no jump scares, no flashing; light changes ramp over at least 1 s.
+2. **Intensity caps are hard caps.** Directors clamp to `IntensitySettings` (`src/state/intensity.ts`). Changing intensity takes effect within 2 s.
+3. **No villain, no combat.** Voices never touch, chase or hurt the player. The screen never goes fully black or fully white.
+4. **Guides never force.** They never call the player, never move towards them for long, never block the path. Guides stay unlabelled until the end card.
+5. **Voice lines:** no suicide, self-harm, methods, sexual content, or violence towards named people. Don't write new lines without flagging them for clinical and lived-experience review.
+6. **Language:** interface copy says "the experience", never "the game".
+7. **Helplines** live only in `src/ui/helplines.json`. Never invent or "fix" a number from memory; change one only from an official source, and update `lastVerified`.
+
+## Stack
+
+- **Babylon.js 9** (`@babylonjs/core`, `@babylonjs/loaders`), **TypeScript** (strict), **Vite**, **Vitest**.
+- Import Babylon from deep paths (`@babylonjs/core/Meshes/...`), never the package root, so tree-shaking works. Side-effect imports (e.g. `@babylonjs/core/Meshes/thinInstanceMesh`) are needed for some features.
+- Audio uses Babylon's AudioV2 engine (`CreateAudioEngineAsync`), with HRTF panning for voices. Audio unlocks only from a user gesture: the start button.
+- No physics engine. Collision is Babylon's built-in camera collision.
+- Planned, not yet installed: nipplejs (touch joystick), Tweakpane (dev-only tuning panel), vite-plugin-pwa, glTF-Transform. Add them when the milestone needs them.
+
+## Commands
+
+```bash
+npm install
+npm run dev         # dev server (host: true, so a phone on the LAN can connect)
+npm test            # Vitest, once
+npm run typecheck
+npm run build       # typecheck + production build to dist/
+npm run preview     # serve dist/
+```
+
+Run `npm test` and `npm run build` before committing.
+
+## Architecture
+
+One hidden number, **Distress (0–100)**, and one earned number, **Light (0–100)**, drive everything.
+
+```
+inputs                    state                 outputs
+player/  (move, run,  ─┐                    ┌─> audio/   (voices, music stems, heartbeat, rhymes)
+          gaze check)  ├─> state/StateModel ┼─> visual/  (fog, blur, vignette, grain, static)
+guides/  (following)  ─┘   distress, light  └─> world/   (tile streaming, edge, field)
+```
+
+- Inputs report what happened; `StateModel.update()` changes Distress and Light; outputs read them. **Nothing talks sideways.** The one allowed exception: the player's gaze check asks the audio director where the voice emitters are.
+- `src/state/` is pure TypeScript with **no Babylon imports**, so it runs and is tested in Node. Keep it that way.
+- **Every tunable number lives in `src/state/tuning.json`.** No magic numbers in systems code. If you need a new constant, add it there.
+- Scenes: Title, Forest, Field. Field preloads once Light passes 50.
+
+## Layout
+
+```
+src/
+  main.ts        engine boot, scene creation, audio unlock
+  state/         StateModel, tuning.json, intensity presets (+ tests)
+  player/        controller, input adapters (keyboard/mouse, touch, gamepad), gaze check
+  guides/        Guide base class; rabbit (medication), deer (therapy), support (friends and family)
+  audio/         AudioDirector, VoiceSpawner, MusicStems, heartbeat, buses
+  visual/        VisualDirector, guide glow material, post-FX
+  world/         TileStreamer, scatter, edge and field scenes
+  ui/            title, content note, pause, settings, aftercare, help page, helplines.json
+public/
+  models/        compressed GLB
+  audio/voices/  voice-<speaker>-<theme>-<intensity>-<nn>.ogg / .m4a
+  audio/music/   stem-1-drone … stem-5-field
+  audio/amb/     wind, creaks, birds, footsteps
+tools/           encode-audio.sh, compress-models.mjs
+docs/            GDD and design review
+```
+
+## Conventions
+
+- TypeScript strict; no `any` without a comment saying why.
+- Pure logic (state, curves, scheduling, country detection) goes in plain modules with Vitest tests next to them (`*.test.ts`).
+- Mobile first: 30 fps on a ~2021 mid-range phone, < 60 draw calls, thin instances for trees, < 15 MB initial download. Check the budget in the GDD before adding anything heavy.
+- Accessibility settings (reduce motion, mono audio, subtitles with direction, separate volume sliders including heartbeat, assisted follow, FOV slider) must be respected by every new effect.
+
+## Assets and licensing
+
+- Prefer **CC0**. CC-BY is OK if credited. **Never** add CC-BY-SA or CC-BY-NC assets.
+- Every asset gets a row in `CREDITS.md` (source URL, author, licence, date, changes) in the same commit that adds it.
+- No existing recordings of nursery rhymes: the tunes are public domain, the recordings are not. No sung children's voices. No AI voice clones of real people.
+- Raw sources (`.wav`, `.blend`, `.fbx`) are git-ignored; commit only compressed outputs (`.ogg`/`.m4a`, `.glb`).
+
+## Milestone status
+
+Currently: **Milestone 0, project skeleton.** Grey-box foggy clearing, WASD and mouse camera, StateModel driving fog density, placeholder title screen. Next is **Milestone 1, audio prototype**: voices that stay behind you and dodge your gaze. See the Milestones table in the GDD.

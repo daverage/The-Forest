@@ -1,0 +1,15 @@
+node_modules/
+dist/
+coverage/
+*.log
+.DS_Store
+.vite/
+.env
+.env.*
+
+# Raw, uncompressed source assets live outside the repo (or in Git LFS later).
+/raw-assets/
+*.wav
+*.blend
+*.blend1
+*.fbx

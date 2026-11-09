@@ -1,0 +1,70 @@
+{
+  "$comment": "Every gameplay number lives here (GDD: Mechanics). Rates are per second. Change values here, not in code.",
+  "distress": {
+    "walkRise": 0.6,
+    "stillDelaySeconds": 2,
+    "stillRise": 3,
+    "runFall": 2,
+    "runFloor": 40,
+    "chaseSpike": 6
+  },
+  "stamina": {
+    "runSeconds": 8,
+    "recoverSeconds": 6
+  },
+  "gaze": {
+    "coneDegrees": 25,
+    "holdSeconds": 0.8,
+    "relocateBehindMinDeg": 150,
+    "relocateBehindMaxDeg": 210,
+    "relocateSideDeg": 90,
+    "slideSeconds": 0.4
+  },
+  "light": {
+    "lostGuideDrain": 0.5
+  },
+  "guides": {
+    "followRadiusMin": 3,
+    "followRadiusMax": 10,
+    "loseDistance": 25,
+    "loseSeconds": 10,
+    "respawnMinSeconds": 20,
+    "respawnMaxSeconds": 40,
+    "firstAppearSeconds": 240,
+    "firstAppearDistress": 60,
+    "staggerSeconds": 60,
+    "waitBeforeMoveSeconds": 5,
+    "rabbit": { "lightRise": 1.2, "fogReduction": 0.4 },
+    "deer": { "distressFall": 2.5, "voiceDropEverySeconds": 20 },
+    "support": { "distressFloor": 10 }
+  },
+  "exit": {
+    "lightThreshold": 85,
+    "holdSeconds": 60,
+    "requireAllGuidesFollowed": true
+  },
+  "world": {
+    "tileSize": 40,
+    "tilesPerSide": 3
+  },
+  "voices": {
+    "gapMaxSeconds": 8,
+    "gapMinSeconds": 1,
+    "distanceFar": 8,
+    "distanceNear": 0.8,
+    "noRepeatSeconds": 90,
+    "pitchDriftCents": 30
+  },
+  "heartbeat": {
+    "bpmAt0": 62,
+    "bpmAt50": 90,
+    "bpmAt100": 140,
+    "irregularAbove": 80
+  },
+  "safety": {
+    "pauseFadeMs": 300,
+    "checkInAfterPeakSeconds": 90,
+    "autoEaseAfterPeakSeconds": 120,
+    "peakDistress": 90
+  }
+}

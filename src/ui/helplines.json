@@ -1,0 +1,62 @@
+{
+  "$comment": "GDD: Eject and country-based help. Re-verify every number against the official site every six months and before launch. Update lastVerified when you do.",
+  "fallback": {
+    "name": "Find A Helpline",
+    "url": "https://findahelpline.com"
+  },
+  "countries": {
+    "GB": {
+      "name": "United Kingdom",
+      "lastVerified": "2026-11-09",
+      "emergency": "999",
+      "talkNow": [
+        { "name": "NHS 111, mental health option", "phone": "111", "url": "https://www.nhs.uk/mental-health/advice-for-life-situations-and-events/where-to-get-urgent-help-for-mental-health/" },
+        { "name": "Samaritans (24/7, free)", "phone": "116 123", "url": "https://www.samaritans.org" },
+        { "name": "Shout (24/7 text)", "text": "SHOUT to 85258" }
+      ],
+      "youth": [
+        { "name": "Childline", "phone": "0800 1111" },
+        { "name": "Shout (under 19)", "text": "YM to 85258" }
+      ]
+    },
+    "IE": {
+      "name": "Ireland",
+      "lastVerified": "2026-11-09",
+      "emergency": "112 or 999",
+      "talkNow": [
+        { "name": "Samaritans", "phone": "116 123" },
+        { "name": "Text About It", "text": "HELLO to 50808" },
+        { "name": "Pieta", "phone": "1800 247 247" }
+      ],
+      "youth": [{ "name": "Childline", "phone": "1800 66 66 66" }]
+    },
+    "US": {
+      "name": "United States",
+      "lastVerified": "2026-11-09",
+      "emergency": "911",
+      "talkNow": [{ "name": "988 Suicide & Crisis Lifeline (call or text)", "phone": "988" }],
+      "youth": [{ "name": "988 Suicide & Crisis Lifeline", "phone": "988" }]
+    },
+    "CA": {
+      "name": "Canada",
+      "lastVerified": "2026-11-09",
+      "emergency": "911",
+      "talkNow": [{ "name": "988 (call or text)", "phone": "988", "url": "https://988.ca" }],
+      "youth": [{ "name": "Kids Help Phone" }]
+    },
+    "AU": {
+      "name": "Australia",
+      "lastVerified": "2026-11-09",
+      "emergency": "000",
+      "talkNow": [{ "name": "Lifeline", "phone": "13 11 14", "url": "https://www.lifeline.org.au" }],
+      "youth": [{ "name": "Kids Helpline", "phone": "1800 55 1800" }]
+    },
+    "NZ": {
+      "name": "New Zealand",
+      "lastVerified": "2026-11-09",
+      "emergency": "111",
+      "talkNow": [{ "name": "1737 (call or text)", "phone": "1737" }],
+      "youth": [{ "name": "Youthline", "phone": "0800 376 633", "text": "234" }]
+    }
+  }
+}

@@ -1,0 +1,49 @@
+# The Forest
+
+A 10–15 minute first-person walk through an endless dark wood, for the browser on phone and desktop.
+
+It does two jobs. It lets people who have never had anxiety, OCD or intrusive thoughts feel what it is like, and it tells people who live with them that there is a way out: it takes help, and it takes choosing that help again and again.
+
+> **The harder you fight the voices, the worse they get; the more consistently you follow help, the more light comes back.**
+
+The experience grows out of Andrzej Marczewski and Olivia's short film about what an anxiety attack feels like ([YouTube](https://youtu.be/oH_9rr5GrWs)). The film is the forest without a way out. The experience adds the way out.
+
+## Status
+
+Early development: **project skeleton** (milestone 0 of 7). A grey-box foggy forest you can walk around in, with the core state model in place. No voices, guides or safety features yet, so it is not ready for anyone to play.
+
+## How it works
+
+- Whispering voices gather behind you. Standing still makes them louder; turning to face one makes it jump behind you; running helps, but only so far.
+- Three glowing animals appear: a rabbit, a deer, and a third guide. Following them lightens the forest, quietens the voices and brings back warmth. Lose them and the dark creeps back, slowly. You can always find them again.
+- Follow all three, consistently, and you walk out into a sunlit field. The voices are still there, faintly, but they've lost their power.
+
+There is no score, no fail state and no jump scares. An Eject button is always on screen and takes you somewhere calm, then to real-world support for your country.
+
+## Design
+
+- [Game design document](docs/game-design-document.md): the full design, safety rules, mechanics, audio, art and tech.
+- [Design review](docs/design-review.md): open contradictions and suggested fixes.
+
+## Development
+
+Requires Node.js 20 or later.
+
+```bash
+npm install
+npm run dev       # http://localhost:5173 (also on your LAN, for testing on a phone)
+npm test          # unit tests
+npm run build     # production build in dist/
+```
+
+Built with [Babylon.js](https://www.babylonjs.com) 9, TypeScript and Vite. Gameplay numbers live in [`src/state/tuning.json`](src/state/tuning.json) and can be changed without touching code. See [CLAUDE.md](CLAUDE.md) for architecture and contribution rules.
+
+Use headphones. Audio carries most of the experience.
+
+## If you need support now
+
+If you're struggling, please talk to someone. In the UK, call Samaritans free on **116 123** (24/7), text **SHOUT** to **85258**, or call **111** and choose the mental-health option. If life is at risk, call **999**. Elsewhere, [Find A Helpline](https://findahelpline.com) lists verified services in over 130 countries.
+
+## Credits
+
+Created by Andrzej Marczewski and Olivia. Third-party assets are listed in [CREDITS.md](CREDITS.md).

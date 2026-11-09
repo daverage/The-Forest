@@ -1,0 +1,524 @@
+# The Forest — Game Design Document
+
+Nov 9, 2026 · @Andrzej
+
+## Overview
+
+The Forest is a 10–15 minute first-person walk through an endless dark wood, built for the browser on phone and desktop. It does two jobs: it lets people who have never had anxiety, OCD or intrusive thoughts feel what it is like, and it tells people who live with them that there is a way out, but it takes help and it takes choosing that help again and again.
+
+**Working title:** The Forest (alternatives in Open questions).
+
+**Audience**
+
+- Primary: friends, family, colleagues, teachers and employers of people with anxiety disorders or OCD.
+- Secondary: people with lived experience, who may recognise themselves and feel less alone. Any person playing it may be in this group, so the design has to be safe for them.
+- Tertiary: schools (14+), charities, workplace wellbeing sessions and mental-health awareness events.
+
+**Design pillars**
+
+1. **Felt, not told.** The mechanics carry the message. There is almost no text during play.
+2. **No villain, no combat.** The voices cannot be fought or silenced by force. The player can only change their relationship to them.
+3. **Help is real, and it is a choice.** The guides make things better only while followed. They never drag the player along.
+4. **Hope without a cure fantasy.** The ending is brighter, not perfect. The forest is still behind you.
+5. **Safe to play.** The player can always pause, lower the intensity or leave, and every exit points to real-world support.
+
+**Experience in one line:** the harder you fight the voices, the worse they get; the more consistently you follow help, the more light comes back.
+
+**Starting point: the original video.** The game grows out of Andrzej and Olivia's short film about what an anxiety attack feels like ([YouTube](https://youtu.be/oH_9rr5GrWs), 1 min 46 s). The film is the forest without the guides: one journey that only gets worse, with no way out. The game keeps its build-up and adds the way out.
+
+What the film does, measured from the file:
+
+| Time | Picture | Sound |
+| --- | --- | --- |
+| 0:00–0:15 | Black title cards: needs headphones; what this is; based on lived experience; "start by imagining your worst fear in the world" | Silence |
+| 0:15–0:30 | A slow walk down a dim tunnel towards a far light; light grain | Quiet, very wide stereo: sound all around you |
+| 0:30–1:00 | Same walk; grain and soft blur build | Heartbeat enters around 60 bpm and starts to speed up; overall level climbing |
+| 1:00–1:20 | Image gets noisier and smeared | Heartbeat roughly doubles; stereo starts to narrow |
+| 1:20–1:37 | The tunnel dissolves into full TV static | Loudest point, about 16 dB above the start; nearly mono, so it feels inside your head; highs dull and it turns heavy and muffled |
+| 1:37 | Hard cut to black, credits | Sudden silence |
+
+What carries into the game:
+
+- **The opening.** Keep the black title cards and the headphones card. "Imagine your worst fear" is powerful but asks vulnerable players to bring their own fear in; show it only at Standard and Full intensity.
+- **Static as the visual peak.** Grain grows into static at high Distress, but only at the edges and capped at about 40% of the screen. The game never fully dissolves, because the guides must stay visible.
+- **Sound closing in.** Narrow the stereo image as Distress rises: wide at calm, almost mono at the peak. Add a low-pass filter in the top band so it turns muffled and heavy, as in the film's last 20 seconds.
+- **Level range.** Use a range of about 16 dB from calm to peak, matching the film, so it builds without needing to be painfully loud.
+- **Heartbeat.** The film goes from about 60 bpm to roughly double. That matches the Heartbeat design below.
+- **The sudden stop.** The film's hard cut to silence is the one thing the game softens. Eject and the ending fade, so nobody is jolted.
+
+Note: the speech in the film wasn't transcribed here, so the voice script is still to be written from scratch, or from the film's lines if you share them.
+
+## Responsible design
+
+This is a simulation of distress that people with that distress will play, so safety is a design requirement, not an add-on. Each rule below has a matching feature in Controls and accessibility.
+
+**Principles.** This is an experience, not entertainment. Nothing is won, scored or unlocked. The player is told plainly what will happen before it happens, chooses how intense it is, can leave at any moment without being questioned, and is looked after when they come out. Everywhere in the interface it is called "the experience", never "the game".
+
+**Before you start: the content note (draft copy)**
+
+> This is an experience, not a game. It tries to show what anxiety, panic and intrusive thoughts can feel like from the inside.
+>
+> You will walk through a dark forest that seems to have no end. Whispering voices will say cruel things about you, such as "you're worthless" and "everyone hates you". You'll hear a heartbeat getting faster, and distorted music. Your vision will blur and fill with static. It is meant to be uncomfortable.
+>
+> There are no jump scares and no flashing lights. You can't fail. You can stop at any time with the Eject button, and you'll always be taken somewhere calm.
+>
+> It may not be right for you if:
+>
+> - you're struggling right now, or have recently been in crisis
+> - you live with panic attacks, PTSD, or hear voices, and haven't talked this through with someone who supports you
+> - you've recently been bereaved
+> - you're under 14 (if you're 14–17, please play with an adult you trust nearby)
+>
+> It's fine to close this and come back another day, or never. That's a good decision, not a failure.
+
+Buttons: **Choose intensity and begin** · **Watch a short silent preview** (20 s of the forest, no voices) · **Not today** (goes to the help page).
+
+**Intensity settings**
+
+Chosen before starting, changeable from the pause menu at any time, and the change takes effect within 2 seconds.
+
+| Setting | Gentle | Standard | Full |
+| --- | --- | --- | --- |
+| Who it's for | First-timers, classrooms, people with lived experience | Most adults | People who want the closest picture of a bad day |
+| Voice lines | Mildest only (doubt, "what if") | Adds worth, rejection, guilt | All, including hopelessness |
+| Voices at once (max) | 2 | 4 | 6 |
+| Voice volume ceiling | −12 dB | −6 dB | 0 dB |
+| Heartbeat (max) | 100 bpm | 120 bpm | 140 bpm |
+| Blur / static (max) | 20% / none | 40% / 20% | 60% / 40% |
+| Nursery-rhyme distortion | Mild | Moderate | Full |
+| "Imagine your worst fear" card | Off | On | On |
+| Escalation speed | 0.5× | 1× | 1.25× |
+| Guides appear | Early, wait longer | Normal | Normal |
+| Typical length | \~8 min | \~12 min | \~15 min |
+
+A **Custom** option exposes each row as its own slider, so someone can, for example, keep the voices but turn the heartbeat right down.
+
+**Get-outs during play**
+
+- **Eject** (always on screen, plus Esc, or a two-finger tap on mobile): instant fade to a calm meadow, then aftercare. No confirmation, no "are you sure".
+- **Pause**: stops all sound within 300 ms. From here you can lower intensity, resume, eject, or **go to the light**, which skips the forest and walks you into the field.
+- **Gentle check-in**: if Distress has been at its peak for 90 s, a small, quiet line appears at the edge of the screen: "You can stop whenever you like. Eject is top right." It shows once only and doesn't pause play.
+- **Auto-ease** (on by default at Gentle, optional otherwise): after 2 minutes at peak Distress, a guide appears close by.
+
+**Afterwards: aftercare screen**
+
+Every exit, whether by finishing, ejecting or closing the tab mid-way and coming back, lands here first:
+
+1. A still, sunny meadow with soft birdsong, and an optional 60-second guided breathing animation.
+2. A short, warm message: what you just felt is a small taste of what some people live with every day, and if it felt familiar, you're not alone and help works.
+3. What the guides meant: medication as prescribed, therapy, friends and family.
+4. For people supporting someone: three short, practical tips (listen without fixing, don't argue with the thoughts, help them keep going with their treatment).
+5. The country-based help page.
+
+No score, no completion time, no "share your result" button.
+
+**What the guides represent (decided).** Each guide stands for one of the three kinds of help: following prescribed medication, therapy, and reaching out to friends and family. Medication is shown as one guide, not split by drug type, because real prescriptions vary a lot from person to person. Depending on the person, it might be an SSRI, a medicine added to help with intrusive thoughts, or a sleep aid. The game's point is that you follow what has been prescribed for you, not which drug it is.
+
+| Guide | Represents | Why |
+| --- | --- | --- |
+| Rabbit | Medication, as prescribed | Small, quick, easy to lose; works best when followed consistently |
+| Deer | Talking therapy (CBT / ERP) | Slower, steadier; the effect builds the longer you follow |
+| Third guide (e.g. a bird or fox) | Friends and family: reaching out and letting people help | Shows recovery is not only clinical |
+
+The guides stay unlabelled during play. The meaning is revealed only at the end, so nobody is told they must take medication to get out. The end card says plainly that different people need different combinations, and decisions about medication belong with a GP or psychiatrist.
+
+**Voice script rules**
+
+- Voices say the kinds of things intrusive and anxious thoughts say: worthlessness, doubt, guilt, catastrophe, "you're making it up", "what if you did it wrong".
+- No lines about suicide, self-harm, specific methods, sexual content, or violence towards named people. These are common intrusive-thought themes in real OCD, but in a game they risk harm. The script can gesture at taboo themes ("what kind of person thinks that?") without stating them.
+- Have the final script reviewed by a clinician and by people with lived experience before release. OCD-UK and Mind both run lived-experience networks worth approaching.
+
+**Safety features (all must ship in v1)**
+
+- A content note before play that says what the game contains, and a "not today" button that goes straight to the support page.
+- A visible pause button at all times. Pause cuts the voices immediately (a 300 ms fade, not a hard cut, to avoid a jolt).
+- An intensity setting (Gentle / Standard / Full) that caps voice volume, voice density and blur.
+- A support page reachable from pause, the ending and the title screen, with UK numbers: [NHS 111, option 2](https://www.nhs.uk/mental-health/advice-for-life-situations-and-events/where-to-get-urgent-help-for-mental-health/) for urgent mental-health help, [Samaritans 116 123](https://www.samaritans.org) (24/7, free), text SHOUT to 85258 (24/7), and 999 or A&E if life is at risk. Numbers change by country: see Eject and country-based help below.
+- No timers, no fail state, no death. A player who stops following the guides drifts back into darkness slowly and can always find them again. Relapse is shown as normal, not as failure.
+- No jump scares. Dread builds; it never ambushes.
+- Recommended age 14+, with a facilitator guide for schools.
+
+**Eject and country-based help**
+
+An **Eject** button is visible at all times, and the ending leads to the same place. Eject never asks "are you sure?" It fades every sound out over 300 ms, fades the screen to a still, sunlit meadow with soft birdsong, and then shows the help page for the player's country.
+
+How the country is chosen:
+
+1. Guess from the browser's language region and time zone, with no IP lookup. That keeps it private and works offline.
+2. Show "Showing help for: United Kingdom · change", with a country picker. Remember the choice on the device.
+3. An "I'm under 18" toggle swaps in youth services first.
+4. For any country not in our list, link to [Find A Helpline](https://findahelpline.com), which lists more than 1,300 verified helplines in over 130 countries.
+
+Helplines live in a `helplines.json` file with a "last verified" date per country, re-checked every six months. Launch list:
+
+| Country | Emergency | Talk now (24/7) | Young people |
+| --- | --- | --- | --- |
+| United Kingdom | 999 | 111, mental health option; [Samaritans](https://www.samaritans.org) 116 123; text SHOUT to 85258 | Childline 0800 1111; text YM to 85258 if under 19 |
+| Ireland | 112 or 999 | Samaritans 116 123; text HELLO to 50808; Pieta 1800 247 247 | Childline 1800 66 66 66 |
+| United States | 911 | 988, call or text | 988 |
+| Canada | 911 | [988](https://988.ca), call or text | Kids Help Phone |
+| Australia | 000 | [Lifeline](https://www.lifeline.org.au) 13 11 14 | Kids Helpline 1800 55 1800 |
+| New Zealand | 111 | 1737, call or text | Youthline 0800 376 633 or text 234 |
+| Anywhere else | Local number | [Find A Helpline](https://findahelpline.com) | Same link |
+
+Sources (checked 9 Nov 2026): [NHS urgent mental health help](https://www.nhs.uk/mental-health/advice-for-life-situations-and-events/where-to-get-urgent-help-for-mental-health/), [HSE Ireland urgent help](https://www.hse.ie/eng/services/list/4/mental-health-services/connecting-for-life/urgent-help), [988 Canada service record](https://pe.211.ca/result/988-suicide-crisis-helpline--87590905), [Lifeline Australia](https://toolkit.lifeline.org.au/articles/support/lifeline-crisis-support), [Find A Helpline NZ](https://findahelpline.com/countries/nz). Re-verify every number against the official site before launch.
+
+## Core loop and player journey
+
+The whole game runs on one hidden number, **Distress (0–100)**, and one earned number, **Light (0–100)**. Distress rises with time, stillness and chasing voices, and falls with movement and following guides. Light rises only while following guides and drains slowly when you stop. Almost every audio and visual parameter is a function of these two values.
+
+**Moment-to-moment loop:** walk → voices build → react (freeze, run, or chase a voice) → notice a glimmer of a guide → choose to follow → forest eases → attention drifts or the guide moves off → voices return → choose again.
+
+| Phase | Approx. time | What happens | Distress | Light |
+| --- | --- | --- | --- | --- |
+| 0. Threshold | 0:00–0:45 | Content note, headphones prompt, intensity choice. Fade in at dusk at the forest edge. Birdsong fades as you enter. | 0 | 0 |
+| 1. Unease | 0:45–3:00 | Paths look the same. First voices: single whispers, far apart, behind you. Low drone enters. | 10 → 35 | 0 |
+| 2. Spiral | 3:00–6:00 | Voices overlap, get louder, closer. Standing still blurs vision. Chasing a voice makes it jump behind you. Running gives partial relief. | 35 → 75 | 0 |
+| 3. Glimmer | from \~4:00 | A faint glowing rabbit appears at the edge of vision, then the deer, then the third guide. They wait briefly, then move. | varies | starts rising |
+| 4. Following | 6:00–12:00 | Following one guide helps a little. Two helps more. Only all three, sustained, opens the way. Losing them lets the dark creep back slowly. | falls | 0 → 100 |
+| 5. Edge | Light ≥ 85 for 60 s | Trees thin, warm light breaks through, the voices are reduced to a distant murmur, never fully silent. | \~15 | 100 |
+| 6. Field | end | Open sunlit meadow, long grass, flowers, birdsong, warm music. The player can walk freely as long as they like. The end card reveals what the guides meant, then shows the support page. | \~5 | 100 |
+
+**Why the voices never fully stop:** recovery from anxiety and OCD usually means thoughts lose their power, not that they vanish. A faint, ignorable murmur in the field makes this point without a single word of text.
+
+## Mechanics
+
+Each mechanic maps to a real feature of anxiety or OCD. Starting values are below. All of them live in one `tuning.json` file so they can be adjusted without code changes.
+
+| Mechanic | Rule | What it represents | Starting values |
+| --- | --- | --- | --- |
+| Endless forest | The world is a ring of tiles that recycles around the player. There is no edge until Light unlocks it. | Feeling trapped; every direction looks the same | 3×3 tiles of 40 m; tile contents reseeded when out of view |
+| Time pressure | Distress rises slowly while walking normally. | Anxiety builds even when nothing "happens" | +0.6 / s at walk speed |
+| Standing still | After 2 s still, Distress rises faster, vision blurs and narrows, voices get louder and closer. | Rumination; freezing | +3 / s; blur up to 60% at Distress 100 |
+| Running | Distress falls, but only to a floor; stamina limits it. Voices drop to roughly half volume but stay clearly audible. | Avoidance and distraction help short-term but don't resolve anything | −2 / s down to a floor of 40; 8 s stamina, 6 s recovery |
+| Chasing a voice | If the camera faces a voice source within 25° for 0.8 s, that voice relocates behind or beside the player and Distress spikes. | Checking, reassurance seeking: engaging the thought feeds it | Relocate to 150–210° or ±90° from facing; +6 Distress per chase |
+| Following a guide | Staying within the guide's follow radius and roughly behind it raises Light and lowers Distress. Guides move at a steady pace and pause if you fall back. | Treatment works when you keep choosing it | Radius 3–10 m; see The guides for rates |
+| Losing a guide | If you stray beyond 25 m for 10 s, the guide fades and reappears elsewhere 20–40 s later. Light drains. | Stopping treatment; relapse is possible and recoverable | Light −0.5 / s |
+| Exit | Light ≥ 85 held for 60 s spawns the forest edge ahead along the guides' path. | Recovery needs consistency over time | Configurable |
+
+**Voices escalate in three ways at once:** more voices active at the same time (1 → 6), shorter gaps between lines (8 s → 1 s), and louder, closer, more processed sound (reverb, pitch drift, distortion). Each is driven by Distress, so the player feels a smooth climb rather than steps.
+
+**What never happens:** the voices never touch or hurt the player, nothing chases them, and the screen never goes fully black or fully white.
+
+## The guides
+
+Three glowing animals each fix a different part of the experience, so the player feels why all three together work better than any one. Their effects stack, and the exit unlocks only when all three have been followed.
+
+| Guide | Effect while followed | Rates | Behaviour | Look |
+| --- | --- | --- | --- | --- |
+| Rabbit (medication) | Forest gets lighter: fog thins, ambient light rises, music loses its harshest layer | Light +1.2 / s; fog density −40% at full | Fast and darting; pauses often; easy to lose if you look away | Small, soft white-gold glow, light trail of motes |
+| Deer (therapy) | Voices weaken: fewer, quieter, further away, less processed | Distress −2.5 / s; voice count −1 every 20 s of following | Slow and steady; turns to look back at you; effect builds the longer you stay | Tall, pale blue-silver glow, calm idle |
+| Third guide, e.g. robin or fox (friends and family) | Warmth: a gentle melodic layer, birdsong returns in fragments, blur clears faster | Distress floor drops from 40 to 10 | Appears near the other guides; sometimes leads you towards them | Warm amber glow |
+
+**How guides appear.** The rabbit appears first, around 4 minutes in or when Distress first passes 60, whichever comes first. The deer follows about 60 s later, then the third guide. Each first appears at the edge of vision and waits about 5 s before moving, so it is noticed but not forced.
+
+**Following more than one.** Guides drift towards each other over time so the player can follow two or three at once. Paths are generated so their routes converge within about 2 minutes of following.
+
+**Choosing.** Guides never call the player, never move towards them for long, and never block their path. The player has to decide to go after them every time one is lost. This is the core point: help is there, and it needs to be chosen and kept up.
+
+**Art direction note.** Because the guides are "ethereal", they can be stylised: a simple low-poly animal mesh rendered with an emissive, slightly transparent material plus particles. This hides the limits of free assets and keeps them light on mobile.
+
+## World and visual design
+
+The look is stylised low-poly with heavy fog, not photoreal. This is cheaper to run on phones, easier to source free assets for, and fog does most of the emotional work.
+
+**The forest**
+
+- Dense conifers and bare birch, trunks close enough that you rarely see more than 25–30 m. Fog hides the tile seams and the draw distance.
+- Ground: dark leaf litter, roots, ferns, the odd fallen log. No paths. Nothing that looks like a landmark, so the player can't orient.
+- Colour: desaturated blue-green and grey. Light at distress zero is cold dusk; at high distress it is near-night with a faint vignette.
+- Subtle wrongness at high Distress: trees sway when there is no wind, shadows lag slightly behind trunks. Keep it subtle; this is not horror.
+
+**Visual responses to the two state values**
+
+| Effect | Driven by | Range |
+| --- | --- | --- |
+| Fog density and colour | Distress ↑, Light ↓ | Visibility 30 m → 12 m; Light pushes it out to 60 m and warms the colour |
+| Blur (depth of field + slight radial blur) | Stillness × Distress | 0 → 60% |
+| Vignette and tunnel vision | Distress | 0 → 0.6 strength |
+| Desaturation | Distress | 20% → 70% |
+| Film grain | Distress | Light → moderate |
+| Ambient and sky light | Light | Night → dawn gold |
+| Light shafts through canopy | Light > 50 | Off → on (desktop only) |
+
+**The field (ending).** Open meadow under a high sun, long green grass moving in wind, scattered wildflowers, a few trees on the horizon, the guides resting nearby. Saturation and warmth are the highest in the game. The dark tree line stays visible behind the player.
+
+**Motion comfort.** No camera bob by default (optional toggle), no forced camera moves, field of view 70° default (60–90° slider), and blur never exceeds the cap set in Intensity.
+
+## Audio design
+
+Audio carries most of the experience, so it is designed for headphones first, with a prompt at start, and still has to work on a phone speaker. Everything runs on the browser's Web Audio API through the engine's audio system, using HRTF panning so voices sound truly behind or beside the listener.
+
+**Mix structure (four buses)**
+
+| Bus | Contents | Behaviour |
+| --- | --- | --- |
+| Voices | Spatial voice lines | Volume, count, distance and processing driven by Distress; ducked by Light |
+| Music | 5 adaptive stems, same key and tempo, all looping in sync | Stems faded in and out by Distress and Light |
+| Ambience | Wind, creaks, distant birds, footsteps on leaves | Birds disappear as you enter; return with the third guide and in the field |
+| Guides | Soft chimes or shimmer tied to each guide | Spatial, so the player can find guides by ear |
+
+**Voice behaviour**
+
+- Each line plays from an invisible emitter placed relative to the listener, not the world: mostly 120–240° behind, sometimes ±90° at shoulder height and 0.3–1 m away ("the voice on your shoulder").
+- Emitters drift slowly. When the player looks at one (see Mechanics: chasing a voice), it slides to the opposite side over about 0.4 s, rather than snapping, so it feels like it moved, not glitched.
+- Distance shrinks as Distress rises: 8 m at low, under 1 m at high.
+- Processing rises with Distress: more reverb, slight pitch drift (±30 cents), whisper layers, occasional reversed tails. At the top, two or three lines overlap mid-word.
+- A line never repeats within 90 s. Lines are tagged by theme (worth, doubt, guilt, catastrophe, "what if") and intensity (1–3); higher Distress unlocks intensity 3.
+
+**Voice character: echoey, genderless whispers**
+
+The voices are whispers: spooky, echoey and neither male nor female, as in the original film. They should sound like they come from nowhere and everywhere, and like your own thoughts.
+
+- **Genderless comes mostly free with whispering.** A whisper has no vocal pitch, which is the main thing that makes a voice sound male or female. Record 3–4 different people whispering each line, then stack 2–3 of them in near-unison so no single person is identifiable. Avoid heavy pitch-shifting, which sounds cartoonish; a small formant nudge towards the middle is enough.
+- **Echo is printed into the files and added live.** Each line ships twice: a dry take, and a wet version with a short slapback echo (80–120 ms) and a long, dark reverb tail (3–5 s, like a tunnel or stairwell). Filter the wet part (roughly 200 Hz to 6 kHz) so it sounds distant and hollow.
+- **Distance changes the mix.** Far voices are mostly echo. Close voices, the "voice on your shoulder", are almost dry and very intimate in one ear. That contrast is what makes them creepy.
+- **A shared reverb in the game** (a Web Audio convolver on the voices bus) grows with Distress, so the whole space feels bigger and emptier as anxiety rises.
+
+**Line bank (first draft)**
+
+| Theme | Lines |
+| --- | --- |
+| Worth | You're worthless. You don't deserve nice things. You can't do anything right. |
+| Rejection | Everyone hates you. Nobody wants you here. They're only pretending to like you. |
+| Guilt | You are a terrible person. It's your fault. You ruin everything. |
+| Doubt | You're making it all up. You're a liar. Are you sure? Check again. |
+| What if | What if you did it wrong? What if it happens again? What if they find out? |
+| Hopelessness (top Distress only) | You'll never get out. It will always be like this. |
+
+The hopelessness lines matter because the game answers them: the player does get out.
+
+**Decision needed: "go kill yourself".** That line is true to real intrusive thoughts and was in the original film. My recommendation is to leave it out of the game. A game is interactive and will be played by teenagers and people at risk, often alone. Samaritans' guidance on [depicting suicide in drama](https://www.samaritans.org/about-samaritans/media-guidelines/) advises care with how suicide is shown, and the other lines already carry the cruelty. If you do keep it, use it only at Full intensity, name it in the content note, and run it past Samaritans' free media advice team (mediaadvice@samaritans.org) before release.
+
+**Music stems**
+
+1. Low drone (always on in the forest).
+2. Heartbeat, rising with Distress (see Heartbeat below).
+3. Dissonant high strings or bowed texture, top of Distress; removed by the rabbit.
+4. Fragile melodic layer: enters with Light.
+5. Field theme: warm, open, separate track crossfaded at the exit.
+
+You could record these yourself: sustained, heavily processed ambient guitar (e-bow, reverse delay, long reverb) suits stems 1, 3 and 4 well, and makes the music fully yours with no licence questions.
+
+**Heartbeat**
+
+The heartbeat is the player's body telling them how anxious they are. It replaces the generic pulse in stem 2 and is the clearest single readout of Distress.
+
+- Built from one recorded "lub-dub" sample triggered by a scheduler, not a loop, so the rate can change smoothly beat by beat.
+- Rate follows Distress: about 62 bpm at 0, 90 at 50, 140 at 100. Gentle intensity caps it at 100 bpm.
+- It gets louder, closer and more muffled as it rises, as if heard from inside the head: low-pass filter and slight sub-bass boost.
+- Above Distress 80 it turns slightly irregular: an occasional early or skipped beat.
+- Stillness makes it jump fastest. Following the deer slows it most visibly, so the player hears treatment working.
+- It slows to resting at the forest edge, and in the field it fades almost to silence.
+- Optional haptics: a pulse on each beat on gamepads and on Android phones that support vibration (iOS Safari does not). Off by default, with its own toggle.
+- Its own volume slider. A pounding heartbeat can itself trigger panic in some players, so it must be adjustable separately from everything else.
+
+**Discordant nursery rhymes**
+
+Fragments of familiar childhood tunes drift through the forest, slightly wrong. They make the dread uncanny rather than horror-loud, and they pay off at the end.
+
+- Use only traditional, public-domain tunes, led by Ring a Ring o' Roses and Here We Go Round the Mulberry Bush, plus Oranges and Lemons, Twinkle Twinkle Little Star and Lavender's Blue. The melodies are free to use, but existing recordings are not, so record your own (music box, toy piano, celesta patch or guitar harmonics).
+- They are placed in the world like voices: spatial, often behind the player, sometimes from a fixed spot that falls silent as you approach.
+- No sung children's voices. Instrumental or adult humming only. It avoids recording minors and keeps the tone unsettling rather than horror-film.
+
+**Sound palette: old wind-up carousels and clockwork toys**
+
+- **Music boxes:** thin, metallic comb tones. Buy a DIY paper-strip music box, punch the tunes yourself and record it: the arrangement and the recording are then entirely yours.
+- **Carousel organ / calliope:** the wheezy fairground band-organ sound for the louder moments. Record a real one if you can find one at a fair or museum, or use a sampled instrument after checking its licence allows use in a published game.
+- **Clockwork:** winding-key ratchets, ticking springs, a mechanism catching and slipping. Freesound has CC0 recordings of these.
+- **Carousel mechanics:** creaking poles, a slow rotating rumble, a distant ride passing behind the trees with a slight Doppler pitch shift.
+
+**How the mechanism misbehaves (signature effects)**
+
+- **Winding down:** tempo and pitch sag together until the tune stalls mid-phrase, then a sudden wind-up click and it starts again too fast.
+- **Overwound:** a fragment loops on the same two bars, like a stuck cylinder.
+- **Wrong-key clash:** the music box plays a semitone off the drone underneath.
+- **Circling:** a carousel tune slowly orbits the player at a fixed distance. This echoes "round and round": the player is going in circles too.
+
+At the ending, the same Mulberry Bush or Ring a Ring o' Roses tune returns on a properly wound music box and then acoustic guitar, in tune and steady.
+
+| Distress | What the rhymes do |
+| --- | --- |
+| 0–30 | Silent, or one faint music-box phrase in the distance, almost in tune |
+| 30–60 | Phrases repeat and stall; pitch wobbles like a worn tape; it clashes with the drone's key |
+| 60–85 | Two different rhymes at once in different keys; music box winds down mid-phrase; reversed fragments |
+| 85–100 | Several fragments overlapping the voices, slowed and pitched down; heartbeat cuts across the tempo |
+
+**The payoff.** When the rabbit is followed, the rhyme fragments slowly drift back into tune. In the field, one of the same tunes returns, complete, in tune and warm, played on acoustic guitar. The player recognises it, and the thing that frightened them in the forest becomes a comfort.
+
+**Voice recording spec (if you provide voices)**
+
+- 4–6 different voices, including at least one close to the player's own register, whispered. Mixed genders and ages.
+- 60–100 lines in total, each 1–4 s, 2–3 takes each (normal, quiet, whispered).
+- 48 kHz, 24-bit mono WAV, dry, no reverb or music, 0.5 s of silence at each end. Spatial processing is done in-game.
+- File naming: `voice-<speaker>-<theme>-<intensity>-<nn>.wav` (e.g. `voice-b-doubt-2-07.wav`). The build script reads the tags from the name.
+- Each voice actor signs a short release covering use in the project.
+
+**Delivery formats.** Encode to Opus in OGG with an AAC (.m4a) fallback for older iOS Safari; the audio engine accepts a list of sources and picks the first the browser can play. Voices are short, so load them fully; music stems and ambience stream.
+
+**Mobile limits.** HRTF panning costs CPU. Cap simultaneous HRTF voices at 6 on mobile (12 on desktop) and drop any extra to cheaper equal-power panning. Audio can only start after a tap, so the start button doubles as the audio unlock.
+
+## Controls, platforms and accessibility
+
+One build runs on desktop and mobile browsers, with input chosen automatically and switchable in settings.
+
+| Action | Desktop | Mobile (touch) | Gamepad |
+| --- | --- | --- | --- |
+| Move | WASD / arrows | Left-thumb virtual joystick | Left stick |
+| Look | Mouse (pointer lock) | Drag right half of screen; optional gyro look | Right stick |
+| Run | Hold Shift | Push joystick to the edge | Left stick click or right trigger |
+| Pause / support | Esc or on-screen button | Always-visible button, top corner | Start |
+
+**Target platforms:** latest two versions of Chrome, Edge, Firefox and Safari on desktop; Safari on iOS 16+; Chrome on Android 10+. WebGL2 is the baseline; WebGPU is used where available. Landscape only on phones, with a rotate prompt.
+
+**Accessibility**
+
+- **Intensity** (Gentle / Standard / Full): full detail in Responsible design: Intensity settings.
+- **Subtitles** for voices, off by default (they break the effect) but available, with a direction indicator so deaf and hard-of-hearing players get the "always behind you" mechanic.
+- **Separate volume sliders** for voices, music and ambience.
+- **Mono audio** option, with a visual cue for voice direction.
+- **Reduce motion:** turns off blur, grain, sway and head bob.
+- **Photosensitivity:** no flashing; all light changes ramp over at least 1 s.
+- **Colour:** guides are recognisable by shape and motion, not only by glow colour.
+- **Assisted follow** toggle: guides wait longer and stay closer, for players with motor or attention difficulties.
+- Short session (10–15 min) and an auto-save of progress through phases, so players can stop and return.
+
+## Technology stack
+
+**Decision: Babylon.js 9, written in TypeScript and built with Vite.** Babylon is a full, free, Apache-2.0 game engine for the browser, maintained by Microsoft, and it already contains almost every system this game needs. That fits the "don't reinvent the wheel" brief better than assembling a renderer and half a dozen add-on libraries.
+
+Why Babylon wins for this project specifically:
+
+- **Spatial audio is built in.** The audio engine was rebuilt in [8.0](https://blogs.windows.com/windowsdeveloper/?p=57382) and refined again in [9.0](https://blogs.windows.com/windowsdeveloper/2026/04/02/part-3-babylon-js-9-0-openpbr-and-additional-engine-updates/). It supports HRTF panning, sounds attached to moving objects, audio buses and parameter ramps, which is exactly the voice system above.
+- **Post-processing is built in.** The default rendering pipeline gives depth of field, blur, vignette, grain, colour grading and chromatic aberration, all adjustable every frame from the Distress value. 9.0 also adds [volumetric lighting](https://blogs.windows.com/blog/2026/03/26/announcing-babylon-js-9-0/) for light shafts in the Light phase on desktop.
+- **Large forests run well.** Thin instances draw thousands of trees in one draw call, which matters most on phones, where draw calls are the usual bottleneck.
+- **Tooling.** The browser Inspector, Playground and node material editor let you tune fog, glow shaders and audio live.
+- **Both WebGL2 and WebGPU** from one codebase.
+
+**Alternatives considered**
+
+| Option | Verdict | Reason |
+| --- | --- | --- |
+| Three.js (+ React Three Fiber, drei, postprocessing) | Strong runner-up | Largest ecosystem and smallest bundle, but it's a renderer, not an engine: audio, post-processing, input and collision all come from separate libraries you have to wire together. Choose it if bundle size becomes critical. |
+| PlayCanvas | Viable | Excellent mobile performance and a visual editor, but the editor is a hosted cloud service, and its free tier makes projects public. |
+| Unity WebGL / Godot web export | Rejected | Heavy downloads (often 20 MB+), slow start on phones, weaker iOS Safari support. |
+
+**Full stack**
+
+| Purpose | Tool | Licence |
+| --- | --- | --- |
+| Engine, rendering, audio, post-FX, collisions | [Babylon.js](https://www.babylonjs.com) `@babylonjs/core` (ES modules, tree-shaken) | Apache 2.0 |
+| Model loading | `@babylonjs/loaders` (glTF / GLB) | Apache 2.0 |
+| Build and dev server | Vite + TypeScript | MIT |
+| Mobile joystick | nipplejs | MIT |
+| Debug tuning panel (dev only) | Tweakpane | MIT |
+| Asset compression | glTF-Transform (Meshopt geometry, KTX2 textures) | MIT |
+| Audio encoding | ffmpeg (Opus + AAC) | LGPL tool, not shipped |
+| Offline / installable (useful for schools) | vite-plugin-pwa | MIT |
+| Hosting | Any static host: Cloudflare Pages, Netlify or GitHub Pages | Free tiers |
+
+**Not needed:** a physics engine. Player-versus-tree collision is just circles on a flat plane, and Babylon's built-in collision handles it. Adding Havok would mean an extra WebAssembly download for no benefit.
+
+## Asset sourcing and licensing
+
+Prefer CC0 (public domain) everywhere, so there are no credit or share-alike obligations. Where a CC-BY asset is used, record it in `CREDITS.md` and on the credits screen. Avoid CC-BY-SA and CC-BY-NC: share-alike forces your project's licence and non-commercial blocks future charity or sponsored use.
+
+| Need | Source | Licence | Notes |
+| --- | --- | --- | --- |
+| Trees, ferns, rocks, logs, grass, flowers | [Quaternius](https://quaternius.com) nature packs; [Kenney](https://kenney.nl) Nature Kit | CC0 | Low-poly, consistent style, GLB/FBX |
+| Ground and bark textures, sky HDRIs | [Poly Haven](https://polyhaven.com), [ambientCG](https://ambientcg.com) | CC0 | Down-sample to 512–1024 px for mobile |
+| Deer | [OpenGameArt rigged, animated doe](https://opengameart.org/node/51583) | CC0 | Ships as .blend / FBX: convert to GLB in Blender |
+| Rabbit, third guide | Search the OpenGameArt "3d Animals under CC0" collection and Quaternius animal packs; fallback is a simple model made in Blender | CC0 | Ethereal shader means the model can be simple |
+| Ambience (wind, creaks, footsteps, birds) | [Freesound](https://freesound.org) filtered to CC0; [Sonniss GDC bundles](https://sonniss.com/gameaudiogdc) | CC0 / royalty-free | Sonniss is not open source but is free for commercial use; check its licence text |
+| Music stems | Your own recordings (recommended), or CC0 tracks from Freesound / OpenGameArt | Yours / CC0 | Stems must share key and tempo |
+| Voices | Recorded by you and volunteers (see Audio design spec) | Yours, with releases | Avoid AI voice clones of real people |
+| Font | An open-licence typeface such as Inter or Atkinson Hyperlegible | SIL OFL | Atkinson is designed for low-vision readability |
+
+**Rules for the asset log:** every file gets a row in `CREDITS.md` with source URL, author, licence, date downloaded, and any changes made. Do this from day one; it is very hard to reconstruct later.
+
+## Architecture
+
+Every system either feeds the state model or reads from it, and nothing else talks sideways. That keeps the game easy to tune: change a rate in `tuning.json` and every sight and sound follows.
+
+&#91;embedded content: game systems · 3 inputs, 1 state model, 3 outputs\]
+
+The one exception is the gaze check: the player controller asks the audio director where the voice emitters are, so it can tell when the player is chasing one.
+
+**Project layout**
+
+```text
+the-forest/
+  public/
+    models/        GLB files (compressed)
+    audio/voices/  voice-<speaker>-<theme>-<intensity>-<nn>.ogg / .m4a
+    audio/music/   stem-1-drone … stem-5-field
+    audio/amb/     wind, creaks, birds, footsteps
+  src/
+    main.ts           engine boot, scene loading, audio unlock
+    state/            StateModel, tuning.json, intensity presets
+    player/           controller, input adapters, gaze check
+    guides/           Guide base class, rabbit, deer, support
+    audio/            AudioDirector, VoiceSpawner, MusicStems, buses
+    visual/           VisualDirector, glow material, post-FX
+    world/            TileStreamer, scatter, edge and field scenes
+    ui/               title, content note, pause, settings, support page
+  tools/              encode-audio.sh, compress-models.mjs
+  CREDITS.md
+```
+
+**Scenes.** Three: Title (content note, settings, headphone check), Forest (the main game), Field (ending, credits, support page). The Field loads in the background once Light passes 50, so the transition is seamless.
+
+## Performance budget
+
+The target is a steady 30 fps on a mid-range phone from about 2021 (for example an iPhone 12 or Pixel 5) and 60 fps on desktop, with the first playable frame in under 10 s on 4G.
+
+| Item | Mobile | Desktop |
+| --- | --- | --- |
+| Frame rate | 30 fps steady | 60 fps |
+| Draw calls | < 60 | < 150 |
+| Triangles on screen | < 150k | < 600k |
+| Trees visible | \~400 (thin instances, 2 LOD meshes) | \~1,500 |
+| Texture size | 512–1024 px, KTX2 | up to 2048 px |
+| Post-FX | Fog, vignette, simple blur, grain | Adds depth of field, light shafts |
+| Simultaneous HRTF voices | 6 | 12 |
+| Initial download | < 15 MB | < 15 MB |
+| Total download incl. streamed audio | < 40 MB | < 40 MB |
+
+**How we stay inside it**
+
+- Quality tiers (Low / Medium / High) chosen at start from a 3-second benchmark, adjustable in settings.
+- Fog does double duty: it is the mood, and it hides the short draw distance.
+- Babylon's scene optimiser drops quality automatically if fps falls below target for 5 s.
+- Hardware scaling: render at 0.7× resolution on phones with very high pixel density.
+- Test on real devices weekly from the first prototype, not at the end.
+
+## Milestones
+
+Build the voice mechanic first: if walking through fog with voices behind you doesn't already feel unsettling in week 2, no amount of art will fix it. Durations assume one developer part-time (about 10 hours a week).
+
+| # | Milestone | Duration | Done when |
+| --- | --- | --- | --- |
+| 1 | Audio prototype | 2 weeks | Grey-box forest, WASD walk, 10 placeholder voice lines that stay behind you and dodge your gaze. Tested with headphones on 3 people. |
+| 2 | Core loop | 3 weeks | State model, stillness blur, running, one guide (deer) that lowers Distress. Tuning panel works. Runs on one phone. |
+| 3 | All guides and ending | 3 weeks | Rabbit, deer, support guide; exit logic; field scene; end card. Whole game playable start to finish with placeholder art. |
+| 4 | Art and music pass | 4 weeks | Real trees, ground, guide models and glow; music stems; ambience; final lighting. |
+| 5 | Voices and safety | 2 weeks | Final voice recordings in; content note, pause, intensity, support page, subtitles, settings. Script reviewed by clinician and lived-experience readers. |
+| 6 | Mobile and performance | 2 weeks | Touch controls, quality tiers, budget met on target phones, iOS audio unlock tested. |
+| 7 | Playtest and release | 2 weeks | 10+ playtesters including people with lived experience; feedback acted on; hosted publicly; credits complete. |
+
+Total: about 18 weeks part-time.
+
+## Open questions
+
+- [ ] Which animal is which? Current draft: rabbit = medication, deer = therapy, third guide = friends and family.
+- [ ] Final name. Options: The Forest, Undergrowth, Follow the Light, The Way Out.
+- [ ] Third guide animal: robin, fox or owl?
+- [ ] Who records the voices, and how many speakers can you get?
+- [ ] Will you compose the music stems yourself?
+- [ ] Which clinician and which lived-experience group will review the voice script (OCD-UK, Mind, a local NHS talking-therapies service)?
+- [ ] Is a schools or workplace version with a facilitator guide in scope for v1, or later?
+- [ ] Should the end card link to a charity partner page, and is the game free for everyone?
+- [ ] Analytics: none, or privacy-friendly counts only (completion rate, average time), with no personal data?
+- [ ] Credit the game to Andrzej Marczewski & Olivia, as the film is? Would Olivia like to be involved in testing or voices?
+- [ ] Reuse the film's spoken lines as a starting script for the voices?
+- [ ] Keep or drop the "go kill yourself" line (see Audio design: Decision needed).
