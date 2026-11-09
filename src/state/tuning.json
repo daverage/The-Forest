@@ -101,7 +101,30 @@
       "foxAhead": 0.4,
       "rabbitAhead": 1.5,
       "presenceRampSeconds": 4,
-      "respawnReanchorDistance": 30
+      "respawnReanchorDistance": 30,
+      "separationMin": 5,
+      "deerAheadMin": 3.5,
+      "minGap": 3.4,
+      "wander": {
+        "support": {
+          "lateral": 1.1,
+          "forward": 1.4,
+          "seconds": 9,
+          "phase": 0.4
+        },
+        "rabbit": {
+          "lateral": 1.5,
+          "forward": 1.8,
+          "seconds": 6.5,
+          "phase": 2.1
+        },
+        "deer": {
+          "lateral": 0.9,
+          "forward": 1.2,
+          "seconds": 11.5,
+          "phase": 4.0
+        }
+      }
     },
     "unstickFadeSeconds": 1.0,
     "assistedOffRadiusFactor": 0.7,
@@ -144,7 +167,9 @@
       ],
       "relapsePerSecond": 0.5,
       "stillWithGuideFactor": 0.4
-    }
+    },
+    "personalSpace": 2.4,
+    "personalSpaceSpeed": 3.2
   },
   "exit": {
     "$comment": "The way out opens when Distress has come down to distressBelow and stayed there for holdSeconds, and each guide has been followed at least once (Distress is the one measure; Light and harmony only colour the world).",
@@ -275,32 +300,32 @@
     "vignetteWeightScale": 5,
     "blurRampSeconds": 1.0,
     "lightVisibility": 60,
-    "fieldVisibility": 230,
+    "fieldVisibility": 300,
     "skyDawn": [
       0.62,
       0.55,
       0.4
     ],
     "skyField": [
-      0.74,
-      0.86,
-      0.96
+      0.97,
+      0.93,
+      0.84
     ],
-    "ambientField": 1.5,
+    "ambientField": 1.6,
     "groundField": [
-      0.2,
-      0.52,
-      0.12
+      0.23,
+      0.56,
+      0.1
     ],
     "fieldRampSeconds": 4,
     "lightRampSeconds": 2,
-    "flowersPerTile": 115,
+    "flowersPerTile": 190,
     "pulseSeconds": 4,
     "grade": {
       "$comment": "Colour grade and grain (GDD: Visual responses). Distress desaturates, adds grain and a little contrast; Light and harmony lift all three away; the meadow is the most saturated place. Grain is fine noise at low strength, never flashing. bloom* lets the guides' glow bleed a little.",
       "desaturationCalm": 15,
       "desaturationPeak": 50,
-      "saturationField": 40,
+      "saturationField": 48,
       "grainCalm": 3,
       "grainPeak": 12,
       "contrastCalm": 1.04,
@@ -308,7 +333,8 @@
       "exposure": 1.0,
       "bloomWeight": 0.3,
       "bloomThreshold": 0.82,
-      "bloomKernel": 48
+      "bloomKernel": 48,
+      "warmthField": 1
     },
     "staticFromDistress": 55,
     "staticFullDistress": 90,
@@ -357,7 +383,7 @@
   },
   "harmony": {
     "$comment": "Harmony (0-1) is how in sync the guides are. It grows with consistent following (more guides followed, faster) and fades slowly when you stop. It tightens the guides' formation, lightens the atmosphere and is needed to open the way out.",
-    "gainPerGuideSecond": 0.012,
+    "gainPerGuideSecond": 0.0055,
     "decayPerSecond": 0.0015,
     "visualWeight": 0.8
   },
@@ -489,47 +515,47 @@
       0.17,
       0.13
     ],
-    "grassPerTile": 1000,
+    "grassPerTile": 1700,
     "grassColors": [
       [
-        0.3,
-        0.56,
-        0.16
-      ],
-      [
         0.42,
-        0.66,
-        0.2
-      ],
-      [
-        0.5,
-        0.68,
-        0.24
-      ],
-      [
-        0.36,
         0.6,
-        0.26
+        0.17
       ],
       [
         0.55,
-        0.7,
+        0.68,
+        0.2
+      ],
+      [
+        0.62,
+        0.72,
+        0.26
+      ],
+      [
+        0.48,
+        0.64,
+        0.2
+      ],
+      [
+        0.68,
+        0.74,
         0.3
       ]
     ],
     "skyRadius": 198,
     "skyZenith": [
-      0.62,
-      0.78,
-      1.0
+      0.6,
+      0.74,
+      0.98
     ],
     "sunElevationDegrees": 34,
     "sunAzimuthDegrees": 20,
     "sunSize": 16,
     "sunColor": [
       1,
-      0.96,
-      0.82
+      0.9,
+      0.7
     ],
     "sunLightIntensity": 1.1,
     "horizonTrees": 80,
@@ -669,17 +695,17 @@
       "radius": 150,
       "height": 22,
       "color": [
-        0.3,
+        0.36,
         0.55,
-        0.38
+        0.32
       ],
       "segments": 72,
       "farRadius": 185,
       "farHeight": 34,
       "farColor": [
-        0.5,
-        0.68,
-        0.74
+        0.72,
+        0.74,
+        0.66
       ]
     },
     "motes": {
@@ -687,8 +713,8 @@
       "radius": 14
     },
     "treeLineColor": [
-      0.1,
-      0.27,
+      0.14,
+      0.3,
       0.2
     ],
     "life": {

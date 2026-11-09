@@ -159,7 +159,7 @@ Also decisions for the authors, listed in the GDD's Open questions: final name, 
 ## Thirteenth round: models, meadow props, light shafts
 
 - **Animals.** Gobkit's Fox, Hare and Doe (CC0) were tried and rejected: all three are the same generic four-legged "Boar" rig with a different colour (about 0.4 m tall, squat). A real deer was found on OpenGameArt: CDmir's "Old Deer Male" (CC0, rigged and animated, with antlers), now `public/models/deer.glb`; all three guides are now premade models. Its facing was checked (forward is +Z, no turn needed).
-- **Meadow.** Flowers come from the Low Poly Nature Pack (custom licence: use allowed, redistributing the asset files is not; see CREDITS.md and re-check if the repository goes public). Hills and clouds come from Gobkit's nature kit (CC0). Both are baked into small JSON files by `tools/make-flowers.py` and `tools/make-props.py`.
+- **Meadow.** Flowers first came from the Low Poly Nature Pack (custom licence); they were later replaced by six kinds built in code with stems (see the twentieth round), so that licence no longer applies. Hills and clouds from Gobkit were tried and removed.
 - **Light shafts were not really working.** They were limited to desktop and to Light above 50, and they were placed on trees up to 80 m away, where the fog hides them: a screenshot at full Light showed none. They now sit on the trees nearest the player, 30 of them, faint cold moonlight in the whole forest that warms as Light rises, on phones too.
 - **Shadows.** Contact shadows under every tree and crown shadows exist; there are no real shadow maps (too costly for the phone budget).
 
@@ -190,3 +190,7 @@ At Light 50 the owner's Distress was still 80 and the screen static "for ages". 
 ### Nineteenth round: pacing
 
 The owner wanted the fastest run to take about three minutes and to carry real anxiety, not "fast relief". The first guide now comes at 45 s (the dread has had time to build to about 60), the next guides need longer following (20 s, 25 s), and the relief is 0.5 a second per guide. Steady-follower unlock is about 2:10 (was about 1:30); about 3:00 with the walk into the meadow.
+
+### Twentieth round: meadow, flowers, guides (from the owner's phone)
+
+Findings: the grass was far too tall (blades scaled up to 2.25 times a 0.72 m blade, against a 1.7 m eye: nearly shoulder height in the screenshots); the flowers were three colours of one model with a stem too thin to see, so they looked like blooms lying on the ground; the meadow's light was a cool blue; the guides' slots shrank to the same point as harmony rose (a neat line, merging, and too easy to bring into step, partly because I had doubled the harmony gain); and a guide had no personal space, so the player could walk onto the fox and then lose it. Fixed each (see CLAUDE.md, twentieth round). The warm tint first read as sepia (dry, not safe) and was pulled back; the meadow is meant to look lush and golden, not dusty. To check on the phone: flower density, how warm is too warm, and whether the guides now feel hard enough to keep with without being unfair.

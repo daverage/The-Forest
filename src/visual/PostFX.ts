@@ -57,9 +57,14 @@ export class PostFX {
   }
 
   /** Colour grade and grain from the VisualDirector (already smoothed). */
-  grade(grade: { saturation: number; contrast: number; exposure: number; grain: number }, quality: number): void {
+  grade(grade: { saturation: number; contrast: number; exposure: number; grain: number; warmth: number }, quality: number): void {
     const ip = this.pipeline.imageProcessing;
     this.curves.globalSaturation = grade.saturation;
+    // The meadow's warmth: a golden tint (hue 40 degrees, orange-yellow) over the whole picture and a little more in the highlights.
+    this.curves.globalHue = 48;
+    this.curves.globalDensity = 9 * grade.warmth;
+    this.curves.highlightsHue = 45;
+    this.curves.highlightsDensity = 14 * grade.warmth;
     ip.contrast = grade.contrast;
     ip.exposure = grade.exposure;
     this.pipeline.grain.intensity = this.reduceMotion ? 0 : grade.grain;

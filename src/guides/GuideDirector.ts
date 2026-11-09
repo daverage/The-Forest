@@ -203,7 +203,8 @@ export class GuideDirector {
     // --- The formation: sideways spread shrinks with harmony, and breathes in and out.
     this.presence += ((active.length >= 2 ? 1 : 0) - this.presence) * Math.min(1, dt / f.presenceRampSeconds);
     const breath = 1 - f.breathDepth * (0.5 + 0.5 * Math.sin((2 * Math.PI * this.clock) / f.breathSeconds));
-    this.separation = f.separationMax * (1 - clamp(harmony, 0, 1)) * breath * this.presence;
+    // Even in step, the guides never stand in a line or on one another: there is always `separationMin` between the first two.
+    this.separation = (f.separationMin + (f.separationMax - f.separationMin) * (1 - clamp(harmony, 0, 1))) * breath * this.presence;
     const half = this.separation / 2;
     const rightX = Math.cos(this.pathHeading);
     const rightZ = -Math.sin(this.pathHeading);
@@ -216,7 +217,12 @@ export class GuideDirector {
       let forward = 0;
       if (index === 0) lateral = -half;
       else if (index === 1) lateral = half;
-      else forward = 1 + f.foxAhead * this.separation * 0.5;
+      else forward = f.deerAheadMin + f.foxAhead * this.separation * 0.5;
+      // Each guide has its own slow drift to and fro and back and forth (a different rhythm each), so they never settle into a
+      // neat formation or move as one.
+      const w = f.wander[id];
+      lateral += w.lateral * Math.sin((2 * Math.PI * this.clock) / w.seconds + w.phase);
+      forward += w.forward * Math.sin((2 * Math.PI * this.clock) / (w.seconds * 1.37) + w.phase * 2.1);
       // The rabbit darts ahead and back; harmony calms it.
       if (id === "rabbit") {
         forward += f.rabbitAhead + f.dartAmplitude * calm * (0.5 + 0.5 * Math.sin((2 * Math.PI * this.clock) / f.dartSeconds));
@@ -230,13 +236,57 @@ export class GuideDirector {
     const nearest = active.length ? Math.min(...active.map((id) => Math.hypot(this.guides[id].x - player.x, this.guides[id].z - player.z))) : 0;
     const groupNear = nearest <= g.loseDistance;
     const following = new Set<GuideId>();
+    // Slots first, then any two that fall too close are pushed apart, so the guides never merge.
+    const slots = {} as Record<GuideId, { x: number; z: number }>;
+    for (const id of GUIDE_ORDER) slots[id] = slot(id);
+    for (let pass = 0; pass < 2; pass++) {
+      for (let i = 0; i < GUIDE_ORDER.length; i++) {
+        for (let j = i + 1; j < GUIDE_ORDER.length; j++) {
+          const a = slots[GUIDE_ORDER[i]];
+          const b = slots[GUIDE_ORDER[j]];
+          const ddx = b.x - a.x;
+          const ddz = b.z - a.z;
+          const dd = Math.hypot(ddx, ddz);
+          if (dd < f.minGap) {
+            const push = (f.minGap - dd) / 2;
+            const ux = dd > 1e-6 ? ddx / dd : rightX;
+            const uz = dd > 1e-6 ? ddz / dd : rightZ;
+            a.x -= ux * push;
+            a.z -= uz * push;
+            b.x += ux * push;
+            b.z += uz * push;
+          }
+        }
+      }
+    }
     for (const id of GUIDE_ORDER) {
       // A slot that falls inside a trunk is moved out of it, so no guide is sent to stand in a tree.
-      const target = slot(id);
+      const target = slots[id];
       collide?.(target);
       const ctx: GuideContext = { target, pathHeading: this.pathHeading, chaseSpeed, groupNear, collide, avoid };
       if (this.guides[id].update(dt, player, ctx)) following.add(id);
     }
+    // Whatever the guides are doing (one stops to look back while the others walk on), they never pass through each other.
+    for (let i = 0; i < GUIDE_ORDER.length; i++) {
+      for (let j = i + 1; j < GUIDE_ORDER.length; j++) {
+        const a = this.guides[GUIDE_ORDER[i]];
+        const b = this.guides[GUIDE_ORDER[j]];
+        if (!a.visible || !b.visible || a.state === "fadingIn" || b.state === "fadingIn") continue;
+        const ddx = b.x - a.x;
+        const ddz = b.z - a.z;
+        const dd = Math.hypot(ddx, ddz);
+        const space = f.minGap * 0.8;
+        if (dd >= space) continue;
+        const move = Math.min(space - dd, 6 * dt) / 2;
+        const ux = dd > 1e-6 ? ddx / dd : rightX;
+        const uz = dd > 1e-6 ? ddz / dd : rightZ;
+        a.x -= ux * move;
+        a.z -= uz * move;
+        b.x += ux * move;
+        b.z += uz * move;
+      }
+    }
+    for (const id of GUIDE_ORDER) this.keepClear(this.guides[id], player, dt, collide);
     // Only following the guide who arrived last counts (it stands for the help you were just given), and
     // only while you are actually walking after it: standing near it earns nothing. A lapse costs: the
     // count drains while you are not following it at all.
@@ -250,6 +300,28 @@ export class GuideDirector {
       }
     }
     return following;
+  }
+
+  /**
+   * Personal space: a guide never lets the player stand on it (and so lose it): inside `guides.personalSpace` it steps away from them,
+   * smoothly, a little faster than the player can walk up to it. It only ever moves away, never towards the player.
+   */
+  private keepClear(guide: GuideBehaviour, player: Pose, dt: number, collide?: (pos: { x: number; z: number }) => void): void {
+    if (!guide.visible || guide.state === "fadingIn" || guide.state === "fadingOut") return;
+    const space = this.tuning.guides.personalSpace;
+    const dx = guide.x - player.x;
+    const dz = guide.z - player.z;
+    const dist = Math.hypot(dx, dz);
+    if (dist >= space) return;
+    const ux = dist > 1e-6 ? dx / dist : Math.sin(this.pathHeading);
+    const uz = dist > 1e-6 ? dz / dist : Math.cos(this.pathHeading);
+    const move = Math.min(space - dist, this.tuning.guides.personalSpaceSpeed * dt);
+    guide.x += ux * move;
+    guide.z += uz * move;
+    const pos = { x: guide.x, z: guide.z };
+    collide?.(pos);
+    guide.x = pos.x;
+    guide.z = pos.z;
   }
 
   private playing = false;

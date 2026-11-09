@@ -24,7 +24,7 @@ import type { Tuning } from "../state/StateModel";
 import { FlapPlugin, WindPlugin, windState } from "./wind";
 import { speciesAt, treeLook, type Cover, type Species, type Tuft } from "../world/scatter";
 import type { Flower, Tree } from "../world/tiles";
-import flowerData from "./flowerData.json";
+import { FLOWER_KINDS, buildFlower, kindOfFlower } from "./flowers";
 import butterflyData from "./butterflyData.json";
 
 type Rgb = readonly number[];
@@ -497,10 +497,10 @@ export class Scenery {
       const sy = Math.sin(yaw);
       // The blade in its own plane: width across x, height up y, leaning out along z.
       const pts: Array<[number, number, number, number]> = [
-        [-0.05, 0, 0, 0.5],
-        [0.05, 0, 0, 0.5],
-        [-0.035, 0.36, 0.36 * Math.tan(lean), 0.75],
-        [0.035, 0.36, 0.36 * Math.tan(lean), 0.75],
+        [-0.075, 0, 0, 0.5],
+        [0.075, 0, 0, 0.5],
+        [-0.05, 0.36, 0.36 * Math.tan(lean), 0.75],
+        [0.05, 0.36, 0.36 * Math.tan(lean), 0.75],
         [0, 0.72, 0.72 * Math.tan(lean) * 1.5, 1],
       ];
       const o = gPos.length / 3;
@@ -525,20 +525,21 @@ export class Scenery {
     grassMat.emissiveColor = new Color3(0.08, 0.12, 0.05);
     grassMesh.material = grassMat;
     this.grass = new Instanced(grassMesh);
-    // Flowers: the three props of the Low Poly Nature Pack (reodesuxz; see CREDITS.md), baked by tools/make-flowers.py with their own colours.
+    // Flowers: six kinds (daisy, buttercup, poppy, cornflower, lupin, clover), each with a stem and leaves (see visual/flowers.ts).
     const flowerMat = litMaterial(scene, "flowerMat");
-    flowerMat.emissiveColor = new Color3(0.22, 0.22, 0.22);
+    flowerMat.emissiveColor = new Color3(0.2, 0.2, 0.2);
+    flowerMat.backFaceCulling = false;
     new WindPlugin(flowerMat, sc.wind.grassAmount * 0.8, sc.wind.speed * 1.3);
-    this.flowers = (Object.keys(flowerData) as Array<keyof typeof flowerData>).map((kind) => {
+    this.flowers = FLOWER_KINDS.map(({ kind }) => {
       const mesh = new Mesh(`flower-${kind}`, scene);
+      const g = buildFlower(kind);
       const vd = new VertexData();
-      vd.positions = flowerData[kind].positions;
-      vd.normals = flowerData[kind].normals;
-      vd.colors = flowerData[kind].colors;
-      vd.indices = flowerData[kind].indices;
+      vd.positions = g.positions;
+      vd.normals = g.normals;
+      vd.colors = g.colors;
+      vd.indices = g.indices;
       vd.applyToMesh(mesh);
       mesh.material = flowerMat;
-      mesh.hasVertexAlpha = false;
       return new Instanced(mesh);
     });
 
@@ -837,14 +838,18 @@ export class Scenery {
 
   setGrass(tufts: readonly Tuft[]): void {
     const colors = this.tuning.scenery.grassColors;
-    this.grass.set(tufts.map((t) => ({ m: at(t.x, 0, t.z, t.scale, t.scale * (0.8 + 0.7 * t.shade), t.scale, t.rot), c: colors[Math.floor(t.shade * colors.length) % colors.length] })));
+    this.grass.set(tufts.map((t) => ({ m: at(t.x, 0, t.z, t.scale, t.scale * 0.55 * (0.8 + 0.7 * t.shade), t.scale, t.rot), c: colors[Math.floor(t.shade * colors.length) % colors.length] })));
   }
 
   setFlowers(flowers: readonly Flower[]): void {
-    const kinds = this.flowers.length;
     this.flowers.forEach((inst, k) => {
-      const mine = flowers.filter((f) => Math.floor(f.hue * kinds) % kinds === k);
-      inst.set(mine.map((f) => ({ m: at(f.x, 0, f.z, f.size * 2.4, f.size * 2.4, f.size * 2.4, f.hue * 40), c: [1, 1, 1] })));
+      const mine = flowers.filter((f) => kindOfFlower(f.hue) === k);
+      inst.set(
+        mine.map((f) => {
+          const tint = 0.85 + 0.15 * ((f.x * 7.3 + f.z * 3.1) % 1 + 1) % 1;
+          return { m: at(f.x, 0, f.z, f.size, f.size * (0.85 + 0.3 * (f.size - 0.7)), f.size, f.hue * 53, 0.05 * Math.sin(f.x), 0.05 * Math.cos(f.z)), c: [tint, tint, tint] as Rgb };
+        }),
+      );
     });
   }
 

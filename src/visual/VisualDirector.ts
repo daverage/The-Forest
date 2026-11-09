@@ -10,7 +10,7 @@ export interface VisualParams {
   ambient: number;
   ground: [number, number, number];
   /** Colour grade and grain, all smoothed upstream. saturation is -100..100 (0 = unchanged). */
-  grade: { saturation: number; contrast: number; exposure: number; grain: number };
+  grade: { saturation: number; contrast: number; exposure: number; grain: number; /** 0-1: a golden tint over everything, only in the meadow. */ warmth: number };
 }
 
 export interface VisualInputs {
@@ -70,6 +70,7 @@ export function visualParams(i: VisualInputs, tuning: Tuning): VisualParams {
       contrast: lerp(lerp(v.grade.contrastCalm, v.grade.contrastPeak, d), 1, Math.max(l * 0.7, f)),
       exposure: v.grade.exposure,
       grain: lerp(lerp(v.grade.grainCalm, v.grade.grainPeak, d) * (1 - 0.8 * l), 0, f),
+      warmth: f * v.grade.warmthField,
     },
   };
 }
