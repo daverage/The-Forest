@@ -1,30 +1,53 @@
 /**
- * Runs all three guides (GDD: The guides → How guides appear). The rabbit
- * appears first (after the intensity's first-appearance time, or when Distress
- * first passes 60), the deer about a minute later, then the third guide, each
- * at the edge of vision or near the others. Their paths drift towards each
- * other so the player can follow two or three at once. Pure TypeScript.
+ * Runs the three guides as one group (GDD: The guides).
+ *
+ * The group walks a single straight way (the way out). An invisible anchor
+ * keeps about five metres ahead of the player: it matches their pace, pauses if
+ * they fall back, and moves off faster if they run. Each guide holds a slot
+ * around the anchor. How far apart the slots are depends on harmony (see
+ * StateModel): at first the guides pull well apart and drift in and out, so
+ * following more than one is hard; as the player follows consistently, harmony
+ * rises and they close ranks until they walk as one. So the guides "know" what
+ * the others are doing, and getting in step is something the player earns.
+ *
+ * The next guide arrives only after the player has followed for a while since
+ * the last one appeared (45 s, then 60 s); it never arrives on a timer alone.
+ * Pure TypeScript (no Babylon), tested in Node.
  */
 import type { Rng } from "../audio/rng";
 import type { IntensitySettings } from "../state/intensity";
 import type { GuideId, Tuning } from "../state/StateModel";
-import { GuideBehaviour, type GuideParams, type Pose } from "./GuideBehaviour";
+import { GuideBehaviour, type GuideContext, type GuideParams, type Pose } from "./GuideBehaviour";
 
 export const GUIDE_ORDER: readonly GuideId[] = ["rabbit", "deer", "support"];
 
+const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
+const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
+
 export class GuideDirector {
   readonly guides: Record<GuideId, GuideBehaviour>;
+  /** The group's reference point, always on the way. */
+  anchor = { x: 0, z: 0 };
+  /** Direction of the way out. */
+  pathHeading = 0;
+  /** Current sideways spread between the outer guides, in metres. */
+  separation = 0;
+  /** Seconds the player has followed (any guide) since the last guide appeared. */
+  followProgress = 0;
+
   private summoned = 0;
-  private nextAt: number | null = null;
+  private clock = 0;
+  private anchorSpeed = 0;
+  private presence = 0;
+  private readonly respawnIn: Record<GuideId, number> = { rabbit: 0, deer: 0, support: 0 };
 
   constructor(
     private readonly tuning: Tuning,
     private intensity: IntensitySettings,
-    rng: Rng,
+    private readonly rng: Rng,
   ) {
     const g = tuning.guides;
-    const base = (speed: number, dart?: GuideParams["dart"]): GuideParams => ({
-      speed,
+    const base = (): GuideParams => ({
       waitSeconds: intensity.guideWaitSeconds,
       fadeSeconds: g.deer.fadeSeconds,
       spawnDistanceMin: g.deer.spawnDistanceMin,
@@ -32,12 +55,11 @@ export class GuideDirector {
       spawnConeDeg: g.deer.spawnConeDeg,
       lookBackEverySeconds: g.deer.lookBackEverySeconds,
       lookBackSeconds: g.deer.lookBackSeconds,
-      dart,
     });
     this.guides = {
-      rabbit: new GuideBehaviour(base(g.rabbit.speed, { moveSeconds: g.rabbit.dartMoveSeconds, pauseSeconds: g.rabbit.dartPauseSeconds }), tuning, rng),
-      deer: new GuideBehaviour(base(g.deer.speed), tuning, rng),
-      support: new GuideBehaviour(base(g.support.speed), tuning, rng),
+      rabbit: new GuideBehaviour(base(), tuning, rng),
+      deer: new GuideBehaviour(base(), tuning, rng),
+      support: new GuideBehaviour(base(), tuning, rng),
     };
   }
 
@@ -49,66 +71,152 @@ export class GuideDirector {
     return this.summoned >= GUIDE_ORDER.length;
   }
 
-  /** Summon the next guide in order now (also used by the tuning panel). */
-  summonNext(player: Pose, elapsed: number): GuideId | null {
-    if (this.allSummoned) return null;
-    const id = GUIDE_ORDER[this.summoned++];
-    const anchor = this.anchor();
-    if (anchor) this.guides[id].summonNear(anchor, player);
-    else this.guides[id].summon(player);
-    this.nextAt = this.allSummoned ? null : elapsed + this.tuning.guides.staggerSeconds;
-    return id;
+  get summonedCount(): number {
+    return this.summoned;
   }
 
-  /** Advance every guide; returns which ones the player is following. */
-  update(
-    dt: number,
-    elapsed: number,
-    distress: number,
-    player: Pose,
-    collide?: (pos: { x: number; z: number }) => void,
-  ): Set<GuideId> {
-    const due =
-      this.summoned === 0
-        ? elapsed >= this.intensity.guideFirstAppearSeconds || distress >= this.tuning.guides.firstAppearDistress
-        : this.nextAt !== null && elapsed >= this.nextAt;
-    if (due) this.summonNext(player, elapsed);
-
-    const following = new Set<GuideId>();
-    for (const id of GUIDE_ORDER) {
-      if (this.guides[id].update(dt, player, collide, this.attractorFor(id))) following.add(id);
-    }
-    return following;
-  }
-
-  /** The guides settle near the player in the field. */
-  restAll(around: { x: number; z: number }): void {
-    for (const id of GUIDE_ORDER) {
-      const gb = this.guides[id];
-      gb.rest(around);
-    }
-    this.nextAt = null;
-    this.summoned = GUIDE_ORDER.length;
-  }
-
+  /** Guides that are in the group right now. */
   private active(id: GuideId): boolean {
     const g = this.guides[id];
     return g.visible && g.alpha > 0.3 && g.state !== "fadingOut" && g.state !== "resting";
   }
 
-  /** A guide for a newcomer to appear next to. */
-  private anchor(): { x: number; z: number; heading: number } | null {
-    for (const id of GUIDE_ORDER) if (this.active(id)) return this.guides[id];
-    return null;
+  /** Bring in the next guide in order (also used by the tuning panel). */
+  summonNext(player: Pose): GuideId | null {
+    if (this.allSummoned) return null;
+    const id = GUIDE_ORDER[this.summoned++];
+    const guide = this.guides[id];
+    if (this.summoned === 1) {
+      guide.summon(player);
+      this.setWay(player, guide);
+    } else {
+      guide.summonNear(this.anchor, this.pathHeading, this.tuning.guides.intro.newcomerWaitSeconds);
+    }
+    this.followProgress = 0;
+    return id;
   }
 
-  /** Centre of the other guides, so each path drifts towards them. */
-  private attractorFor(id: GuideId): { x: number; z: number } | null {
-    const others = GUIDE_ORDER.filter((o) => o !== id && this.active(o));
-    if (others.length === 0) return null;
-    return {
-      x: others.reduce((s, o) => s + this.guides[o].x, 0) / others.length,
-      z: others.reduce((s, o) => s + this.guides[o].z, 0) / others.length,
+  /** The way runs from the player towards where the first guide appeared. */
+  private setWay(player: Pose, guide: { x: number; z: number }): void {
+    this.anchor = { x: guide.x, z: guide.z };
+    this.pathHeading = Math.atan2(guide.x - player.x, guide.z - player.z);
+    this.anchorSpeed = 0;
+  }
+
+  /**
+   * Advance the group one frame. `velocity` is the player's actual velocity,
+   * `harmony` comes from the StateModel. Returns which guides the player follows.
+   */
+  update(
+    dt: number,
+    elapsed: number,
+    distress: number,
+    player: Pose,
+    velocity: { vx: number; vz: number },
+    harmony: number,
+    collide?: (pos: { x: number; z: number }) => void,
+  ): Set<GuideId> {
+    const g = this.tuning.guides;
+    const f = g.formation;
+    this.clock += dt;
+
+    // The first guide comes after a while, or when Distress first passes 60.
+    if (this.summoned === 0) {
+      if (elapsed >= this.intensity.guideFirstAppearSeconds || distress >= g.firstAppearDistress) this.summonNext(player);
+    } else if (this.summoned < GUIDE_ORDER.length) {
+      // Each newcomer arrives only after the player has followed for a while.
+      const need = this.summoned === 1 ? g.intro.secondAfterFollowSeconds : g.intro.thirdAfterFollowSeconds;
+      if (this.followProgress >= need) this.summonNext(player);
+    }
+
+    this.respawnLost(dt, player);
+
+    const active = GUIDE_ORDER.filter((id) => this.active(id));
+    const dirX = Math.sin(this.pathHeading);
+    const dirZ = Math.cos(this.pathHeading);
+
+    // --- The anchor: about anchorGap ahead of the player, pausing if they fall back.
+    const leading = active.some((id) => this.guides[id].state === "leading" || this.guides[id].state === "looking");
+    let targetSpeed = 0;
+    if (active.length > 0 && leading) {
+      const ax = this.anchor.x - player.x;
+      const az = this.anchor.z - player.z;
+      const away = ax * dirX + az * dirZ; // metres the anchor is ahead of the player along the way
+      const playerAlong = Math.max(0, velocity.vx * dirX + velocity.vz * dirZ);
+      if (Math.hypot(ax, az) <= f.anchorPauseDistance) {
+        targetSpeed = clamp(playerAlong + f.anchorGain * (f.anchorGap - away), 0, f.anchorMaxSpeed);
+      }
+    }
+    this.anchorSpeed += (targetSpeed - this.anchorSpeed) * Math.min(1, dt * 3);
+    this.anchor.x += dirX * this.anchorSpeed * dt;
+    this.anchor.z += dirZ * this.anchorSpeed * dt;
+
+    // --- The formation: sideways spread shrinks with harmony, and breathes in and out.
+    this.presence += ((active.length >= 2 ? 1 : 0) - this.presence) * Math.min(1, dt / f.presenceRampSeconds);
+    const breath = 1 - f.breathDepth * (0.5 + 0.5 * Math.sin((2 * Math.PI * this.clock) / f.breathSeconds));
+    this.separation = f.separationMax * (1 - clamp(harmony, 0, 1)) * breath * this.presence;
+    const half = this.separation / 2;
+    const rightX = Math.cos(this.pathHeading);
+    const rightZ = -Math.sin(this.pathHeading);
+    const calm = 1 - 0.8 * clamp(harmony, 0, 1);
+    const slot = (id: GuideId) => {
+      let lateral = 0;
+      let forward = 0;
+      if (id === "rabbit") {
+        lateral = -half;
+        // The rabbit darts ahead and back; harmony calms it.
+        forward = f.rabbitAhead + f.dartAmplitude * calm * (0.5 + 0.5 * Math.sin((2 * Math.PI * this.clock) / f.dartSeconds));
+      } else if (id === "deer") {
+        lateral = half;
+      } else {
+        forward = 1 + f.foxAhead * this.separation * 0.5;
+      }
+      return { x: this.anchor.x + rightX * lateral + dirX * forward, z: this.anchor.z + rightZ * lateral + dirZ * forward };
     };
+
+    const chaseSpeed = Math.min(f.chaseMaxSpeed, this.anchorSpeed + f.chaseExtraSpeed);
+    // A guide only fades when the player has strayed from the whole group (so following one
+    // guide never costs the player the others).
+    const nearest = active.length ? Math.min(...active.map((id) => Math.hypot(this.guides[id].x - player.x, this.guides[id].z - player.z))) : 0;
+    const groupNear = nearest <= g.loseDistance;
+    const following = new Set<GuideId>();
+    for (const id of GUIDE_ORDER) {
+      const ctx: GuideContext = { target: slot(id), pathHeading: this.pathHeading, chaseSpeed, groupNear, collide };
+      if (this.guides[id].update(dt, player, ctx)) following.add(id);
+    }
+    if (following.size > 0) this.followProgress += dt;
+    return following;
+  }
+
+  /** A guide that faded away because the player strayed comes back 20–40 s later. */
+  private respawnLost(dt: number, player: Pose): void {
+    const g = this.tuning.guides;
+    for (const id of GUIDE_ORDER) {
+      const guide = this.guides[id];
+      if (!(guide.state === "hidden" && guide.needsRespawn)) continue;
+      this.respawnIn[id] -= dt;
+      if (this.respawnIn[id] > 0) {
+        continue;
+      }
+      const othersActive = GUIDE_ORDER.some((o) => o !== id && this.active(o));
+      const anchorFar = Math.hypot(this.anchor.x - player.x, this.anchor.z - player.z) > g.formation.respawnReanchorDistance;
+      if (!othersActive || anchorFar) {
+        guide.summon(player); // at the edge of vision, ahead of the player
+        if (!othersActive) this.setWay(player, guide); // the group re-forms around the returning guide
+      } else {
+        guide.summonNear(this.anchor, this.pathHeading, g.intro.newcomerWaitSeconds);
+      }
+    }
+    // (Timers are re-armed when a guide is lost, below.)
+    for (const id of GUIDE_ORDER) {
+      const guide = this.guides[id];
+      if (guide.state === "fadingOut") this.respawnIn[id] = lerp(g.respawnMinSeconds, g.respawnMaxSeconds, this.rng());
+    }
+  }
+
+  /** The guides settle near the player in the meadow. */
+  restAll(around: { x: number; z: number }): void {
+    for (const id of GUIDE_ORDER) this.guides[id].rest(around);
+    this.summoned = GUIDE_ORDER.length;
   }
 }

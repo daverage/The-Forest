@@ -27,6 +27,7 @@ import { stepPlayer } from "./player/controller";
 import { Stamina } from "./player/stamina";
 import { GuideDirector, GUIDE_ORDER } from "./guides/GuideDirector";
 import { GuideModel } from "./guides/GuideModel";
+import { PulseSync } from "./guides/pulse";
 import { PostFX } from "./visual/PostFX";
 import { QualityGovernor } from "./visual/quality";
 import { blurTarget, vignetteTarget, smooth } from "./visual/blur";
@@ -98,7 +99,7 @@ function createForest() {
   flowerMat.diffuseColor = Color3.White();
   flowerMat.emissiveColor = new Color3(0.25, 0.25, 0.25);
   flowerMat.specularColor = Color3.Black();
-  const flower = CreateSphere("flower", { diameter: 0.28, segments: 4 }, scene);
+  const flower = CreateSphere("flower", { diameter: 0.18, segments: 4 }, scene);
   flower.material = flowerMat;
   flower.alwaysSelectAsActiveMesh = true;
   flower.setEnabled(false);
@@ -143,6 +144,7 @@ async function start(options: BeginOptions): Promise<void> {
   const guides = new GuideDirector(tuning, state.intensity, Math.random);
   const guideHeight = { rabbit: tuning.guides.rabbit.height, deer: tuning.guides.deer.height, support: tuning.guides.support.height };
   const models = Object.fromEntries(GUIDE_ORDER.map((id) => [id, new GuideModel(scene, id, guideHeight[id])])) as Record<GuideId, GuideModel>;
+  const pulse = new PulseSync(tuning.visual.pulseSeconds);
   let elapsed = 0;
   let blurAmount = 0;
   let vignetteAmount = 0;
@@ -206,7 +208,7 @@ async function start(options: BeginOptions): Promise<void> {
     intensity: options.intensity,
     peakDistress: tuning.safety.peakDistress,
     brightness: tuning.visual.brightness,
-    readout: { distress: 0, light: 0, voices: 0, stamina: 1, guides: "none yet", phase: "forest", fps: 0, quality: 0 },
+    readout: { distress: 0, light: 0, voices: 0, stamina: 1, guides: "none yet", phase: "forest", harmony: 0, spread: 0, fps: 0, quality: 0 },
   };
   if (import.meta.env.DEV || options.devPanel) {
     const { createDevPanel } = await import("./ui/devPanel");
@@ -218,13 +220,14 @@ async function start(options: BeginOptions): Promise<void> {
       },
       {
         summonNextGuide: () => {
-          guides.summonNext({ x: camera.position.x, z: camera.position.z, yaw: camera.rotation.y }, elapsed);
+          guides.summonNext({ x: camera.position.x, z: camera.position.z, yaw: camera.rotation.y });
         },
         skipToTheWayOut: () => {
           // Testing shortcut: Light full, every guide counted as followed, hold time served.
           state.light = 100;
           state.exitHoldSeconds = tuning.exit.holdSeconds + 1;
           for (const id of GUIDE_ORDER) state.everFollowed.add(id);
+          state.harmony = 1;
         },
       },
     );
@@ -262,6 +265,7 @@ async function start(options: BeginOptions): Promise<void> {
       // Move: arrows/WASD or one-thumb touch, then slide around any trunks.
       const pose = { x: camera.position.x, z: camera.position.z, yaw: camera.rotation.y };
       elapsed += dt;
+      const before = { x: pose.x, z: pose.z };
       const { input, turnDegPerSecond } = inputs.read();
       const walking = input.forward > 0;
       const running = stamina.update(dt, !!input.run, walking);
@@ -288,19 +292,20 @@ async function start(options: BeginOptions): Promise<void> {
       for (const e of chased) audio.voices.relocate(e, listener);
 
       // Guides: the rabbit appears first, then the deer, then the fox; paths drift together.
-      const following = guides.update(dt, elapsed, state.distress, pose, (pos) => resolveTrunks(pos, trees, tuning.world.trunkRadius, 0.35));
-      for (const id of GUIDE_ORDER) models[id].update(dt, guides.guides[id]);
+      const velocity = { vx: (pose.x - before.x) / dt, vz: (pose.z - before.z) / dt };
+      const following = guides.update(dt, elapsed, state.distress, pose, velocity, state.harmony, (pos: { x: number; z: number }) =>
+        resolveTrunks(pos, trees, tuning.world.trunkRadius, 0.35),
+      );
+      pulse.update(dt, state.harmony);
+      for (const id of GUIDE_ORDER) models[id].update(dt, guides.guides[id], pulse.value(id));
 
       tuning.safety.peakDistress = dev.peakDistress; // the panel can retune "peak" while playing
       state.update({ dt, moving, running, chases: chased.length, following });
 
       // The way out: once the exit unlocks, the edge appears ahead along the guides' path.
       if (!edge && state.exitUnlocked) {
-        const visible = GUIDE_ORDER.map((id) => guides.guides[id]).filter((g) => g.visible && g.alpha > 0.3);
-        const heading = visible.length
-          ? Math.atan2(visible.reduce((a, g) => a + Math.sin(g.heading), 0), visible.reduce((a, g) => a + Math.cos(g.heading), 0))
-          : pose.yaw;
-        edge = { ox: pose.x, oz: pose.z, heading };
+        // The guides have been leading along one way all along; the edge appears ahead on it.
+        edge = { ox: pose.x, oz: pose.z, heading: guides.pathHeading };
         phase = "edge";
         state.settleTarget = tuning.edge.distressAtEdge;
         state.lightLocked = true;
@@ -328,14 +333,14 @@ async function start(options: BeginOptions): Promise<void> {
       if (phase === "field") birdEverySeconds = 2.5;
       else if (fieldAmount > 0.3) birdEverySeconds = 4;
       else if (state.supportFactor > 0) birdEverySeconds = tuning.guides.support.chirpEverySeconds * (1 + 1.3 * (1 - state.supportFactor));
-      audio.update(dt, listener, state.distress, { running, voiceReduction: state.voiceReduction, guides: guideAudio, birdEverySeconds });
+      audio.update(dt, listener, state.distress, { running, voiceReduction: state.voiceReduction, guides: guideAudio, birdEverySeconds, harmony: state.harmony });
 
       // Visuals: Distress darkens, Light pushes the fog back and warms the sky, the rabbit thins
       // the fog, and the meadow is the brightest place. All smoothed.
       visDistress = smooth(visDistress, state.distress, dt, tuning.visual.blurRampSeconds);
       visLight = smooth(visLight, state.light, dt, tuning.visual.lightRampSeconds);
       fieldAmount = smooth(fieldAmount, edge ? fieldMix(distanceOut, tuning) : 0, dt, tuning.visual.fieldRampSeconds);
-      const vis = visualParams({ distress: visDistress, light: visLight, rabbit: state.rabbitFactor, field: fieldAmount, brightness: dev.brightness }, tuning);
+      const vis = visualParams({ distress: visDistress, light: visLight, rabbit: state.rabbitFactor, sync: state.harmony, field: fieldAmount, brightness: dev.brightness }, tuning);
       scene.fogDensity = vis.fogDensity;
       scene.fogColor = new Color3(...vis.sky);
       scene.clearColor = new Color4(...vis.sky, 1);
@@ -358,6 +363,8 @@ async function start(options: BeginOptions): Promise<void> {
       dev.readout.stamina = stamina.level;
       dev.readout.guides = GUIDE_ORDER.map((id) => `${id[0].toUpperCase()}:${guides.guides[id].visible ? (following.has(id) ? "follow" : guides.guides[id].state) : "-"}`).join(" ");
       dev.readout.phase = phase;
+      dev.readout.harmony = state.harmony;
+      dev.readout.spread = guides.separation;
       dev.readout.fps = engine.getFps();
       dev.readout.quality = qualityLevel;
     }

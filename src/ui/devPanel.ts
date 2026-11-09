@@ -14,7 +14,7 @@ export interface DevParams {
   peakDistress: number;
   /** Screen brightness multiplier (also a future accessibility setting). */
   brightness: number;
-  readout: { distress: number; light: number; voices: number; stamina: number; guides: string; phase: string; fps: number; quality: number };
+  readout: { distress: number; light: number; voices: number; stamina: number; guides: string; phase: string; harmony: number; spread: number; fps: number; quality: number };
 }
 
 export function createDevPanel(
@@ -44,6 +44,8 @@ export function createDevPanel(
   r.addBinding(params.readout, "stamina", { readonly: true, format: (v: number) => v.toFixed(2) });
   r.addBinding(params.readout, "guides", { readonly: true });
   r.addBinding(params.readout, "phase", { readonly: true });
+  r.addBinding(params.readout, "harmony", { readonly: true, format: (v: number) => v.toFixed(2) });
+  r.addBinding(params.readout, "spread", { readonly: true, format: (v: number) => v.toFixed(1) });
   r.addBinding(params.readout, "fps", { readonly: true, format: (v: number) => v.toFixed(0) });
   r.addBinding(params.readout, "quality", { readonly: true, format: (v: number) => v.toFixed(0) });
 }

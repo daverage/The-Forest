@@ -38,7 +38,7 @@ describe("touchTurn", () => {
 });
 
 describe("visualParams", () => {
-  const base = { distress: 0, light: 0, rabbit: 0, field: 0, brightness: 1 };
+  const base = { distress: 0, light: 0, rabbit: 0, sync: 0, field: 0, brightness: 1 };
   it("is brighter at calm than at peak, and brightness scales it", () => {
     const calm = visualParams({ ...base, distress: 0 }, tuning);
     const peak = visualParams({ ...base, distress: 100 }, tuning);
@@ -70,5 +70,12 @@ describe("visualParams", () => {
     expect(meadow.fogDensity).toBeLessThan(forest.fogDensity);
     expect(meadow.ground[1]).toBeGreaterThan(meadow.ground[0]); // green
     expect(Math.max(...meadow.sky)).toBeLessThanOrEqual(1);
+  });
+
+  it("guides coming into step lighten the atmosphere even before Light has built up", () => {
+    const apart = visualParams({ ...base, distress: 50, light: 0, sync: 0 }, tuning);
+    const inStep = visualParams({ ...base, distress: 50, light: 0, sync: 1 }, tuning);
+    expect(inStep.fogDensity).toBeLessThan(apart.fogDensity);
+    expect(inStep.ambient).toBeGreaterThan(apart.ambient);
   });
 });

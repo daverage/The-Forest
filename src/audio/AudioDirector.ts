@@ -37,6 +37,8 @@ export interface AudioFrame {
   guides?: Partial<Record<GuideId, GuideAudio>>;
   /** Seconds between bird chirps (fragments near the third guide, steady in the field); null for none. */
   birdEverySeconds?: number | null;
+  /** 0–1: how in step the guides are. Out of step their chimes are detuned and ragged; in step they ring as a chord. */
+  harmony?: number;
 }
 
 export class AudioDirector {
@@ -51,6 +53,7 @@ export class AudioDirector {
   private readonly chimes = new Map<GuideId, { sound: StaticSound; timer: number }>();
   private birds: StaticSound[] = [];
   private birdTimer = 0;
+  private chimeClock = 0;
   private readonly birdRng = createRng(99);
   private busGain = 1;
   private ceilingGain = 1;
@@ -85,7 +88,8 @@ export class AudioDirector {
     const guidesBus = await this.engine.createBusAsync("guides", { volume: this.tuning.audio.chimeVolume });
     // One chime per guide, each a different pitch. On phones only the rabbit's is
     // HRTF (the budget is shared; GDD: Mobile limits), the others use cheaper panning.
-    const pitches: Record<GuideId, number> = { rabbit: 1175, deer: 880, support: 659 };
+    // Together they make a D major chord (D6, A5, F#5) when the guides are in step.
+    const pitches: Record<GuideId, number> = { rabbit: 1174.66, deer: 880, support: 739.99 };
     for (const id of ["rabbit", "deer", "support"] as const) {
       const samples = synthChime(ctx.sampleRate, pitches[id]);
       const buffer = ctx.createBuffer(1, samples.length, ctx.sampleRate);
@@ -168,7 +172,7 @@ export class AudioDirector {
     this.busGain += (target - this.busGain) * (1 - Math.exp(-dt / this.tuning.audio.busSmoothSeconds));
     this.voicesBus.volume = this.busGain;
 
-    this.updateGuideChimes(dt, extras.guides ?? {});
+    this.updateGuideChimes(dt, extras.guides ?? {}, extras.harmony ?? 0);
     this.updateBirds(dt, listener, extras.birdEverySeconds ?? null);
     const { spawned, ended } = this.voices.update(dt, listener, distress, extras.voiceReduction ?? 0);
     for (const e of ended) this.playing.delete(e.id);
@@ -181,8 +185,20 @@ export class AudioDirector {
     }
   }
 
-  /** Soft chimes from each visible guide, so players can find them by ear (spatial). */
-  private updateGuideChimes(dt: number, guides: Partial<Record<GuideId, GuideAudio>>): void {
+  /**
+   * Soft chimes from each visible guide, so players can find them by ear (spatial).
+   * Out of step they are slightly detuned and ring at their own times; as harmony
+   * rises they come into tune, and past a threshold they ring together as an arpeggio.
+   */
+  private updateGuideChimes(dt: number, guides: Partial<Record<GuideId, GuideAudio>>, harmony: number): void {
+    const a = this.tuning.audio;
+    const detune: Record<GuideId, number> = { rabbit: 1, deer: -1, support: 0.6 };
+    const order: GuideId[] = ["rabbit", "deer", "support"];
+    const arpeggio = harmony >= a.chimeArpeggioHarmony;
+    const prev = this.chimeClock % a.chimeCycleSeconds;
+    this.chimeClock += dt;
+    const now = this.chimeClock % a.chimeCycleSeconds;
+
     for (const [id, c] of this.chimes) {
       const g = guides[id];
       if (!g || g.alpha < 0.3) {
@@ -190,11 +206,21 @@ export class AudioDirector {
         continue;
       }
       c.sound.spatial.position.set(g.x, g.y, g.z);
-      c.timer -= dt;
-      if (c.timer <= 0) {
+      c.sound.pitch = detune[id] * a.chimeDetuneCents * (1 - harmony);
+      let ring = false;
+      if (arpeggio) {
+        const offset = order.indexOf(id) * a.chimeArpeggioGap;
+        ring = prev <= now ? prev < offset && offset <= now : offset > prev || offset <= now; // crossed this frame
+      } else {
+        c.timer -= dt;
+        if (c.timer <= 0) {
+          ring = true;
+          c.timer = a.chimeEverySeconds * (id === "rabbit" ? 0.7 : 1);
+        }
+      }
+      if (ring) {
         c.sound.volume = g.alpha;
         c.sound.play();
-        c.timer = this.tuning.audio.chimeEverySeconds * (id === "rabbit" ? 0.7 : 1);
       }
     }
   }

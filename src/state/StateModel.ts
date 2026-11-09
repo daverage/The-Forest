@@ -40,6 +40,11 @@ export class StateModel {
    * the forest edge and the field (GDD: phases 5 and 6). Null in the forest.
    */
   settleTarget: number | null = null;
+  /**
+   * How in sync the guides are, 0–1. Grows with consistent following (faster the
+   * more guides are followed), fades slowly when you stop. See tuning `harmony`.
+   */
+  harmony = 0;
   /** At the edge and in the field Light stays full: the guides rest and nothing drains it. */
   lightLocked = false;
   readonly everFollowed = new Set<GuideId>();
@@ -71,7 +76,7 @@ export class StateModel {
   get exitUnlocked(): boolean {
     const t = this.tuning.exit;
     const guidesOk = !t.requireAllGuidesFollowed || this.everFollowed.size === 3;
-    return guidesOk && this.exitHoldSeconds >= t.holdSeconds;
+    return guidesOk && this.harmony >= t.harmonyThreshold && this.exitHoldSeconds >= t.holdSeconds;
   }
 
   update(input: FrameInput): void {
@@ -126,12 +131,22 @@ export class StateModel {
       ? Math.max(0, Math.min(1, (100 - this.light) / Math.max(dt, 1e-6)))
       : count === 0
         ? -l.lostGuideDrain
-        : count * l.perGuideRise + (count === 3 ? l.allThreeBonus : 0);
+        : count * l.perGuideRise * (1 + this.harmony * l.harmonyBonus);
     this.light = clamp(this.light + lightDelta * dt, 0, 100);
+
+    // --- Harmony ----------------------------------------------------------
+    const h = this.tuning.harmony;
+    this.harmony = clamp(
+      this.harmony + (count === 0 ? -h.decayPerSecond : h.gainPerGuideSecond * count) * dt,
+      0,
+      1,
+    );
 
     // --- Timers -----------------------------------------------------------
     this.exitHoldSeconds =
-      this.light >= this.tuning.exit.lightThreshold ? this.exitHoldSeconds + dt : 0;
+      this.light >= this.tuning.exit.lightThreshold && this.harmony >= this.tuning.exit.harmonyThreshold
+        ? this.exitHoldSeconds + dt
+        : 0;
     this.peakSeconds =
       this.distress >= this.tuning.safety.peakDistress ? this.peakSeconds + dt : 0;
   }

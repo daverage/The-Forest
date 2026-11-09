@@ -22,6 +22,16 @@ Issues found while reviewing `docs/game-design-document.md` and setting up the p
 | 14 | Bundle size. | No design change. Import Babylon from deep paths only (in CLAUDE.md). | CLAUDE.md |
 | 15 | Controls assumed gamers (WASD with side-step, mouse-look with pointer lock, twin-stick on phones), but the audience is mostly non-gamers. | **Decision: assume non-gamers for every decision.** Simple controls are the default: arrows or A/D turn, no pointer lock, the view drifts back to level; one thumb on phones (hold to walk, slide to turn, slide up to run). Game-style controls are an option. Landscape on phones. Assisted follow on by default. Smooth sliding past trees. No gaming jargon. A 10 s controls card plus one hint if the player hasn't moved. | GDD Controls, Accessibility; `controls.*`; `main.ts` |
 
+## Found in the M3 playtest (guides random, meadow never appeared)
+
+- **The guides wandered at random and the meadow could not be reached.** Each guide turned by a random amount every few seconds, so there was no way to lead anywhere; and the exit needed all three guides followed with Light held, which a player could not sustain behind three unrelated random walkers. The wandering is gone. A start-to-finish simulation (`guides/journey.test.ts`) now proves the way out is reachable, so this cannot silently break again.
+- **New design (from the owner's brief): harmony.** The guides move as one group along a single straight way. How far apart they are is set by harmony (0–1), which the player earns by following consistently. Following one is easy; two or three together is hard at first, then gets easier as the guides close ranks; at high harmony they walk as one and lead the player out. Harmony lightens the atmosphere, brings the glows into step and the chimes into tune. Full description in the GDD under The guides.
+- **Guides arrive when you have followed, not on a timer.** The deer comes after about 45 s of following, the fox after about 60 s more. If the player never follows, no more guides come.
+- **Guides pace themselves to the player.** An invisible anchor stays about 5 m ahead of the player: it matches their pace, pauses if they fall back, speeds up if they run. Before this, a player who simply held forward walked straight past the guide.
+- **Following one guide must not lose the others.** Guides now fade only when the player strays from the whole group (25 m from every guide for 10 s), not from one. Otherwise following the deer would have made the rabbit and fox disappear.
+- **Pacing.** Simulated first-time player: way out opens at about 10 minutes (Standard) and 8 (Gentle). Half-hearted following takes longer; ignoring the guides never gets there. Full intensity does not currently make the journey longer (harmony does not depend on intensity); the GDD suggests about 15 minutes, so that is an open tuning choice.
+- **Not yet checked by a person.** All of this is tested with a simulated player and a scripted browser run, not by someone playing it. The numbers (`harmony.*`, `guides.formation.*`, `guides.intro.*`) are first guesses for the next playtest.
+
 ## Found while building M3
 
 - **Light would have drained in the meadow.** The guides rest there, so nobody is "followed" and Light falls by 0.5 / s, which would dim the sky just when it should be brightest. From the moment the exit unlocks Light is locked at full (`StateModel.lightLocked`).
@@ -30,7 +40,7 @@ Issues found while reviewing `docs/game-design-document.md` and setting up the p
 - **The meaning of the guides is told in aftercare, for every exit,** as the GDD's Afterwards list says (items 3 and 4). So someone who ejects early still hears that help works and what the animals stood for. The copy is written, but needs the same clinical and lived-experience review as the voice script.
 - **Mobile 3D-sound budget.** With three chimes, voices and birds, a phone could exceed 6 positioned sounds. On phones only the rabbit's chime is positioned in 3D; the deer's and fox's use simpler left-right panning, and birds always do.
 - **Guide order changed from M2.** The GDD says the rabbit comes first; M2 had only the deer. The rabbit now leads, the deer follows 60 s later, then the fox.
-- **Third guide.** The fox is a working choice so the system could be built. Robin or owl would change the model and chime only.
+- **Third guide.** The fox, confirmed by the owner after the M3 playtest.
 - **Birdsong and the field's warm music are still placeholders.** Chirps are synthesised; the guitar-and-music-box nursery rhyme from the GDD is for M4.
 
 ## Found while building M2
@@ -55,4 +65,4 @@ Issues found while reviewing `docs/game-design-document.md` and setting up the p
 
 - **Peak Distress:** set to 80 after the first playtest; revisit when more of the experience exists.
 
-Also decisions for the authors, listed in the GDD's Open questions: third guide animal, final name, voice actors, the "go kill yourself" line (this review agrees with leaving it out), clinical and lived-experience reviewers, licence for the code and assets, and analytics.
+Also decisions for the authors, listed in the GDD's Open questions: final name, voice actors, the "go kill yourself" line (this review agrees with leaving it out), clinical and lived-experience reviewers, licence for the code and assets, and analytics.

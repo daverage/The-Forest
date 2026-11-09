@@ -128,7 +128,8 @@ export class GuideModel {
   }
 
   /** Follow the behaviour's position, facing and fade. */
-  update(dt: number, g: GuideBehaviour): void {
+  /** `pulse` (0–1) is this guide's glow pulse; the guides pulse together as harmony rises. */
+  update(dt: number, g: GuideBehaviour, pulse = 1): void {
     this.root.setEnabled(g.visible);
     if (!g.visible) return;
     this.clock += dt;
@@ -136,6 +137,6 @@ export class GuideModel {
     this.root.position.set(g.x, bob, g.z);
     this.root.rotation.y = g.facing;
     this.body.alpha = MAX_ALPHA * g.alpha;
-    this.haloMat.alpha = 0.55 * g.alpha;
+    this.haloMat.alpha = (0.3 + 0.35 * pulse) * g.alpha;
   }
 }

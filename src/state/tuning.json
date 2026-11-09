@@ -22,10 +22,10 @@
     "slideSeconds": 0.4
   },
   "light": {
-    "$comment": "Every guide followed adds perGuideRise; following all three at once adds allThreeBonus. Drains only while no guide is followed.",
-    "perGuideRise": 0.15,
-    "allThreeBonus": 0.05,
-    "lostGuideDrain": 0.5
+    "$comment": "Every guide followed adds perGuideRise, multiplied by (1 + harmony * harmonyBonus): guides in sync lift the light faster. Drains only while no guide is followed.",
+    "perGuideRise": 0.1,
+    "lostGuideDrain": 0.5,
+    "harmonyBonus": 1.0
   },
   "guides": {
     "$comment": "First-appearance time and wait-before-moving come from the intensity preset. Deer distressFloor is provisional: following the deer alone should ease Distress, not erase it (GDD: voices never fully stop).",
@@ -36,13 +36,10 @@
     "respawnMinSeconds": 20,
     "respawnMaxSeconds": 40,
     "firstAppearDistress": 60,
-    "staggerSeconds": 60,
     "rabbit": {
       "fogReduction": 0.4,
       "speed": 2.2,
       "height": 0.5,
-      "dartMoveSeconds": 2.5,
-      "dartPauseSeconds": 1.5,
       "buildSeconds": 20,
       "ambientBoost": 0.15
     },
@@ -69,19 +66,44 @@
       "blurClear": 0.5,
       "chirpEverySeconds": 6
     },
-    "followBehindMinDeg": 90,
-    "attractPerSecond": 0.4,
-    "convergeDistance": 7,
+    "followBehindMinDeg": 75,
     "spawnNearAnchorMin": 5,
     "spawnNearAnchorMax": 9,
     "restRadiusMin": 5,
-    "restRadiusMax": 9
+    "restRadiusMax": 9,
+    "followKeepBehindMinDeg": 60,
+    "followKeepExtraRadius": 2,
+    "intro": {
+      "$comment": "The next guide arrives only after the player has followed (any guide) for this long since the previous one appeared. Guides never force.",
+      "secondAfterFollowSeconds": 45,
+      "thirdAfterFollowSeconds": 60,
+      "newcomerWaitSeconds": 2
+    },
+    "formation": {
+      "$comment": "The guides move as a group along one straight way. The anchor stays about anchorGap metres ahead of the player, pauses if they fall back, and speeds up if they run. Each guide holds a slot around the anchor; the sideways spread shrinks as harmony grows.",
+      "separationMax": 32,
+      "breathSeconds": 20,
+      "breathDepth": 0.25,
+      "anchorGap": 5,
+      "anchorPauseDistance": 10,
+      "anchorMaxSpeed": 3.0,
+      "anchorGain": 0.6,
+      "chaseExtraSpeed": 1.6,
+      "chaseMaxSpeed": 3.4,
+      "dartAmplitude": 2.0,
+      "dartSeconds": 4,
+      "foxAhead": 0.4,
+      "rabbitAhead": 1.5,
+      "presenceRampSeconds": 4,
+      "respawnReanchorDistance": 30
+    }
   },
   "exit": {
-    "$comment": "Both required: Light held at threshold, and each guide followed at least once (not necessarily together).",
+    "$comment": "All required: Light held at threshold for holdSeconds, harmony at or above harmonyThreshold, and each guide followed at least once.",
     "lightThreshold": 85,
     "holdSeconds": 60,
-    "requireAllGuidesFollowed": true
+    "requireAllGuidesFollowed": true,
+    "harmonyThreshold": 0.85
   },
   "world": {
     "tileSize": 40,
@@ -148,7 +170,11 @@
     "chimeEverySeconds": 3.5,
     "chimeVolume": 0.4,
     "busSmoothSeconds": 0.5,
-    "birdVolume": 0.5
+    "birdVolume": 0.5,
+    "chimeArpeggioHarmony": 0.6,
+    "chimeCycleSeconds": 5,
+    "chimeArpeggioGap": 0.35,
+    "chimeDetuneCents": 45
   },
   "visual": {
     "$comment": "Photosensitivity: static only at the edges, slow and low contrast. Verify with PEAT before release.",
@@ -207,7 +233,8 @@
     ],
     "fieldRampSeconds": 4,
     "lightRampSeconds": 2,
-    "flowersPerTile": 14
+    "flowersPerTile": 14,
+    "pulseSeconds": 4
   },
   "controls": {
     "$comment": "Defaults assume the player has never played a video game (Simple controls).",
@@ -238,5 +265,11 @@
     "distressInField": 5,
     "settleRate": 3,
     "finishButtonAfterSeconds": 20
+  },
+  "harmony": {
+    "$comment": "Harmony (0-1) is how in sync the guides are. It grows with consistent following (more guides followed, faster) and fades slowly when you stop. It tightens the guides' formation, lightens the atmosphere and is needed to open the way out.",
+    "gainPerGuideSecond": 0.0017,
+    "decayPerSecond": 0.0015,
+    "visualWeight": 0.8
   }
 }

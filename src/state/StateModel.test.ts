@@ -79,14 +79,49 @@ describe("StateModel", () => {
     expect(three.light).toBeGreaterThan(one.light * 3);
   });
 
-  it("all three guides reach the exit threshold in about 3 minutes, one guide takes far longer", () => {
+  it("all three guides, followed from the start, reach the exit threshold in about 4 minutes; one guide takes far longer", () => {
     const three = new StateModel(INTENSITY_PRESETS.standard);
-    run(three, 180, { following: new Set<GuideId>(["rabbit", "deer", "support"]) });
+    run(three, 240, { following: new Set<GuideId>(["rabbit", "deer", "support"]) });
     expect(three.light).toBeGreaterThanOrEqual(85);
 
     const one = new StateModel(INTENSITY_PRESETS.standard);
-    run(one, 180, { following: new Set<GuideId>(["rabbit"]) });
+    run(one, 240, { following: new Set<GuideId>(["rabbit"]) });
     expect(one.light).toBeLessThan(40);
+  });
+
+  it("harmony grows with consistent following, faster with more guides, and fades slowly", () => {
+    const all = new Set<GuideId>(["rabbit", "deer", "support"]);
+    const one = new StateModel(INTENSITY_PRESETS.standard);
+    const three = new StateModel(INTENSITY_PRESETS.standard);
+    run(one, 60, { following: new Set<GuideId>(["rabbit"]) });
+    run(three, 60, { following: all });
+    expect(three.harmony).toBeCloseTo(one.harmony * 3, 2);
+    const kept = three.harmony;
+    run(three, 20, {});
+    expect(three.harmony).toBeLessThan(kept);
+    expect(three.harmony).toBeGreaterThan(kept - 0.05); // fading is much gentler than building
+  });
+
+  it("guides in sync lift Light faster", () => {
+    const apart = new StateModel(INTENSITY_PRESETS.standard);
+    const inStep = new StateModel(INTENSITY_PRESETS.standard);
+    inStep.harmony = 1;
+    run(apart, 10, { following: new Set<GuideId>(["rabbit"]) });
+    run(inStep, 10, { following: new Set<GuideId>(["rabbit"]) });
+    expect(inStep.light).toBeGreaterThan(apart.light * 1.8);
+  });
+
+  it("the way out needs the guides in step, not just Light", () => {
+    const m = new StateModel(INTENSITY_PRESETS.standard);
+    const all = new Set<GuideId>(["rabbit", "deer", "support"]);
+    m.light = 100;
+    m.harmony = 0.3;
+    for (const id of all) m.everFollowed.add(id);
+    run(m, 90, { following: all });
+    expect(m.light).toBe(100);
+    expect(m.exitUnlocked).toBe(false);
+    run(m, 150, { following: all });
+    expect(m.exitUnlocked).toBe(true);
   });
 
   it("exit needs every guide followed at least once and sustained light", () => {

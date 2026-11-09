@@ -1,11 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { GuideBehaviour, type GuideParams, type Pose } from "./GuideBehaviour";
+import { GuideBehaviour, type GuideContext, type GuideParams, type Pose } from "./GuideBehaviour";
 import { createRng } from "../audio/rng";
 import tuning from "../state/tuning.json";
-import { Stamina } from "../player/stamina";
 
 const params: GuideParams = {
-  speed: tuning.guides.deer.speed,
   waitSeconds: 5,
   fadeSeconds: tuning.guides.deer.fadeSeconds,
   spawnDistanceMin: tuning.guides.deer.spawnDistanceMin,
@@ -16,17 +14,14 @@ const params: GuideParams = {
 };
 const player: Pose = { x: 0, z: 0, yaw: 0 };
 const make = (seed = 1) => new GuideBehaviour(params, tuning, createRng(seed));
-/** A pose 6 m behind the guide, so the player is within the follow radius and behind it. */
-const behind = (g: GuideBehaviour, d = 6): Pose => ({
-  x: g.x - d * Math.sin(g.heading),
-  z: g.z - d * Math.cos(g.heading),
-  yaw: g.heading,
-});
-const run = (g: GuideBehaviour, seconds: number, p: Pose = player, dt = 0.1) => {
+const ctx = (over: Partial<GuideContext> = {}): GuideContext => ({ target: null, pathHeading: 0, chaseSpeed: 2, groupNear: true, ...over });
+const run = (g: GuideBehaviour, seconds: number, p: Pose = player, c: GuideContext = ctx(), dt = 0.1) => {
   let following = false;
-  for (let t = 0; t < seconds; t += dt) following = g.update(dt, p);
+  for (let t = 0; t < seconds; t += dt) following = g.update(dt, p, c);
   return following;
 };
+/** A pose `d` metres behind the guide along the way (heading 0 = +z). */
+const behind = (g: GuideBehaviour, d = 6): Pose => ({ x: g.x, z: g.z - d, yaw: 0 });
 
 describe("GuideBehaviour", () => {
   it("appears ahead of the player at the edge of vision and fades in", () => {
@@ -36,22 +31,21 @@ describe("GuideBehaviour", () => {
       const d = Math.hypot(g.x, g.z);
       expect(d).toBeGreaterThanOrEqual(params.spawnDistanceMin - 1e-9);
       expect(d).toBeLessThanOrEqual(params.spawnDistanceMax + 1e-9);
-      expect(g.z).toBeGreaterThan(0); // in front
+      expect(g.z).toBeGreaterThan(0);
       expect(g.alpha).toBe(0);
     }
   });
 
-  it("waits before moving, then walks away from the player", () => {
+  it("does not move while it waits, then walks to its slot", () => {
     const g = make();
     g.summon(player);
-    const p = behind(g);
-    run(g, params.fadeSeconds + 4, p);
-    const waitingAt = { x: g.x, z: g.z };
+    const start = { x: g.x, z: g.z };
+    const target = { x: g.x + 8, z: g.z + 8 };
+    run(g, params.fadeSeconds + 4, behind(g), ctx({ target }));
     expect(g.state).toBe("waiting");
-    run(g, 2, p);
-    expect(g.state === "leading" || g.state === "looking").toBe(true);
-    run(g, 5, p);
-    expect(Math.hypot(g.x - waitingAt.x, g.z - waitingAt.z)).toBeGreaterThan(1);
+    expect(Math.hypot(g.x - start.x, g.z - start.z)).toBeLessThan(0.01);
+    run(g, 8, behind(g), ctx({ target }));
+    expect(Math.hypot(g.x - target.x, g.z - target.z)).toBeLessThan(0.5);
   });
 
   it("counts as followed when near and behind, not when far away", () => {
@@ -61,34 +55,23 @@ describe("GuideBehaviour", () => {
     expect(run(g, 1, { x: 0, z: -50, yaw: 0 })).toBe(false);
   });
 
-  it("stays put at the edge of vision until the player comes close, never moving towards them", () => {
-    const g = make();
-    g.summon(player); // 12–16 m away: outside the 10 m follow radius
-    const start = { x: g.x, z: g.z };
-    run(g, 30);
-    expect(Math.hypot(g.x - start.x, g.z - start.z)).toBeLessThan(0.01);
-    expect(g.update(0.1, player)).toBe(false);
-  });
-
-  it("pauses while the player is beyond the follow radius", () => {
+  it("does not count as followed once the player has walked past it", () => {
     const g = make();
     g.summon(player);
     run(g, 8, behind(g));
-    const far: Pose = { x: -30 * Math.sin(g.heading), z: -30 * Math.cos(g.heading), yaw: 0 };
-    // Place the guide so the player is 15 m behind it: beyond the follow radius, within the lose distance.
-    far.x = g.x - 15 * Math.sin(g.heading);
-    far.z = g.z - 15 * Math.cos(g.heading);
-    const before = { x: g.x, z: g.z };
-    run(g, 3, far);
-    expect(Math.hypot(g.x - before.x, g.z - before.z)).toBeLessThan(0.01);
+    expect(g.update(0.1, { x: g.x, z: g.z + 4, yaw: 0 }, ctx())).toBe(false);
   });
 
-  it("does not count as followed when the player has walked past it", () => {
+  it("keeps following a little beyond the radius once started, but won't start there", () => {
     const g = make();
     g.summon(player);
-    run(g, 8, behind(g));
-    const ahead: Pose = { x: g.x + 4 * Math.sin(g.heading), z: g.z + 4 * Math.cos(g.heading), yaw: 0 };
-    expect(g.update(0.1, ahead)).toBe(false);
+    run(g, 8, behind(g, 6));
+    const edge = tuning.guides.followRadiusMax + 1;
+    expect(g.update(0.1, behind(g, edge), ctx())).toBe(true); // already following: relaxed
+    const fresh = make(2);
+    fresh.summon(player);
+    run(fresh, 8, { x: fresh.x, z: fresh.z - 30, yaw: 0 }); // far: not following
+    expect(fresh.update(0.1, behind(fresh, edge), ctx())).toBe(false); // starting: strict
   });
 
   it("looks back at the player now and then", () => {
@@ -96,57 +79,39 @@ describe("GuideBehaviour", () => {
     g.summon(player);
     const states = new Set<string>();
     for (let t = 0; t < 60; t += 0.1) {
-      g.update(0.1, { x: g.x - 5 * Math.sin(g.heading), z: g.z - 5 * Math.cos(g.heading), yaw: 0 });
+      g.update(0.1, behind(g, 5), ctx());
       states.add(g.state);
     }
     expect(states.has("looking")).toBe(true);
   });
 
-  it("fades away if the player strays beyond 25 m for 10 s, then returns 20–40 s later", () => {
+  it("fades away if the player strays beyond 25 m for 10 s, and asks to be brought back", () => {
     const g = make();
     g.summon(player);
     run(g, 8, behind(g));
     const away: Pose = { x: 0, z: -100, yaw: 0 };
-    run(g, 11, away);
+    const strayed = ctx({ groupNear: false });
+    run(g, 11, away, strayed);
     expect(["fadingOut", "hidden"]).toContain(g.state);
-    run(g, 3, away);
+    run(g, 3, away, strayed);
     expect(g.state).toBe("hidden");
-    run(g, 41, away);
-    expect(g.visible).toBe(true);
-  });
-});
-
-describe("Stamina", () => {
-  it("runs for about 8 s then must recover", () => {
-    const s = new Stamina(tuning);
-    let ran = 0;
-    for (let t = 0; t < 12; t += 0.1) {
-      if (!s.update(0.1, true, true)) break;
-      ran += 0.1;
-    }
-    expect(ran).toBeGreaterThan(7.5);
-    expect(ran).toBeLessThan(9.5);
+    expect(g.needsRespawn).toBe(true);
   });
 
-  it("does not stutter: after exhaustion it stays off until recovered to 25%", () => {
-    const s = new Stamina(tuning);
-    for (let t = 0; t < 8.5; t += 0.1) s.update(0.1, true, true); // empty at 8 s, then 0.5 s recovering
-    // Still holding run while recovering: stays off until 25% (1.5 s after empty).
-    for (let t = 0; t < 0.8; t += 0.1) expect(s.update(0.1, true, true)).toBe(false);
-    for (let t = 0; t < 0.5; t += 0.1) s.update(0.1, true, true);
-    expect(s.update(0.1, true, true)).toBe(true);
+  it("does not fade while the player is still near another guide in the group", () => {
+    const g = make();
+    g.summon(player);
+    run(g, 8, behind(g));
+    run(g, 60, { x: 0, z: -100, yaw: 0 }, ctx({ groupNear: true }));
+    expect(g.state).not.toBe("hidden");
+    expect(g.state).not.toBe("fadingOut");
   });
 
-  it("recovers fully in about 6 s", () => {
-    const s = new Stamina(tuning);
-    for (let t = 0; t < 5; t += 0.1) s.update(0.1, true, true);
-    for (let t = 0; t < 7; t += 0.1) s.update(0.1, false, false);
-    expect(s.level).toBe(1);
-  });
-
-  it("does not drain while standing still", () => {
-    const s = new Stamina(tuning);
-    for (let t = 0; t < 10; t += 0.1) s.update(0.1, true, false);
-    expect(s.level).toBe(1);
+  it("never walks towards the player on its own", () => {
+    const g = make();
+    g.summon(player);
+    const before = Math.hypot(g.x - player.x, g.z - player.z);
+    run(g, 60, player, ctx({ target: null }));
+    expect(Math.hypot(g.x - player.x, g.z - player.z)).toBeCloseTo(before, 1);
   });
 });

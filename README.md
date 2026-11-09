@@ -10,13 +10,14 @@ The experience grows out of Andrzej Marczewski and Olivia's short film about wha
 
 ## Status
 
-Early development: **playable start to finish** (milestone 3 of 7), with placeholder art and sound. You walk (and run) through an endless foggy forest while whispers gather behind you. A rabbit, a deer and a fox appear one after another at the edge of vision; following them lightens the forest and quietens the voices. Follow all three, and the trees thin out into a sunlit meadow with the guides resting nearby. Finish whenever you like and a calm screen explains what the animals meant and where to find help. There are no real voices, music or models yet, so it is not ready for anyone to play.
+Early development: **playable start to finish** (milestone 3 of 7), with placeholder art and sound. You walk (and run) through an endless foggy forest while whispers gather behind you. A rabbit, a deer and a fox join one after another as you follow; the more consistently you follow, the more they come into step, and the forest lightens. When they walk as one they lead you into a sunlit meadow, where they rest nearby. Finish whenever you like and a calm screen explains what the animals meant and where to find help. There are no real voices, music or models yet, so it is not ready for anyone to play.
 
 ## How it works
 
 - Whispering voices gather behind you. Standing still makes them louder; turning to face one makes it jump behind you; running helps, but only so far.
-- Three glowing animals appear: a rabbit, a deer, and a third guide. Following them lightens the forest, quietens the voices and brings back warmth. Lose them and the dark creeps back, slowly. You can always find them again.
-- Follow all three, consistently, and you walk out into a sunlit field. The voices are still there, faintly, but they've lost their power.
+- A rabbit appears at the edge of vision and waits. Walk up to it and it leads, always a few steps ahead, never faster than you walk. After you've followed it for a while a deer joins, and later a fox.
+- At first the animals keep well apart, so following more than one is hard. Pick one and stay with it. The more consistently you follow, the closer they come: their glows begin to pulse together, their chimes come into tune, and the forest lightens.
+- When they are walking as one, they lead you out of the trees into a sunlit meadow. The voices are still there, faintly, but they've lost their power.
 
 There is no score, no fail state and no jump scares. An Eject button is always on screen and takes you somewhere calm, then to real-world support for your country.
 

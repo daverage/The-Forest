@@ -1,12 +1,13 @@
 /**
- * Guide behaviour (GDD: The guides). A guide appears at the edge of vision,
- * waits a few seconds, then walks at a steady pace and pauses if the player
- * falls back. It never calls the player, never comes towards them and never
- * blocks the path: following is always the player's choice. If the player
- * strays too far for too long the guide fades and reappears elsewhere later.
+ * One guide (GDD: The guides). It appears at the edge of vision (or beside the
+ * others), waits a few seconds, then holds its slot in the group's formation
+ * while the group walks the way out (see GuideDirector). It looks back at the
+ * player now and then. It never calls the player, never comes towards them and
+ * never blocks their path: following is always the player's choice. If the
+ * player strays too far for too long the guide fades and the director brings it
+ * back later.
  *
- * Pure TypeScript (no Babylon), tested in Node. Used for the deer now; the
- * rabbit and the third guide reuse it with different speeds.
+ * Pure TypeScript (no Babylon), tested in Node.
  */
 import type { Rng } from "../audio/rng";
 import { wrapAngle } from "../audio/VoiceDirector";
@@ -15,7 +16,6 @@ import type { Tuning } from "../state/StateModel";
 export type GuideState = "hidden" | "fadingIn" | "waiting" | "leading" | "looking" | "fadingOut" | "resting";
 
 export interface GuideParams {
-  speed: number;
   waitSeconds: number;
   fadeSeconds: number;
   spawnDistanceMin: number;
@@ -23,14 +23,29 @@ export interface GuideParams {
   spawnConeDeg: number;
   lookBackEverySeconds: number;
   lookBackSeconds: number;
-  /** Darting movement (the rabbit): move for a while, pause for a while. */
-  dart?: { moveSeconds: number; pauseSeconds: number };
 }
 
 export interface Pose {
   x: number;
   z: number;
   yaw: number;
+}
+
+/** What the director tells a guide each frame. */
+export interface GuideContext {
+  /** The guide's slot in the formation. Null: stay where you are. */
+  target: { x: number; z: number } | null;
+  /** Direction of the way (radians, direction = (sin, cos)). */
+  pathHeading: number;
+  /** Fastest the guide may move this frame to keep its slot. */
+  chaseSpeed: number;
+  /**
+   * Whether the player is within the lose distance of at least one guide. A guide
+   * only fades if the player has strayed from the whole group, not just from it.
+   */
+  groupNear: boolean;
+  /** Lets the world push the guide out of trunks. */
+  collide?: (pos: { x: number; z: number }) => void;
 }
 
 const DEG = Math.PI / 180;
@@ -40,31 +55,44 @@ export class GuideBehaviour {
   state: GuideState = "hidden";
   x = 0;
   z = 0;
-  /** Direction of travel. */
-  heading = 0;
   /** Direction the model faces (turns to look back at the player). */
   facing = 0;
+  /** Direction of the way. */
+  heading = 0;
   alpha = 0;
   moving = false;
+  /** Whether the player is following this guide right now. */
+  following = false;
   /** Seconds beyond the lose distance. */
   farSeconds = 0;
+  /** Set when the guide faded away because the player strayed; the director clears it when it returns. */
+  needsRespawn = false;
 
   private timer = 0;
-  private respawnIn = 0;
-  private autoRespawn = false;
+  private wait: number;
   private lookTimer = 0;
-  private wander = 0;
-  private wanderTimer = 0;
-  private dartClock = 0;
 
   constructor(
     private readonly params: GuideParams,
     private readonly tuning: Tuning,
     private readonly rng: Rng,
-  ) {}
+  ) {
+    this.wait = params.waitSeconds;
+  }
 
   get visible(): boolean {
     return this.state !== "hidden";
+  }
+
+  private begin(waitSeconds: number): void {
+    this.alpha = 0;
+    this.state = "fadingIn";
+    this.timer = 0;
+    this.wait = waitSeconds;
+    this.farSeconds = 0;
+    this.following = false;
+    this.needsRespawn = false;
+    this.lookTimer = this.params.lookBackEverySeconds * (0.7 + 0.6 * this.rng());
   }
 
   /** Appear at the edge of the player's vision, ahead of them. */
@@ -74,29 +102,24 @@ export class GuideBehaviour {
     const dist = lerp(p.spawnDistanceMin, p.spawnDistanceMax, this.rng());
     this.x = player.x + Math.sin(angle) * dist;
     this.z = player.z + Math.cos(angle) * dist;
-    this.heading = angle + (this.rng() * 2 - 1) * 20 * DEG; // away from the player
-    this.facing = this.heading;
-    this.alpha = 0;
-    this.state = "fadingIn";
-    this.timer = 0;
-    this.farSeconds = 0;
-    this.lookTimer = p.lookBackEverySeconds * (0.7 + 0.6 * this.rng());
-    this.autoRespawn = true;
+    this.heading = angle;
+    this.facing = angle;
+    this.begin(this.params.waitSeconds);
   }
 
-  /** Appear near another guide (the third guide joins the others), heading the same way. */
-  summonNear(anchor: { x: number; z: number; heading: number }, player: Pose): void {
+  /** Appear near the rest of the group (a newcomer joins), then take a slot. */
+  summonNear(anchor: { x: number; z: number }, heading: number, waitSeconds: number): void {
     const g = this.tuning.guides;
     const a = this.rng() * Math.PI * 2;
     const dist = lerp(g.spawnNearAnchorMin, g.spawnNearAnchorMax, this.rng());
-    this.summon(player);
     this.x = anchor.x + Math.sin(a) * dist;
     this.z = anchor.z + Math.cos(a) * dist;
-    this.heading = anchor.heading + (this.rng() * 2 - 1) * 15 * DEG;
-    this.facing = this.heading;
+    this.heading = heading;
+    this.facing = heading;
+    this.begin(waitSeconds);
   }
 
-  /** In the field the guides settle close by and rest, calm and unhurried. */
+  /** In the meadow the guides settle close by and rest, calm and unhurried. */
   rest(around: { x: number; z: number }): void {
     const g = this.tuning.guides;
     const a = this.rng() * Math.PI * 2;
@@ -105,32 +128,18 @@ export class GuideBehaviour {
     this.z = around.z + Math.cos(a) * dist;
     this.state = "resting";
     this.moving = false;
+    this.following = false;
     this.farSeconds = 0;
-    this.autoRespawn = false;
+    this.needsRespawn = false;
   }
 
-  /**
-   * Advance one frame. `collide` lets the world push the guide out of trunks.
-   * Returns whether the player is following (near enough and roughly behind).
-   */
-  update(
-    dt: number,
-    player: Pose,
-    collide?: (pos: { x: number; z: number }) => void,
-    /** Where the other guides are: the path drifts towards them so the routes converge. */
-    attractor?: { x: number; z: number } | null,
-  ): boolean {
+  /** Advance one frame. Returns whether the player is following this guide. */
+  update(dt: number, player: Pose, ctx: GuideContext): boolean {
     const p = this.params;
     const g = this.tuning.guides;
+    if (this.state === "hidden") return false;
 
-    if (this.state === "hidden") {
-      if (this.autoRespawn) {
-        this.respawnIn -= dt;
-        if (this.respawnIn <= 0) this.summon(player);
-      }
-      return false;
-    }
-
+    this.heading = ctx.pathHeading;
     const dx = player.x - this.x;
     const dz = player.z - this.z;
     const dist = Math.hypot(dx, dz);
@@ -141,6 +150,7 @@ export class GuideBehaviour {
       case "resting":
         this.alpha = Math.min(1, this.alpha + dt / p.fadeSeconds);
         this.facing += wrapAngle(towardPlayer - this.facing) * Math.min(1, dt * 2);
+        this.following = false;
         return false;
       case "fadingIn":
         this.alpha = Math.min(1, this.alpha + dt / p.fadeSeconds);
@@ -151,69 +161,56 @@ export class GuideBehaviour {
         break;
       case "waiting":
         this.timer += dt;
-        if (this.timer >= p.waitSeconds) this.state = "leading";
+        if (this.timer >= this.wait) this.state = "leading";
         break;
       case "leading":
-      case "looking": {
+      case "looking":
         this.lookTimer -= dt;
         if (this.state === "leading" && this.lookTimer <= 0 && dist < g.followRadiusMax) {
           this.state = "looking";
           this.timer = 0;
-        }
-        if (this.state === "looking") {
+        } else if (this.state === "looking") {
           this.timer += dt;
           if (this.timer >= p.lookBackSeconds) {
             this.state = "leading";
             this.lookTimer = p.lookBackEverySeconds * (0.7 + 0.6 * this.rng());
           }
-          break;
         }
-        // Pause if the player has fallen back beyond the follow radius.
-        // A darting guide (the rabbit) pauses between dashes, except when the player is close.
-        let darting = true;
-        if (p.dart) {
-          this.dartClock = (this.dartClock + dt) % (p.dart.moveSeconds + p.dart.pauseSeconds);
-          darting = this.dartClock < p.dart.moveSeconds || dist < g.followRadiusMin;
-        }
-        if (dist <= g.followRadiusMax && darting) {
-          this.wanderTimer -= dt;
-          if (this.wanderTimer <= 0) {
-            this.wander = (this.rng() * 2 - 1) * 12 * DEG; // radians per second
-            this.wanderTimer = 3 + this.rng() * 4;
+        // Hold the slot in the formation (still walking while looking back).
+        if (ctx.target) {
+          const tx = ctx.target.x - this.x;
+          const tz = ctx.target.z - this.z;
+          const d = Math.hypot(tx, tz);
+          const speed = Math.min(ctx.chaseSpeed, d * 3);
+          if (speed > 0.05) {
+            this.x += (tx / d) * speed * dt;
+            this.z += (tz / d) * speed * dt;
+            if (ctx.collide) {
+              const pos = { x: this.x, z: this.z };
+              ctx.collide(pos);
+              this.x = pos.x;
+              this.z = pos.z;
+            }
+            this.moving = true;
           }
-          this.heading += this.wander * dt;
-          if (attractor && Math.hypot(attractor.x - this.x, attractor.z - this.z) > g.convergeDistance) {
-            const bearing = Math.atan2(attractor.x - this.x, attractor.z - this.z);
-            this.heading += wrapAngle(bearing - this.heading) * Math.min(1, dt * g.attractPerSecond);
-          }
-          this.x += Math.sin(this.heading) * p.speed * dt;
-          this.z += Math.cos(this.heading) * p.speed * dt;
-          if (collide) {
-            const pos = { x: this.x, z: this.z };
-            collide(pos);
-            this.x = pos.x;
-            this.z = pos.z;
-          }
-          this.moving = true;
         }
         break;
-      }
       case "fadingOut":
         this.alpha = Math.max(0, this.alpha - dt / p.fadeSeconds);
         if (this.alpha <= 0) {
           this.state = "hidden";
-          this.respawnIn = lerp(g.respawnMinSeconds, g.respawnMaxSeconds, this.rng());
+          this.needsRespawn = true;
         }
         break;
     }
 
-    // Visual facing eases towards the player while looking back, else along the path.
-    const wantFacing = this.state === "looking" ? towardPlayer : this.heading;
+    // Visual facing eases towards the player while looking back, else along the way.
+    const wantFacing = this.state === "looking" ? towardPlayer : ctx.pathHeading;
     this.facing += wrapAngle(wantFacing - this.facing) * Math.min(1, dt * 4);
 
-    // Too far for too long: fade away and come back later (relapse is recoverable).
+    // Strayed from the whole group for too long: fade away and come back later (relapse is recoverable).
     if (this.state !== "fadingOut" && this.state !== "fadingIn") {
-      if (dist > g.loseDistance) this.farSeconds += dt;
+      if (!ctx.groupNear) this.farSeconds += dt;
       else this.farSeconds = 0;
       if (this.farSeconds >= g.loseSeconds) {
         this.state = "fadingOut";
@@ -221,9 +218,16 @@ export class GuideBehaviour {
       }
     }
 
-    // Following = near enough, visible, and the player is roughly behind the guide.
-    if (this.alpha < 0.5 || this.state === "fadingOut") return false;
-    const behind = Math.abs(wrapAngle(towardPlayer - this.heading)) >= g.followBehindMinDeg * DEG;
-    return dist <= g.followRadiusMax && behind;
+    // Following = near enough and roughly behind the guide. Once following, the
+    // test relaxes a little, so it doesn't flicker at the edge of the range.
+    if (this.alpha < 0.5 || this.state === "fadingOut") {
+      this.following = false;
+      return false;
+    }
+    const rel = Math.abs(wrapAngle(towardPlayer - ctx.pathHeading)); // 180° = directly behind
+    this.following = this.following
+      ? dist <= g.followRadiusMax + g.followKeepExtraRadius && rel >= g.followKeepBehindMinDeg * DEG
+      : dist <= g.followRadiusMax && rel >= g.followBehindMinDeg * DEG;
+    return this.following;
   }
 }

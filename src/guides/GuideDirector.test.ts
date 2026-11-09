@@ -6,94 +6,199 @@ import tuning from "../state/tuning.json";
 import type { Pose } from "./GuideBehaviour";
 
 const player: Pose = { x: 0, z: 0, yaw: 0 };
+const still = { vx: 0, vz: 0 };
 const make = (preset = INTENSITY_PRESETS.standard, seed = 4) => new GuideDirector(tuning, preset, createRng(seed));
 
-describe("GuideDirector", () => {
-  it("brings in the rabbit first, then the deer a minute later, then the third guide", () => {
-    const d = make();
-    let t = 0;
-    const times: Record<string, number> = {};
-    while (t < 600) {
-      d.update(0.5, t, 10, player);
-      for (const id of GUIDE_ORDER) if (d.guides[id].visible && !(id in times)) times[id] = t;
-      t += 0.5;
+/** Drive a director with a player that stays `back` metres behind the anchor, walking at the anchor's pace. */
+function followWell(d: GuideDirector, seconds: number, harmony: number, back = 5) {
+  let both = 0;
+  let all = 0;
+  let n = 0;
+  let p: Pose = { x: 0, z: 0, yaw: d.pathHeading };
+  for (let t = 0; t < seconds; t += 0.1) {
+    const h = d.pathHeading;
+    p = { x: d.anchor.x - back * Math.sin(h), z: d.anchor.z - back * Math.cos(h), yaw: h };
+    const v = { vx: Math.sin(h) * 1.5, vz: Math.cos(h) * 1.5 };
+    const f = d.update(0.1, 1000 + t, 10, p, v, harmony);
+    if (t > seconds / 2) {
+      n++;
+      if (f.size >= 2) both++;
+      if (f.size === 3) all++;
     }
-    expect(Object.keys(times)).toEqual(["rabbit", "deer", "support"]);
-    expect(times.rabbit).toBeGreaterThanOrEqual(INTENSITY_PRESETS.standard.guideFirstAppearSeconds - 0.5);
-    expect(times.deer - times.rabbit).toBeCloseTo(60, 0);
-    expect(times.support - times.deer).toBeCloseTo(60, 0);
-  });
+  }
+  return { both: both / n, all: all / n };
+}
 
+describe("guide arrival", () => {
   it("the first guide comes sooner at Gentle, or once Distress passes 60", () => {
     const gentle = make(INTENSITY_PRESETS.gentle);
-    gentle.update(0.5, 120, 10, player);
+    gentle.update(0.5, 120, 10, player, still, 0);
     expect(gentle.guides.rabbit.visible).toBe(true);
-
     const stressed = make();
-    stressed.update(0.5, 10, 61, player);
+    stressed.update(0.5, 10, 61, player, still, 0);
     expect(stressed.guides.rabbit.visible).toBe(true);
   });
 
-  it("later guides appear near the guides already there", () => {
+  it("the next guide comes only after following for a while, never on a timer", () => {
     const d = make();
-    d.summonNext(player, 0);
-    for (let t = 0; t < 12; t += 0.1) d.update(0.1, t, 10, { x: 0, z: 0, yaw: 0 });
-    const rabbit = d.guides.rabbit;
-    d.summonNext(player, 12);
-    const deer = d.guides.deer;
-    const gap = Math.hypot(deer.x - rabbit.x, deer.z - rabbit.z);
+    d.summonNext(player);
+    // Ten minutes of not following: nobody else arrives.
+    for (let t = 0; t < 600; t += 0.5) d.update(0.5, 300 + t, 10, { x: 0, z: -200, yaw: 0 }, still, 0);
+    expect(d.summonedCount).toBe(1);
+  });
+
+  it("arrives after 45 s of following, then the third after 60 s more", () => {
+    const d = make();
+    d.summonNext(player);
+    const arrivals: number[] = [];
+    let count = d.summonedCount;
+    let p: Pose = player;
+    for (let t = 0; t < 400; t += 0.1) {
+      const h = d.pathHeading;
+      p = { x: d.anchor.x - 5 * Math.sin(h), z: d.anchor.z - 5 * Math.cos(h), yaw: h };
+      d.update(0.1, 1000 + t, 10, p, { vx: Math.sin(h) * 1.5, vz: Math.cos(h) * 1.5 }, 0.6);
+      if (d.summonedCount !== count) {
+        count = d.summonedCount;
+        arrivals.push(t);
+      }
+    }
+    expect(arrivals).toHaveLength(2);
+    // Following only starts once the first guide has waited and the player is close, so allow some slack.
+    expect(arrivals[0]).toBeGreaterThan(tuning.guides.intro.secondAfterFollowSeconds);
+    expect(arrivals[0]).toBeLessThan(tuning.guides.intro.secondAfterFollowSeconds + 25);
+    expect(arrivals[1] - arrivals[0]).toBeGreaterThanOrEqual(tuning.guides.intro.thirdAfterFollowSeconds - 1);
+    expect(arrivals[1] - arrivals[0]).toBeLessThan(tuning.guides.intro.thirdAfterFollowSeconds + 10);
+  });
+
+  it("a newcomer appears beside the guides already there", () => {
+    const d = make();
+    d.summonNext(player);
+    d.summonNext(player);
+    const gap = Math.hypot(d.guides.deer.x - d.anchor.x, d.guides.deer.z - d.anchor.z);
     expect(gap).toBeGreaterThanOrEqual(tuning.guides.spawnNearAnchorMin - 1e-6);
     expect(gap).toBeLessThanOrEqual(tuning.guides.spawnNearAnchorMax + 1e-6);
   });
+});
 
-  it("the guides' routes converge: they end up walking together", () => {
+describe("leading: the guides guide", () => {
+  it("stay about 5 m ahead of a player who holds forward the whole time, and are never overtaken", () => {
     const d = make();
-    d.summonNext(player, 0);
-    d.summonNext(player, 0);
-    d.summonNext(player, 0);
-    // The player keeps up with the group: stand 6 m behind the centre of the guides.
-    let t = 0;
-    let followSum = 0;
-    let samples = 0;
-    while (t < 150) {
-      const gs = GUIDE_ORDER.map((id) => d.guides[id]);
-      const cx = gs.reduce((s, g) => s + g.x, 0) / 3;
-      const cz = gs.reduce((s, g) => s + g.z, 0) / 3;
-      const h = gs[1].heading;
-      const following = d.update(0.1, t, 10, { x: cx - 6 * Math.sin(h), z: cz - 6 * Math.cos(h), yaw: h });
-      if (t > 60) {
-        followSum += following.size;
-        samples++;
+    d.summonNext(player);
+    // The player walks straight along the way at walking speed, never stopping.
+    const pose: Pose = { x: 0, z: 0, yaw: d.pathHeading };
+    const walk = tuning.controls.walkSpeed;
+    let prev = { x: 0, z: 0 };
+    let minAhead = Infinity;
+    let followed = 0;
+    let n = 0;
+    for (let t = 0; t < 120; t += 0.1) {
+      // Walk towards the guide until close, then keep walking along the way.
+      const toward = Math.hypot(d.anchor.x - pose.x, d.anchor.z - pose.z) > 8 ? Math.atan2(d.anchor.x - pose.x, d.anchor.z - pose.z) : d.pathHeading;
+      pose.yaw = toward;
+      pose.x += Math.sin(pose.yaw) * walk * 0.1;
+      pose.z += Math.cos(pose.yaw) * walk * 0.1;
+      const v = { vx: (pose.x - prev.x) / 0.1, vz: (pose.z - prev.z) / 0.1 };
+      prev = { x: pose.x, z: pose.z };
+      const f = d.update(0.1, 1000 + t, 10, pose, v, 0.9);
+      if (t > 40) {
+        const ahead = (d.anchor.x - pose.x) * Math.sin(d.pathHeading) + (d.anchor.z - pose.z) * Math.cos(d.pathHeading);
+        minAhead = Math.min(minAhead, ahead);
+        n++;
+        if (f.size > 0) followed++;
       }
+    }
+    expect(minAhead).toBeGreaterThan(1.5); // never overtaken
+    expect(followed / n).toBeGreaterThan(0.9); // so holding forward is enough to follow
+  });
+
+  it("pauses while the player is far behind, and goes on once they catch up", () => {
+    const d = make();
+    d.summonNext(player);
+    const far: Pose = { x: d.anchor.x - 14 * Math.sin(d.pathHeading), z: d.anchor.z - 14 * Math.cos(d.pathHeading), yaw: d.pathHeading };
+    for (let t = 0; t < 12; t += 0.1) d.update(0.1, 1000 + t, 10, far, still, 0);
+    const held = { ...d.anchor };
+    for (let t = 0; t < 20; t += 0.1) d.update(0.1, 1012 + t, 10, far, still, 0);
+    expect(Math.hypot(d.anchor.x - held.x, d.anchor.z - held.z)).toBeLessThan(0.05);
+    // The player walks up to within a few metres: the guides move off again.
+    const near: Pose = { x: d.anchor.x - 4 * Math.sin(d.pathHeading), z: d.anchor.z - 4 * Math.cos(d.pathHeading), yaw: d.pathHeading };
+    for (let t = 0; t < 6; t += 0.1) d.update(0.1, 1032 + t, 10, near, { vx: Math.sin(d.pathHeading) * 1.8, vz: Math.cos(d.pathHeading) * 1.8 }, 0);
+    expect(Math.hypot(d.anchor.x - held.x, d.anchor.z - held.z)).toBeGreaterThan(2);
+  });
+});
+
+describe("harmony: the guides close ranks as the player gets in step", () => {
+  const twoGuides = () => {
+    const d = make();
+    d.summonNext(player);
+    d.summonNext(player);
+    return d;
+  };
+  const spreadAt = (harmony: number) => {
+    const d = twoGuides();
+    followWell(d, 60, harmony);
+    return Math.hypot(d.guides.rabbit.x - d.guides.deer.x, d.guides.rabbit.z - d.guides.deer.z);
+  };
+
+  it("at no harmony the guides are well apart, at full harmony they walk together", () => {
+    expect(spreadAt(0)).toBeGreaterThan(12);
+    expect(spreadAt(0.5)).toBeLessThan(spreadAt(0));
+    expect(spreadAt(1)).toBeLessThan(2);
+  });
+
+  it("following two at once is hard at first and gets easier as harmony grows", () => {
+    const share = (h: number) => {
+      const d = twoGuides();
+      return followWell(d, 120, h).both;
+    };
+    const low = share(0.05);
+    const mid = share(0.5);
+    const high = share(0.95);
+    expect(low).toBeLessThan(0.15);
+    expect(mid).toBeGreaterThan(low + 0.2);
+    expect(high).toBeGreaterThan(0.85);
+  });
+
+  it("following all three is harder than two, and also gets easy at high harmony", () => {
+    const three = () => {
+      const d = make();
+      d.summonNext(player);
+      d.summonNext(player);
+      d.summonNext(player);
+      return d;
+    };
+    expect(followWell(three(), 120, 0.1).all).toBeLessThan(0.2);
+    expect(followWell(three(), 120, 0.95).all).toBeGreaterThan(0.85);
+  });
+});
+
+describe("losing and regaining guides", () => {
+  it("a guide that faded because the player strayed returns 20–40 s later", () => {
+    const d = make();
+    d.summonNext(player);
+    const near = () => ({ x: d.anchor.x - 5 * Math.sin(d.pathHeading), z: d.anchor.z - 5 * Math.cos(d.pathHeading), yaw: d.pathHeading });
+    for (let t = 0; t < 10; t += 0.1) d.update(0.1, 1000 + t, 10, near(), still, 0);
+    const away: Pose = { x: d.anchor.x + 300, z: d.anchor.z, yaw: 0 };
+    let t = 0;
+    while (d.guides.rabbit.state !== "hidden" && t < 60) {
+      d.update(0.1, 1010 + t, 10, away, still, 0);
       t += 0.1;
     }
-    const gs = GUIDE_ORDER.map((id) => d.guides[id]);
-    const spread = Math.max(...gs.map((a) => Math.max(...gs.map((b) => Math.hypot(a.x - b.x, a.z - b.z)))));
-    expect(spread).toBeLessThan(12);
-    // After a minute of following, a player keeping up with the group follows about two or three at once.
-    expect(followSum / samples).toBeGreaterThan(1.5);
-  });
-
-  it("the rabbit darts: it moves in bursts with pauses", () => {
-    const d = make();
-    d.summonNext(player, 0);
-    const r = d.guides.rabbit;
-    const near = () => ({ x: r.x - 6 * Math.sin(r.heading), z: r.z - 6 * Math.cos(r.heading), yaw: r.heading });
-    for (let t = 0; t < 10; t += 0.1) d.update(0.1, t, 10, near());
-    let moving = 0;
-    let still = 0;
-    for (let t = 10; t < 40; t += 0.1) {
-      d.update(0.1, t, 10, near());
-      if (r.state === "leading") r.moving ? moving++ : still++;
+    expect(d.guides.rabbit.state).toBe("hidden");
+    let back = 0;
+    while (!d.guides.rabbit.visible && back < 60) {
+      d.update(0.1, 1100 + back, 10, away, still, 0);
+      back += 0.1;
     }
-    expect(moving).toBeGreaterThan(0);
-    expect(still).toBeGreaterThan(0);
+    expect(back).toBeGreaterThanOrEqual(19);
+    expect(back).toBeLessThanOrEqual(41);
+    // It comes back near the player, ahead of them.
+    expect(Math.hypot(d.guides.rabbit.x - away.x, d.guides.rabbit.z - away.z)).toBeLessThan(20);
   });
 
-  it("in the field the guides rest close to the player and never leave", () => {
+  it("in the meadow the guides rest close to the player and never leave", () => {
     const d = make();
     d.restAll({ x: 100, z: 100 });
-    for (let t = 0; t < 120; t += 0.1) d.update(0.1, t, 5, { x: 100, z: 100, yaw: 0 });
+    for (let t = 0; t < 120; t += 0.1) d.update(0.1, 1000 + t, 5, { x: 100, z: 100, yaw: 0 }, still, 1);
     for (const id of GUIDE_ORDER) {
       const g = d.guides[id];
       expect(g.state).toBe("resting");

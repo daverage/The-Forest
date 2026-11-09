@@ -17,6 +17,8 @@ export interface VisualInputs {
   light: number;
   /** 0–1 build-up of the rabbit: thins the fog and lifts the ambient light. */
   rabbit: number;
+  /** 0–1 harmony: guides in step lighten the atmosphere, as Light does. */
+  sync: number;
   /** 0–1: forest (0) to sunlit meadow (1). */
   field: number;
   brightness: number;
@@ -34,7 +36,8 @@ const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
 export function visualParams(i: VisualInputs, tuning: Tuning): VisualParams {
   const v = tuning.visual;
   const d = clamp01(i.distress / 100);
-  const l = clamp01(i.light / 100);
+  // The atmosphere lightens with Light, and also as the guides come into step.
+  const l = Math.max(clamp01(i.light / 100), tuning.harmony.visualWeight * clamp01(i.sync));
   const f = clamp01(i.field);
 
   let visibility = lerp(v.visibilityCalm, v.visibilityPeak, d);

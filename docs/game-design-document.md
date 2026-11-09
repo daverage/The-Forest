@@ -120,7 +120,7 @@ No score, no completion time, no "share your result" button.
 | --- | --- | --- |
 | Rabbit | Medication, as prescribed | Small, quick, easy to lose; works best when followed consistently |
 | Deer | Talking therapy (CBT / ERP) | Slower, steadier; the effect builds the longer you follow |
-| Third guide (working choice: fox; a bird is possible) | Friends and family: reaching out and letting people help | Shows recovery is not only clinical |
+| Fox (third guide) | Friends and family: reaching out and letting people help | Shows recovery is not only clinical |
 
 The guides stay unlabelled during play. The meaning is revealed only at the end, so nobody is told they must take medication to get out. The end card says plainly that different people need different combinations, and decisions about medication belong with a GP or psychiatrist.
 
@@ -176,8 +176,8 @@ The whole game runs on one hidden number, **Distress (0–100)**, and one earned
 | 0. Threshold | 0:00–0:45 | Content note, headphones prompt, intensity choice. Fade in at dusk at the forest edge. Birdsong fades as you enter. | 0 | 0 |
 | 1. Unease | 0:45–3:00 | Paths look the same. First voices: single whispers, far apart, behind you. Low drone enters. | 10 → 35 | 0 |
 | 2. Spiral | 3:00–6:00 | Voices overlap, get louder, closer. Standing still blurs vision. Chasing a voice makes it jump behind you. Running gives partial relief. | 35 → 75 | 0 |
-| 3. Glimmer | from \~4:00 | A faint glowing rabbit appears at the edge of vision, then the deer, then the third guide. They wait briefly, then move. | varies | starts rising |
-| 4. Following | 6:00–12:00 | Following one guide helps a little. Two helps more. Only all three, sustained, opens the way. Losing them lets the dark creep back slowly. | falls | 0 → 100 |
+| 3. Glimmer | from ~4:00 | The rabbit appears at the edge of vision and waits. It leads only once the player walks up to it. | varies | starts rising |
+| 4. Following | 6:00–12:00 | The guides arrive one at a time, each only after the player has followed for a while: the deer after about 45 s of following, the fox after about 60 s more. Following one is easy. Following two, then three, is hard at first, because the guides stay well apart; it gets easier as the player keeps following and the guides come into step. Harmony (see Guides) lightens the forest and, once it is high enough, opens the way. | falls | 0 → 100 |
 | 5. Edge | Light ≥ 85 for 60 s, and every guide followed at least once | From the moment the exit unlocks, trees thin out ahead along the guides' path (full forest within 10 m, none by 70 m) and warm light breaks through. Distress eases to about 15 and Light stays full. The voices shrink to one distant, quiet, echoey line every 9–14 s, never fully silent. | ~15 | 100 |
 | 6. Field | end | At 75 m along the path the meadow begins: open sunlit grass, wildflowers, birdsong every few seconds. Distress eases to about 5. The guides settle 5–9 m away and rest. The player can walk freely for as long as they like; the dark tree line stays behind them. After 20 s a quiet button, "I'm ready to finish", appears; nothing ends by itself (no timers). It leads to aftercare, which reveals what the guides meant. | ~5 | 100 |
 
@@ -194,9 +194,9 @@ Each mechanic maps to a real feature of anxiety or OCD. Starting values are belo
 | Standing still | After 2 s still, Distress rises faster, vision blurs and narrows, voices get louder and closer. | Rumination; freezing | +3 / s; blur up to 60% at Distress 100 |
 | Running | Distress falls, but only to a floor; stamina limits it. Voices drop to roughly half volume but stay clearly audible. | Avoidance and distraction help short-term but don't resolve anything | −2 / s down to a floor of 40; 8 s stamina, 6 s recovery |
 | Chasing a voice | If the camera faces a voice source within 25° for 0.8 s, that voice relocates behind or beside the player and Distress spikes. | Checking, reassurance seeking: engaging the thought feeds it | Relocate to 150–210° or ±90° from facing; +6 Distress per chase |
-| Following a guide | Staying within the guide's follow radius and roughly behind it raises Light. Each guide also has its own effect. Guides move at a steady pace and pause if you fall back. | Treatment works when you keep choosing it | Radius 3–10 m; Light +0.15 / s per guide followed, +0.05 / s bonus with all three (0 → 85 in about 3 min with all three, about 9 min with one) |
-| Losing a guide | If you stray beyond 25 m for 10 s, the guide fades and reappears elsewhere 20–40 s later. While no guide at all is being followed, Light drains. | Stopping treatment; relapse is possible and recoverable | Light −0.5 / s while following none |
-| Exit | Light ≥ 85 held for 60 s, and every guide followed at least once (not necessarily at the same time), spawns the forest edge ahead along the guides' path. | Recovery needs consistency over time, and more than one kind of help | Configurable |
+| Following a guide | The guides lead along one straight way and stay about 5 m ahead of the player: they match the player's pace, pause if they fall back and move on faster if they run. Following means being within 10 m of a guide and roughly behind it. It raises Light, and harmony. Each guide also has its own effect. | Treatment works when you keep choosing it | Radius 3–10 m; Light +0.1 / s per guide followed, multiplied by (1 + harmony) |
+| Losing a guide | If the player strays beyond 25 m from the whole group for 10 s, the guides fade and return 20–40 s later near the player, ahead of them. Harmony fades slowly (about a third as fast as it builds). Following one guide never makes the others fade. | Stopping treatment; relapse is possible and recoverable | Harmony −0.0015 / s while following none; Light −0.5 / s while following none |
+| Exit | All of: Light ≥ 85 held for 60 s, harmony ≥ 0.85 (the guides walking as one), and every guide followed at least once. Then the forest edge appears ahead along the guides' way and they lead the player to the meadow. | Recovery needs consistency over time, and more than one kind of help working together | Configurable |
 
 **Voices escalate in three ways at once:** more voices active at the same time (1 → 6), shorter gaps between lines (8 s → 1 s), and louder, closer, more processed sound (reverb, pitch drift, distortion). Each is driven by Distress, so the player feels a smooth climb rather than steps.
 
@@ -208,21 +208,30 @@ Three glowing animals each fix a different part of the experience, so the player
 
 | Guide | Effect while followed | Rates | Behaviour | Look |
 | --- | --- | --- | --- | --- |
-| Rabbit (medication) | Forest gets lighter: fog thins, ambient light rises, music loses its harshest layer | Fog density −40% at full | Fast and darting; pauses often; easy to lose if you look away | Small, soft white-gold glow, light trail of motes |
+| Rabbit (medication) | Forest gets lighter: fog thins, ambient light rises, music loses its harshest layer | Fog density −40% at full | Darts ahead of the group and falls back; calms as harmony rises | Small, soft white-gold glow, light trail of motes |
 | Deer (therapy) | Voices weaken: fewer, quieter, further away, less processed | Distress −2.5 / s at full effect, easing Distress down to a floor of 25 but not erasing it; effect builds from 30% to 100% over 30 s of following; voice count −1 every 20 s of following | Slow and steady; turns to look back at you; effect builds the longer you stay | Tall, pale blue-silver glow, calm idle |
-| Third guide, e.g. robin or fox (friends and family) | Warmth: a gentle melodic layer, birdsong returns in fragments, blur clears faster | Distress floor drops from 40 to 10 | Appears near the other guides; sometimes leads you towards them | Warm amber glow |
+| Fox (friends and family) | Warmth: a gentle melodic layer, birdsong returns in fragments, blur clears faster | Distress floor drops from 40 to 10 | Appears near the other guides; sometimes leads you towards them | Warm amber glow |
 
-**Working choice for the third guide: a fox** (low, long, pointed ears, a brush of a tail, warm amber). It reuses the four-legged guide system and is told apart from the deer by shape and motion. Robin and owl stay open (see Open questions); only the model and its chime would change.
+**The third guide is a fox (decided).** Low and long, pointed ears, a brush of a tail, warm amber. It reuses the four-legged guide system and is told apart from the deer by shape and motion.
 
-**Rabbit movement.** Darting: it moves for 2.5 s at 2.2 m/s, then pauses for 1.5 s (so it averages slower than a walking player). It never pauses while the player is within 3 m, so it can't be overtaken by accident.
+**Rabbit movement.** The rabbit darts: it runs a few metres ahead of the group and falls back, over and over. Harmony calms it until it keeps pace with the others.
 
-**Convergence.** Each guide's path drifts towards the centre of the others whenever it is more than 7 m from them. Later guides appear 5–9 m from a guide that is already there. In testing, a player keeping up with the group follows two or three at once after about a minute.
+**Harmony: how the guides come into step.** The guides know what the others are doing. They walk as one group along a single straight way (the way out), each holding a slot around an invisible anchor that stays about 5 m ahead of the player. Harmony is a number from 0 to 1 that decides how far apart the slots are:
 
-**How guides appear.** The rabbit appears first, around 4 minutes in (2 minutes at Gentle) or when Distress first passes 60, whichever comes first. The deer follows about 60 s later, then the third guide. Each first appears at the edge of vision and waits about 5 s (10 s at Gentle) before moving, so it is noticed but not forced.
+- **It is earned by following consistently.** Following one guide adds 0.0017 a second, two guides twice that, three guides three times. It fades at 0.0015 a second when no guide is followed, so a lapse costs something but is recoverable, and following only now and then still gets there, slowly.
+- **At 0 the guides are ~32 m apart** (breathing in and out by a quarter every 20 s), so a player next to one can't also be near the others. Following two or three together is hard.
+- **As harmony rises the slots close in**, so following several is a matter of staying close to the group rather than of skill. Past about 0.85 they walk as one, a few metres apart, and the rabbit stops darting.
+- **Following one guide never costs the others:** they stay, wait and walk on, and the player can switch.
 
-**Following more than one.** Guides drift towards each other over time so the player can follow two or three at once. Paths are generated so their routes converge within about 2 minutes of following.
+This answers "how can anyone follow three things that aren't in step?": at first they can't, and they aren't meant to. They choose one and stay with it. The guides come together because the player stayed.
 
-**Waiting.** A guide appears 12–16 m away, outside its 10 m follow radius, so it stays where it is, calmly, until the player chooses to walk up to it. Only then does it start to lead. The player is never chased, called or herded.
+**How the player can tell it is working** (always by shape, motion and sound, never a number): the guides drift closer together; their glows, which pulse at different rhythms, come to pulse together; their chimes, slightly out of tune and ragged at first, come into tune and then ring together as a D major chord; the forest lightens (fog pulls back, the sky warms); and Light rises faster.
+
+**How guides appear.** The rabbit appears first, around 4 minutes in (2 minutes at Gentle) or when Distress first passes 60, whichever comes first. It waits at the edge of vision. **The next guide arrives only after the player has followed for a while, never on a timer:** the deer after about 45 s of following, the fox after about 60 s more (following any guide counts). If the player never follows, no more guides come. Each newcomer appears beside the group and joins its formation.
+
+**Following more than one.** See Harmony above. In a simulation of a first-time player who steers at the nearest guide and holds forward the whole time, the way out opens about 10 minutes in at Standard and 8 at Gentle; someone who follows only half the time takes longer; someone who ignores the guides never reaches it, and no further guides come.
+
+**Waiting.** The first guide appears 12–16 m away, outside its 10 m follow radius, so it stays where it is, calmly, until the player chooses to walk up to it. Only then does it start to lead, always away from the player and no faster than they walk. The player is never chased, called or herded.
 
 **Choosing.** Guides never call the player, never move towards them for long, and never block their path. The player has to decide to go after them every time one is lost. This is the core point: help is there, and it needs to be chosen and kept up.
 
@@ -549,9 +558,8 @@ Total: about 18 weeks part-time.
 
 ## Open questions
 
-- [ ] Which animal is which? Current draft: rabbit = medication, deer = therapy, third guide = friends and family.
+- [x] Which animal is which? Decided: rabbit = medication, deer = therapy, fox = friends and family.
 - [ ] Final name. Options: The Forest, Undergrowth, Follow the Light, The Way Out.
-- [ ] Third guide animal: robin, fox or owl? (Working choice: fox.)
 - [ ] Who records the voices, and how many speakers can you get?
 - [ ] Will you compose the music stems yourself?
 - [ ] Which clinician and which lived-experience group will review the voice script (OCD-UK, Mind, a local NHS talking-therapies service)?
