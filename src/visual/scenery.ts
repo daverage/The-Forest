@@ -343,17 +343,22 @@ export class Scenery {
     // A pine: bare trunk, then a wide, flat, umbrella-like top.
     const pine = coneStack(scene, "pineCrown", { start: sc.pine.crownStart, tiers: sc.pine.tiers, tierHeight: sc.pine.tierHeight, step: sc.pine.step, radius: sc.pine.radius, taper: sc.pine.taper, tess: 10 });
     pine.material = crownMat("pineNeedles");
-    // A birch: a few rounded clusters of leaves.
-    const leaves: Mesh[] = [];
-    for (let i = 0; i < sc.birchLeaves.clusters; i++) {
-      const a = (i / sc.birchLeaves.clusters) * Math.PI * 2;
-      const ball = CreateSphere(`leaf${i}`, { diameter: sc.birchLeaves.radius * (1.3 + 0.5 * ((i * 7) % 3) / 2), segments: 4 }, scene);
-      ball.position.set(Math.sin(a) * 0.7 * (i % 2 ? 1 : 0.5), sc.birchLeaves.height + (i % 3) * 0.9, Math.cos(a) * 0.7 * (i % 2 ? 1 : 0.5));
-      leaves.push(ball);
+    // A birch: pale and bare in the upper trunk, with thin branches reaching out and up (the round leaf balls it once had
+    // looked out of place against everything else in the forest).
+    const twigs: Mesh[] = [];
+    for (let i = 0; i < sc.birchBranches.count; i++) {
+      const len = sc.birchBranches.length * (1 - 0.06 * i);
+      const twig = CreateCylinder(`twig${i}`, { height: len, diameterBottom: 0.07, diameterTop: 0.01, tessellation: 4 }, scene);
+      twig.bakeTransformIntoVertices(Matrix.Translation(0, len / 2, 0));
+      twig.rotation.z = (i % 2 ? -1 : 1) * (0.55 + 0.07 * (i % 4)); // angled upward, like a birch
+      twig.rotation.y = i * 2.1;
+      twig.position.y = sc.birchBranches.start + i * sc.birchBranches.step;
+      twig.bakeCurrentTransformIntoVertices();
+      twigs.push(twig);
     }
-    const birchCrown = Mesh.MergeMeshes(leaves, true, true) as Mesh;
+    const birchCrown = Mesh.MergeMeshes(twigs, true, true) as Mesh;
     birchCrown.name = "birchCrown";
-    birchCrown.material = crownMat("birchLeaves");
+    birchCrown.material = crownMat("birchBranches");
     // A dead tree: a few bare branches sticking out of the upper trunk.
     const sticks: Mesh[] = [];
     for (let i = 0; i < sc.snag.branches; i++) {
@@ -523,7 +528,7 @@ export class Scenery {
       const crown = (sy: number, sw: number) => treeAt(t.x, t.z, t.scale * sw, sy, t.scale * sw, spin, look.leanX, look.leanZ);
       if (kind === "birch") {
         birchTrunks.push({ m: trunk, c: tint(this.tinted(sc.birchTrunkColor, this.means.birch), k, sc.trunkColorVariation) });
-        crowns.birch.push({ m: crown(look.height, 1), c: tint(sc.birchLeaves.color, k, sc.birchLeaves.colorVariation) });
+        crowns.birch.push({ m: crown(look.height, 1), c: tint(sc.birchBranches.color, k, 0.25) });
       } else if (kind === "snag") {
         trunks.push({ m: trunk, c: tint(this.tinted(sc.snag.trunkColor, this.means.bark), k, sc.trunkColorVariation) });
         crowns.snag.push({ m: crown(look.height, 1), c: tint(sc.snag.color, k, 0.3) });
