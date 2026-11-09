@@ -22,9 +22,11 @@ const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies(
 mkdirSync(pathJoin(root, "public/models"), { recursive: true });
 
 // source file -> output name, and the animations to keep (by exact name)
+// `keep` maps the clip's name (the end of it) to the name the game uses; `dropMeshes` are removed (the rabbit's fur shell).
 const MODELS = [
-  { src: "QFox", out: "fox", keep: ["Walk", "Idle"] },
-  { src: "QDeer", out: "deer", keep: ["Walk", "Idle"] },
+  { src: "QFox", out: "fox", keep: { Walk: "Walk", Idle: "Idle" } },
+  { src: "QDeer", out: "deer", keep: { Walk: "Walk", Idle: "Idle" } },
+  { src: "Rabbit", out: "rabbit", keep: { "|Running": "Walk", "|Sitting.000": "Idle" }, dropMeshes: ["Fur"] },
 ];
 
 for (const m of MODELS) {
@@ -33,7 +35,15 @@ for (const m of MODELS) {
     prim.setMaterial(null);
     for (const sem of prim.listSemantics()) if (sem.startsWith("TEXCOORD") || sem.startsWith("COLOR")) prim.setAttribute(sem, null);
   }
-  for (const anim of doc.getRoot().listAnimations()) if (!m.keep.includes(anim.getName())) anim.dispose();
+  for (const node of doc.getRoot().listNodes()) if (node.getMesh() && (m.dropMeshes ?? []).some((d) => node.getName().startsWith(d) || node.getMesh().getName().startsWith(d))) {
+    node.setMesh(null);
+  }
+  for (const anim of doc.getRoot().listAnimations()) {
+    const name = anim.getName();
+    const key = Object.keys(m.keep).find((k) => (k.startsWith("|") ? name.endsWith(k) : name === k));
+    if (key) anim.setName(m.keep[key]);
+    else anim.dispose();
+  }
   // The source is meshopt-compressed; write it uncompressed so the game needs no decoder.
   for (const ext of doc.getRoot().listExtensionsUsed()) if (ext.extensionName === "EXT_meshopt_compression") ext.dispose();
   // One primitive per mesh: one draw call.
