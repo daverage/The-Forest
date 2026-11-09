@@ -1,16 +1,17 @@
 #!/usr/bin/env python3
 """
-Placeholder whispered voice lines, made with eSpeak NG (no account, no network).
+Placeholder whispered voice lines, made offline with Kokoro or eSpeak NG.
 
-Each line in src/audio/voiceLines.json is spoken by three different eSpeak "whisper" voices,
-stacked in near-unison so no single voice is identifiable (the GDD's genderless, echoey,
+Each line in src/audio/voiceLines.json is spoken by three stock voices, converted to a
+whisper and aligned in near-unison (the GDD's genderless, echoey,
 "from nowhere" whisper), lightly breathed, and written twice: a dry take and a wet take with a
 pure echo-and-reverb return (three echoes and a dark 4.5 s tail) that the game mixes under it. Output: Opus in OGG, with an AAC
 fallback (audio-only MP4, .mp4: the same AAC as .m4a, and a type every static host serves) for older
 iOS Safari, plus manifest.json, in public/audio/voices/.
 
 This is a stand-in until real recordings exist (docs/voice-recording-kit.md). It is
-deterministic. Needs: python3 -m venv v && v/bin/pip install numpy scipy espeakng-loader, and ffmpeg.
+deterministic for a given engine/model. Needs numpy, scipy, espeakng-loader and ffmpeg;
+Kokoro also needs kokoro-onnx and model/voice files in KOKORO_DIR (see CLAUDE.md).
 
     v/bin/python tools/make-whispers.py            # all lines
     v/bin/python tools/make-whispers.py --spectrogram doubt-1-01   # also write a PNG to check it is a whisper
@@ -20,6 +21,9 @@ from pathlib import Path
 
 import numpy as np
 from scipy import signal
+from scipy.linalg import solve_toeplitz
+from scipy.ndimage import gaussian_filter1d
+from scipy.spatial.distance import cdist
 
 import espeakng_loader
 
@@ -93,56 +97,144 @@ def kokoro_speak(text: str, voice: str, speed: float) -> np.ndarray:
 
 
 def trim(x: np.ndarray, floor: float = 0.01) -> np.ndarray:
-    idx = np.flatnonzero(np.abs(x) > floor * np.abs(x).max())
-    return x[idx[0] : idx[-1] + 1]
+    idx = np.flatnonzero(np.abs(x) > floor * np.max(np.abs(x), initial=0))
+    return x[idx[0] : idx[-1] + 1] if len(idx) else x.copy()
+
+
+def peak_normalize(x: np.ndarray, level: float = PEAK) -> np.ndarray:
+    peak = np.max(np.abs(x), initial=0)
+    return x * (level / peak) if peak > 0 else x.copy()
 
 
 def devoice(x: np.ndarray, rng: np.random.Generator) -> np.ndarray:
     """
-    Turn speech into a true whisper. eSpeak's whisper voice still keeps a trace of pitch, so
-    keep only the spectral envelope (smoothed across frequency, which removes the harmonics)
-    and use it to shape real white noise (a noise vocoder). Shaping real noise, rather than
-    giving the speech random phases, avoids the rough, buzzing, distorted sound that
-    random-phase resynthesis makes. Words stay intelligible; the pitch is gone.
+    Replace voiced excitation with noise shaped by a short-time LPC vocal-tract model.
+    LPC retains vowel resonances without the old 732 Hz frequency blur. A smooth voicing
+    decision leaves unvoiced consonants (and native whispers) intact instead of vocoding
+    them again. This is an offline approximation, not a substitute for recorded whispers.
     """
-    nper, hop = 1024, 256
-    kernel = np.ones(17) / 17
-    _, _, Z = signal.stft(x, SR, nperseg=nper, noverlap=nper - hop)
-    env = np.apply_along_axis(lambda col: np.convolve(col, kernel, mode="same"), 0, np.abs(Z))
-    noise = rng.standard_normal(len(x))
-    _, _, N = signal.stft(noise, SR, nperseg=nper, noverlap=nper - hop)
-    n_env = np.apply_along_axis(lambda col: np.convolve(col, kernel, mode="same"), 0, np.abs(N)) + 1e-9
-    _, y = signal.istft(N * (env / n_env), SR, nperseg=nper, noverlap=nper - hop)
-    y = y[: len(x)]
-    return y * (np.abs(x).max() / max(1e-9, np.abs(y).max()))
+    if not np.any(x):
+        return x.copy()
+    length = len(x)
+    nper, hop, order = 1024, 256, 48
+    pitch_window = 2048
+    x = np.pad(x, (0, max(0, pitch_window - length)))
+    _, _, source = signal.stft(x, SR, nperseg=nper, noverlap=nper - hop)
+    frames = np.fft.irfft(source, n=nper, axis=0)
+    _, _, pitch_spectrum = signal.stft(x, SR, nperseg=pitch_window, noverlap=pitch_window - hop)
+    pitch_frames = np.fft.irfft(pitch_spectrum, n=pitch_window, axis=0)
+    ac = np.fft.irfft(np.abs(np.fft.rfft(pitch_frames, n=2 * pitch_window, axis=0)) ** 2, axis=0)
+    # Correct the Hann window's attenuation at long lags, otherwise low voices look unvoiced.
+    window = signal.get_window("hann", pitch_window)
+    window_ac = signal.correlate(window, window, mode="full")[pitch_window - 1:]
+    lags = slice(int(SR / 500), int(SR / 50))
+    correction = window_ac[lags] / window_ac[0]
+    periodic = np.max(ac[lags] / np.maximum(ac[0] * correction[:, None], 1e-20), axis=0)
+    voiced = gaussian_filter1d(np.clip((periodic - 0.35) / 0.3, 0, 1), 1)
+
+    # Pre-emphasis lets LPC describe higher formants as well as the loud low frequencies.
+    frames = signal.lfilter([1, -0.95], [1], frames, axis=0)
+    ac = np.fft.irfft(np.abs(np.fft.rfft(frames, n=2 * nper, axis=0)) ** 2, axis=0)
+    ac[0] *= 1.001  # regularize the prediction solve, including nearly silent frames
+    _, _, noise = signal.stft(rng.standard_normal(len(x)), SR, nperseg=nper, noverlap=nper - hop)
+    converted = source.copy()
+    deemphasis = np.abs(1 - 0.95 * np.exp(-2j * np.pi * np.arange(nper // 2 + 1) / nper))
+    for col in range(source.shape[1]):
+        if voiced[col] < 1e-3 or ac[0, col] < 1e-20:
+            continue
+        prediction = solve_toeplitz(ac[:order, col], -ac[1:order + 1, col])
+        # Slight bandwidth expansion keeps narrow LPC resonances from ringing.
+        coefficients = np.r_[1, prediction] * 0.99 ** np.arange(order + 1)
+        envelope = 1 / np.maximum(np.abs(np.fft.rfft(coefficients, n=nper)) * deemphasis, 1e-8)
+        shaped = noise[:, col] * envelope
+        gain = np.sqrt(np.sum(np.abs(source[:, col]) ** 2) / max(np.sum(np.abs(shaped) ** 2), 1e-20))
+        converted[:, col] = (1 - voiced[col]) * source[:, col] + voiced[col] * shaped * gain
+    _, y = signal.istft(converted, SR, nperseg=nper, noverlap=nper - hop)
+    return y[:length]
 
 
 def fit(x: np.ndarray, length: int) -> np.ndarray:
-    """Stretch to a length (a small speed change also shifts the voice, which helps it sound like someone else)."""
+    """Match the overall phrase duration before aligning its internal timing."""
     return signal.resample(x, length)
+
+
+def align_take(x: np.ndarray, reference: np.ndarray) -> np.ndarray:
+    """Align speech transitions with constrained DTW; never add random duration drift."""
+    x = fit(x, len(reference))
+    if len(x) < 1024 or not np.any(x) or not np.any(reference):
+        return x
+
+    def features(audio):
+        f, times, spectrum = signal.stft(audio, SR, nperseg=1024, noverlap=583, nfft=2048)
+        power = np.abs(spectrum) ** 2
+        edges = np.geomspace(100, 7500, 17)
+        bands = np.array([power[(f >= lo) & (f < hi)].mean(axis=0) for lo, hi in zip(edges[:-1], edges[1:])])
+        bands = gaussian_filter1d(np.log(bands + max(power.max() * 1e-5, 1e-20)), 1, axis=1)
+        # Remove each voice's average spectral colour; compare its changes over time.
+        bands = (bands - bands.mean(axis=1, keepdims=True)) / np.maximum(bands.std(axis=1, keepdims=True), 0.5)
+        return times * SR, bands.T
+
+    times, ref_features = features(reference)
+    _, take_features = features(x)
+    costs = cdist(ref_features, take_features, metric="sqeuclidean")
+    count = len(times)
+    totals = np.full((count, count), np.inf)
+    previous = np.zeros((count, count), dtype=np.uint8)
+    totals[0, 0] = costs[0, 0]
+    steps = ((1, 1), (1, 2), (2, 1))  # no stationary time or repeated audio samples
+    radius = max(3, int(count * 0.12))
+    for i in range(1, count):
+        for j in range(max(1, i - radius), min(count, i + radius + 1)):
+            choices = [totals[i - a, j - b] + costs[i, j] * (a + b) / 2
+                       if i >= a and j >= b else np.inf for a, b in steps]
+            step = int(np.argmin(choices))
+            totals[i, j], previous[i, j] = choices[step], step
+    i = j = count - 1
+    path = [(i, j)]
+    while i or j:
+        a, b = steps[previous[i, j]]
+        i, j = i - a, j - b
+        path.append((i, j))
+    path = np.array(path[::-1])
+    ref_samples, take_samples = times[path[:, 0]], times[path[:, 1]]
+    inside = (ref_samples > 0) & (ref_samples < len(x) - 1)
+    _, frame_times, spectrum = signal.stft(x, SR, nperseg=1024, noverlap=768)
+    frame_samples = frame_times * SR
+    positions = np.interp(frame_samples, np.r_[0, ref_samples[inside], len(x) - 1],
+                          np.r_[0, np.clip(take_samples[inside], 0, len(x) - 1), len(x) - 1])
+    # Retiming magnitudes preserves the whisper's formant frequencies. Resampling the
+    # waveform along the DTW path would shift them with every local speed change.
+    magnitude = np.array([np.interp(positions, frame_samples, row) for row in np.abs(spectrum)])
+    warped = magnitude * np.exp(1j * np.angle(spectrum))
+    _, aligned = signal.istft(warped, SR, nperseg=1024, noverlap=768)
+    return aligned[:len(reference)]
 
 
 def whisper_stack(text: str, rng: np.random.Generator) -> np.ndarray:
     if ENGINE == "kokoro":
         voices = KOKORO_VOICES
-        takes = [devoice(trim(kokoro_speak(text, v, sp)), rng) for v, sp, _ in voices]
+        takes = [trim(kokoro_speak(text, v, sp)) for v, sp, _ in voices]
     else:
         voices = VOICES
-        takes = [devoice(trim(speak(text, v, wpm)), rng) for v, wpm, _ in voices]
+        takes = [trim(speak(text, v, wpm)) for v, wpm, _ in voices]
+    if any(not np.any(t) for t in takes):
+        raise ValueError(f"TTS produced an empty or silent take for {text!r}")
+    # Detect/replace voicing before time warping can obscure the original pitch periods.
+    takes = [devoice(t, rng) for t in takes]
     target = int(np.median([len(t) for t in takes]))
-    mix = np.zeros(target + int(0.06 * SR))
-    for (_, _, gain), t in zip(voices, takes):
-        t = fit(t, int(target * rng.uniform(0.95, 1.05)))
-        offset = int(rng.uniform(0.0, 0.025) * SR)  # tens of ms apart: near-unison
-        n = min(len(t), len(mix) - offset)
-        mix[offset : offset + n] += t[:n] * gain
+    reference = fit(takes[0], target)
+    takes = [reference] + [align_take(t, reference) for t in takes[1:]]
+    offsets = [0] + [int(rng.uniform(0.008, 0.025) * SR) for _ in takes[1:]]
+    mix = np.zeros(max(offset + len(t) for offset, t in zip(offsets, takes)))
+    for (_, _, gain), t, offset in zip(voices, takes, offsets):
+        mix[offset:offset + len(t)] += t * gain
     # Band-limit like a close whisper, then add a little breath that follows the speech.
     sos = signal.butter(4, [140, 7500], btype="band", fs=SR, output="sos")
     mix = signal.sosfilt(sos, mix)
     env = signal.sosfilt(signal.butter(2, 12, btype="low", fs=SR, output="sos"), np.abs(mix))
     breath = signal.sosfilt(signal.butter(4, [2200, 6500], btype="band", fs=SR, output="sos"), rng.standard_normal(len(mix)))
-    mix = mix + breath * env * 0.35
-    return mix / np.abs(mix).max() * PEAK  # no saturation: it was the distortion
+    mix = mix + breath * env * 0.08
+    return peak_normalize(mix)
 
 
 def wet(dry: np.ndarray, rng: np.random.Generator) -> np.ndarray:
@@ -156,17 +248,26 @@ def wet(dry: np.ndarray, rng: np.random.Generator) -> np.ndarray:
     t = np.arange(tail_len) / SR
     tail = rng.standard_normal(tail_len) * np.exp(-t / 1.25)
     tail = signal.sosfilt(signal.butter(2, 2400, btype="low", fs=SR, output="sos"), tail)
-    ir = np.zeros(tail_len)
-    ir[int(0.05 * SR) :] += tail[: tail_len - int(0.05 * SR)] * 0.45  # a short pre-delay, then the tail
+    echoes = np.zeros(tail_len)
     for delay, gain, cutoff in ((0.11, 0.55, 5000), (0.27, 0.38, 3200), (0.52, 0.26, 2200)):
         tap = np.zeros(tail_len)
         tap[int(delay * SR)] = gain
-        ir += signal.sosfilt(signal.butter(2, cutoff, btype="low", fs=SR, output="sos"), tap)
+        echoes += signal.sosfilt(signal.butter(2, cutoff, btype="low", fs=SR, output="sos"), tap)
+    reverb = np.zeros(tail_len)
+    pre_delay = int(0.05 * SR)
+    reverb[pre_delay:] = tail[:-pre_delay]
+    band = signal.butter(2, [200, 6000], btype="band", fs=SR, output="sos")
+    echoes = signal.sosfilt(band, echoes)
+    reverb = signal.sosfilt(band, reverb)
+    # Set total tail energy relative to the echoes, not amplitude per random sample.
+    reverb *= 0.45 * np.sqrt(np.sum(echoes ** 2) / max(np.sum(reverb ** 2), 1e-20))
+    ir = echoes + reverb
+    if not len(dry):
+        return np.zeros(tail_len)
     out = signal.fftconvolve(dry, ir)
-    out = signal.sosfilt(signal.butter(2, [200, 6000], btype="band", fs=SR, output="sos"), out)
     n = int(0.5 * SR)
     out[-n:] *= np.linspace(1, 0, n)  # end on silence, never mid-tail
-    return out / np.abs(out).max() * PEAK
+    return peak_normalize(out)
 
 
 def pad(x: np.ndarray) -> np.ndarray:
@@ -192,7 +293,7 @@ def encode(wav: Path, stem: str) -> None:
 
 
 def periodicity(x: np.ndarray) -> float:
-    """How strongly voiced (pitched) the sound is, 0 to 1; a whisper has none."""
+    """Peak autocorrelation, 0 to 1; vowel resonances can raise it even without pitch."""
     best = 0.0
     seg = 2048
     for start in range(0, len(x) - seg, seg):
@@ -229,11 +330,17 @@ def main() -> None:
     ap.add_argument("--spectrogram", help="line id to also write a spectrogram PNG for (into the temp dir)")
     ap.add_argument("--only", help="only this line id")
     ap.add_argument("--engine", choices=["espeak", "kokoro"], default="kokoro")
+    ap.add_argument("--out-dir", type=Path, help="write audio and manifest here (default: public/audio/voices)")
     args = ap.parse_args()
     global ENGINE
     ENGINE = args.engine
+    global OUT
+    if args.out_dir:
+        OUT = args.out_dir
 
     lines = json.loads(LINES.read_text())
+    if args.only and not any(line["id"] == args.only for line in lines):
+        ap.error(f"unknown line id: {args.only}")
     OUT.mkdir(parents=True, exist_ok=True)
     manifest = {
         "note": f"Placeholder whispers made with {'Kokoro' if ENGINE == 'kokoro' else 'eSpeak NG'} (tools/make-whispers.py). Replace with real recordings.",
@@ -241,20 +348,26 @@ def main() -> None:
         "formats": ["ogg", "mp4"],
         "lines": {},
     }
+    manifest_path = OUT / "manifest.json"
+    if args.only and manifest_path.exists():
+        manifest["lines"].update(json.loads(manifest_path.read_text())["lines"])
+    generated = 0
     with tempfile.TemporaryDirectory() as tmp:
         for line in lines:
             if args.only and line["id"] != args.only:
                 continue
             seed = sum(ord(c) for c in line["id"]) * 977
             rng = np.random.default_rng(seed)
-            dry = pad(whisper_stack(line["text"], rng))
-            wet_take = pad(wet(whisper_stack(line["text"], np.random.default_rng(seed)), rng))
+            performance = whisper_stack(line["text"], rng)
+            dry = pad(performance)
+            wet_take = pad(wet(performance, rng))
             stem = f"voice-{SPEAKER}-{line['id']}"
             for suffix, audio in (("", dry), ("-wet", wet_take)):
                 wav = Path(tmp) / f"{stem}{suffix}.wav"
                 write_wav(wav, audio)
                 encode(wav, f"{stem}{suffix}")
             manifest["lines"][line["id"]] = {"dry": stem, "wet": f"{stem}-wet"}
+            generated += 1
             print(f"{line['id']:<20} {len(dry) / SR:4.1f}s dry  periodicity {periodicity(dry):.2f}  {line['text']}")
             if args.spectrogram == line["id"]:
                 png = Path(tmp) / f"{line['id']}.png"
@@ -262,8 +375,8 @@ def main() -> None:
                 target = Path("/tmp") / f"{line['id']}.png"
                 target.write_bytes(png.read_bytes())
                 print("spectrogram:", target)
-    (OUT / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
-    print(f"wrote {len(manifest['lines'])} lines to {OUT}")
+    manifest_path.write_text(json.dumps(manifest, indent=2) + "\n")
+    print(f"wrote {generated} lines to {OUT}")
 
 
 if __name__ == "__main__":
