@@ -1,7 +1,7 @@
 {
   "$comment": "Every gameplay number lives here (GDD: Mechanics). Rates are per second. Change values here, not in code.",
   "distress": {
-    "walkRise": 0.6,
+    "walkRise": 0.2,
     "stillDelaySeconds": 2,
     "stillRise": 3,
     "runFall": 2,
@@ -21,24 +21,34 @@
     "slideSeconds": 0.4
   },
   "light": {
+    "$comment": "Every guide followed adds perGuideRise; following all three at once adds allThreeBonus. Drains only while no guide is followed.",
+    "perGuideRise": 0.15,
+    "allThreeBonus": 0.05,
     "lostGuideDrain": 0.5
   },
   "guides": {
+    "$comment": "First-appearance time and wait-before-moving come from the intensity preset.",
     "followRadiusMin": 3,
     "followRadiusMax": 10,
     "loseDistance": 25,
     "loseSeconds": 10,
     "respawnMinSeconds": 20,
     "respawnMaxSeconds": 40,
-    "firstAppearSeconds": 240,
     "firstAppearDistress": 60,
     "staggerSeconds": 60,
-    "waitBeforeMoveSeconds": 5,
-    "rabbit": { "lightRise": 1.2, "fogReduction": 0.4 },
-    "deer": { "distressFall": 2.5, "voiceDropEverySeconds": 20 },
-    "support": { "distressFloor": 10 }
+    "rabbit": {
+      "fogReduction": 0.4
+    },
+    "deer": {
+      "distressFall": 2.5,
+      "voiceDropEverySeconds": 20
+    },
+    "support": {
+      "distressFloor": 10
+    }
   },
   "exit": {
+    "$comment": "Both required: Light held at threshold, and each guide followed at least once (not necessarily together).",
     "lightThreshold": 85,
     "holdSeconds": 60,
     "requireAllGuidesFollowed": true
@@ -62,9 +72,29 @@
     "irregularAbove": 80
   },
   "safety": {
+    "$comment": "peakDistress is the threshold for the gentle check-in and auto-ease.",
     "pauseFadeMs": 300,
     "checkInAfterPeakSeconds": 90,
     "autoEaseAfterPeakSeconds": 120,
     "peakDistress": 90
+  },
+  "audio": {
+    "$comment": "HRTF sources are expensive; extras fall back to equal-power panning in priority order.",
+    "hrtfMaxMobile": 6,
+    "hrtfMaxDesktop": 12,
+    "hrtfPriority": [
+      "voice",
+      "guide",
+      "rhyme",
+      "ambience"
+    ],
+    "guideReservedMobile": 1
+  },
+  "visual": {
+    "$comment": "Photosensitivity: static only at the edges, slow and low contrast. Verify with PEAT before release.",
+    "staticMaxScreenFraction": 0.4,
+    "staticUpdateHz": 8,
+    "staticMaxContrast": 0.15,
+    "minRampSeconds": 1
   }
 }

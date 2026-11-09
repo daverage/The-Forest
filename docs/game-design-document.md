@@ -58,7 +58,7 @@ This is a simulation of distress that people with that distress will play, so sa
 
 > This is an experience, not a game. It tries to show what anxiety, panic and intrusive thoughts can feel like from the inside.
 >
-> You will walk through a dark forest that seems to have no end. Whispering voices will say cruel things about you, such as "you're worthless" and "everyone hates you". You'll hear a heartbeat getting faster, and distorted music. Your vision will blur and fill with static. It is meant to be uncomfortable.
+> You will walk through a dark forest that seems to have no end. Whispering voices will say cruel things about you, such as "you're worthless" and "everyone hates you". You'll hear a heartbeat getting faster, and distorted music. Your vision will blur and, at higher intensities, fill with static at the edges. It is meant to be uncomfortable.
 >
 > There are no jump scares and no flashing lights. You can't fail. You can stop at any time with the Eject button, and you'll always be taken somewhere calm.
 >
@@ -88,21 +88,21 @@ Chosen before starting, changeable from the pause menu at any time, and the chan
 | Nursery-rhyme distortion | Mild | Moderate | Full |
 | "Imagine your worst fear" card | Off | On | On |
 | Escalation speed | 0.5× | 1× | 1.25× |
-| Guides appear | Early, wait longer | Normal | Normal |
+| First guide appears | 2 min, waits 10 s | 4 min, waits 5 s | 4 min, waits 5 s |
 | Typical length | \~8 min | \~12 min | \~15 min |
 
 A **Custom** option exposes each row as its own slider, so someone can, for example, keep the voices but turn the heartbeat right down.
 
 **Get-outs during play**
 
-- **Eject** (always on screen, plus Esc, or a two-finger tap on mobile): instant fade to a calm meadow, then aftercare. No confirmation, no "are you sure".
-- **Pause**: stops all sound within 300 ms. From here you can lower intensity, resume, eject, or **go to the light**, which skips the forest and walks you into the field.
-- **Gentle check-in**: if Distress has been at its peak for 90 s, a small, quiet line appears at the edge of the screen: "You can stop whenever you like. Eject is top right." It shows once only and doesn't pause play.
-- **Auto-ease** (on by default at Gentle, optional otherwise): after 2 minutes at peak Distress, a guide appears close by.
+- **Eject** (an always-visible on-screen button, at least 44 px, and also in the Pause menu): instant fade to a calm meadow, then aftercare. No confirmation, no "are you sure". There is deliberately no keyboard shortcut or touch gesture for it: on phones, two-thumb play is already a two-finger touch, so a gesture would eject people by accident.
+- **Pause** (Esc, the on-screen button, or anything that releases the mouse, such as switching tab): stops all sound within 300 ms. Browsers use the first Esc to release pointer lock, so releasing the lock always opens Pause. From here you can lower intensity, resume, eject, or **go to the light**, which skips the forest and walks you into the field.
+- **Gentle check-in**: if Distress has been at its peak (90 or above) for 90 s, a small, quiet line appears at the edge of the screen: "You can stop whenever you like. Eject is top right." It shows once only and doesn't pause play.
+- **Auto-ease** (on by default at Gentle, optional otherwise): after 2 minutes at peak Distress (90 or above), a guide appears close by.
 
 **Afterwards: aftercare screen**
 
-Every exit, whether by finishing, ejecting or closing the tab mid-way and coming back, lands here first:
+Every exit, whether by finishing, ejecting or closing the tab mid-way and coming back, lands here first. After an unfinished session, aftercare also offers a secondary **Continue where you left off** button (progress is auto-saved by phase), so returning never drops someone straight back into the dark:
 
 1. A still, sunny meadow with soft birdsong, and an optional 60-second guided breathing animation.
 2. A short, warm message: what you just felt is a small taste of what some people live with every day, and if it felt familiar, you're not alone and help works.
@@ -156,12 +156,12 @@ Helplines live in a `helplines.json` file with a "last verified" date per countr
 | United Kingdom | 999 | 111, mental health option; [Samaritans](https://www.samaritans.org) 116 123; text SHOUT to 85258 | Childline 0800 1111; text YM to 85258 if under 19 |
 | Ireland | 112 or 999 | Samaritans 116 123; text HELLO to 50808; Pieta 1800 247 247 | Childline 1800 66 66 66 |
 | United States | 911 | 988, call or text | 988 |
-| Canada | 911 | [988](https://988.ca), call or text | Kids Help Phone |
+| Canada | 911 | [988](https://988.ca), call or text | [Kids Help Phone](https://kidshelpphone.ca) 1-800-668-6868; text CONNECT to 686868 |
 | Australia | 000 | [Lifeline](https://www.lifeline.org.au) 13 11 14 | Kids Helpline 1800 55 1800 |
 | New Zealand | 111 | 1737, call or text | Youthline 0800 376 633 or text 234 |
 | Anywhere else | Local number | [Find A Helpline](https://findahelpline.com) | Same link |
 
-Sources (checked 9 Nov 2026): [NHS urgent mental health help](https://www.nhs.uk/mental-health/advice-for-life-situations-and-events/where-to-get-urgent-help-for-mental-health/), [HSE Ireland urgent help](https://www.hse.ie/eng/services/list/4/mental-health-services/connecting-for-life/urgent-help), [988 Canada service record](https://pe.211.ca/result/988-suicide-crisis-helpline--87590905), [Lifeline Australia](https://toolkit.lifeline.org.au/articles/support/lifeline-crisis-support), [Find A Helpline NZ](https://findahelpline.com/countries/nz). Re-verify every number against the official site before launch.
+Sources (checked 9 Nov 2026): [NHS urgent mental health help](https://www.nhs.uk/mental-health/advice-for-life-situations-and-events/where-to-get-urgent-help-for-mental-health/), [HSE Ireland urgent help](https://www.hse.ie/eng/services/list/4/mental-health-services/connecting-for-life/urgent-help), [988 Canada service record](https://pe.211.ca/result/988-suicide-crisis-helpline--87590905), [Lifeline Australia](https://toolkit.lifeline.org.au/articles/support/lifeline-crisis-support), [Find A Helpline NZ](https://findahelpline.com/countries/nz), [Kids Help Phone texting](https://kidshelpphone.ca/need-help-now-text-us). Re-verify every number against the official site before launch.
 
 ## Core loop and player journey
 
@@ -176,7 +176,7 @@ The whole game runs on one hidden number, **Distress (0–100)**, and one earned
 | 2. Spiral | 3:00–6:00 | Voices overlap, get louder, closer. Standing still blurs vision. Chasing a voice makes it jump behind you. Running gives partial relief. | 35 → 75 | 0 |
 | 3. Glimmer | from \~4:00 | A faint glowing rabbit appears at the edge of vision, then the deer, then the third guide. They wait briefly, then move. | varies | starts rising |
 | 4. Following | 6:00–12:00 | Following one guide helps a little. Two helps more. Only all three, sustained, opens the way. Losing them lets the dark creep back slowly. | falls | 0 → 100 |
-| 5. Edge | Light ≥ 85 for 60 s | Trees thin, warm light breaks through, the voices are reduced to a distant murmur, never fully silent. | \~15 | 100 |
+| 5. Edge | Light ≥ 85 for 60 s, and every guide followed at least once | Trees thin, warm light breaks through, the voices are reduced to a distant murmur, never fully silent. | \~15 | 100 |
 | 6. Field | end | Open sunlit meadow, long grass, flowers, birdsong, warm music. The player can walk freely as long as they like. The end card reveals what the guides meant, then shows the support page. | \~5 | 100 |
 
 **Why the voices never fully stop:** recovery from anxiety and OCD usually means thoughts lose their power, not that they vanish. A faint, ignorable murmur in the field makes this point without a single word of text.
@@ -188,13 +188,13 @@ Each mechanic maps to a real feature of anxiety or OCD. Starting values are belo
 | Mechanic | Rule | What it represents | Starting values |
 | --- | --- | --- | --- |
 | Endless forest | The world is a ring of tiles that recycles around the player. There is no edge until Light unlocks it. | Feeling trapped; every direction looks the same | 3×3 tiles of 40 m; tile contents reseeded when out of view |
-| Time pressure | Distress rises slowly while walking normally. | Anxiety builds even when nothing "happens" | +0.6 / s at walk speed |
+| Time pressure | Distress rises slowly while walking normally. | Anxiety builds even when nothing "happens" | +0.2 / s at walk speed (reaches about 35 at 3:00, matching the phase table) |
 | Standing still | After 2 s still, Distress rises faster, vision blurs and narrows, voices get louder and closer. | Rumination; freezing | +3 / s; blur up to 60% at Distress 100 |
 | Running | Distress falls, but only to a floor; stamina limits it. Voices drop to roughly half volume but stay clearly audible. | Avoidance and distraction help short-term but don't resolve anything | −2 / s down to a floor of 40; 8 s stamina, 6 s recovery |
 | Chasing a voice | If the camera faces a voice source within 25° for 0.8 s, that voice relocates behind or beside the player and Distress spikes. | Checking, reassurance seeking: engaging the thought feeds it | Relocate to 150–210° or ±90° from facing; +6 Distress per chase |
-| Following a guide | Staying within the guide's follow radius and roughly behind it raises Light and lowers Distress. Guides move at a steady pace and pause if you fall back. | Treatment works when you keep choosing it | Radius 3–10 m; see The guides for rates |
-| Losing a guide | If you stray beyond 25 m for 10 s, the guide fades and reappears elsewhere 20–40 s later. Light drains. | Stopping treatment; relapse is possible and recoverable | Light −0.5 / s |
-| Exit | Light ≥ 85 held for 60 s spawns the forest edge ahead along the guides' path. | Recovery needs consistency over time | Configurable |
+| Following a guide | Staying within the guide's follow radius and roughly behind it raises Light. Each guide also has its own effect. Guides move at a steady pace and pause if you fall back. | Treatment works when you keep choosing it | Radius 3–10 m; Light +0.15 / s per guide followed, +0.05 / s bonus with all three (0 → 85 in about 3 min with all three, about 9 min with one) |
+| Losing a guide | If you stray beyond 25 m for 10 s, the guide fades and reappears elsewhere 20–40 s later. While no guide at all is being followed, Light drains. | Stopping treatment; relapse is possible and recoverable | Light −0.5 / s while following none |
+| Exit | Light ≥ 85 held for 60 s, and every guide followed at least once (not necessarily at the same time), spawns the forest edge ahead along the guides' path. | Recovery needs consistency over time, and more than one kind of help | Configurable |
 
 **Voices escalate in three ways at once:** more voices active at the same time (1 → 6), shorter gaps between lines (8 s → 1 s), and louder, closer, more processed sound (reverb, pitch drift, distortion). Each is driven by Distress, so the player feels a smooth climb rather than steps.
 
@@ -202,15 +202,15 @@ Each mechanic maps to a real feature of anxiety or OCD. Starting values are belo
 
 ## The guides
 
-Three glowing animals each fix a different part of the experience, so the player feels why all three together work better than any one. Their effects stack, and the exit unlocks only when all three have been followed.
+Three glowing animals each fix a different part of the experience, so the player feels why all three together work better than any one. Every guide raises Light (+0.15 / s each, plus a +0.05 / s bonus when all three are followed together), their individual effects stack, and the exit unlocks only when each has been followed at least once.
 
 | Guide | Effect while followed | Rates | Behaviour | Look |
 | --- | --- | --- | --- | --- |
-| Rabbit (medication) | Forest gets lighter: fog thins, ambient light rises, music loses its harshest layer | Light +1.2 / s; fog density −40% at full | Fast and darting; pauses often; easy to lose if you look away | Small, soft white-gold glow, light trail of motes |
+| Rabbit (medication) | Forest gets lighter: fog thins, ambient light rises, music loses its harshest layer | Fog density −40% at full | Fast and darting; pauses often; easy to lose if you look away | Small, soft white-gold glow, light trail of motes |
 | Deer (therapy) | Voices weaken: fewer, quieter, further away, less processed | Distress −2.5 / s; voice count −1 every 20 s of following | Slow and steady; turns to look back at you; effect builds the longer you stay | Tall, pale blue-silver glow, calm idle |
 | Third guide, e.g. robin or fox (friends and family) | Warmth: a gentle melodic layer, birdsong returns in fragments, blur clears faster | Distress floor drops from 40 to 10 | Appears near the other guides; sometimes leads you towards them | Warm amber glow |
 
-**How guides appear.** The rabbit appears first, around 4 minutes in or when Distress first passes 60, whichever comes first. The deer follows about 60 s later, then the third guide. Each first appears at the edge of vision and waits about 5 s before moving, so it is noticed but not forced.
+**How guides appear.** The rabbit appears first, around 4 minutes in (2 minutes at Gentle) or when Distress first passes 60, whichever comes first. The deer follows about 60 s later, then the third guide. Each first appears at the edge of vision and waits about 5 s (10 s at Gentle) before moving, so it is noticed but not forced.
 
 **Following more than one.** Guides drift towards each other over time so the player can follow two or three at once. Paths are generated so their routes converge within about 2 minutes of following.
 
@@ -238,6 +238,7 @@ The look is stylised low-poly with heavy fog, not photoreal. This is cheaper to 
 | Vignette and tunnel vision | Distress | 0 → 0.6 strength |
 | Desaturation | Distress | 20% → 70% |
 | Film grain | Distress | Light → moderate |
+| Static (edges only) | Distress | None → intensity cap (max 40% of the screen); updates at about 8 Hz with low contrast, never full-frame flicker |
 | Ambient and sky light | Light | Night → dawn gold |
 | Light shafts through canopy | Light > 50 | Off → on (desktop only) |
 
@@ -356,7 +357,7 @@ At the ending, the same Mulberry Bush or Ring a Ring o' Roses tune returns on a 
 
 **Delivery formats.** Encode to Opus in OGG with an AAC (.m4a) fallback for older iOS Safari; the audio engine accepts a list of sources and picks the first the browser can play. Voices are short, so load them fully; music stems and ambience stream.
 
-**Mobile limits.** HRTF panning costs CPU. Cap simultaneous HRTF voices at 6 on mobile (12 on desktop) and drop any extra to cheaper equal-power panning. Audio can only start after a tap, so the start button doubles as the audio unlock.
+**Mobile limits.** HRTF panning costs CPU. Cap simultaneous HRTF sources at 6 on mobile (12 on desktop) and drop any extra to cheaper equal-power panning. The cap is shared by everything spatial, so sources get HRTF in priority order: nearest voices, then guides, then nursery rhymes, then ambience. On mobile one slot is always reserved for a guide, because players must be able to find guides by ear; at Full intensity that leaves 5 HRTF voices, and the sixth uses equal-power panning. Audio can only start after a tap, so the start button doubles as the audio unlock.
 
 ## Controls, platforms and accessibility
 
@@ -367,7 +368,8 @@ One build runs on desktop and mobile browsers, with input chosen automatically a
 | Move | WASD / arrows | Left-thumb virtual joystick | Left stick |
 | Look | Mouse (pointer lock) | Drag right half of screen; optional gyro look | Right stick |
 | Run | Hold Shift | Push joystick to the edge | Left stick click or right trigger |
-| Pause / support | Esc or on-screen button | Always-visible button, top corner | Start |
+| Pause / support | Esc, on-screen button, or releasing pointer lock | Always-visible button, top corner | Start |
+| Eject | On-screen button, or from Pause | Always-visible button, top corner (separate from Pause) | From Pause |
 
 **Target platforms:** latest two versions of Chrome, Edge, Firefox and Safari on desktop; Safari on iOS 16+; Chrome on Android 10+. WebGL2 is the baseline; WebGPU is used where available. Landscape only on phones, with a rotate prompt.
 
@@ -378,7 +380,7 @@ One build runs on desktop and mobile browsers, with input chosen automatically a
 - **Separate volume sliders** for voices, music and ambience.
 - **Mono audio** option, with a visual cue for voice direction.
 - **Reduce motion:** turns off blur, grain, sway and head bob.
-- **Photosensitivity:** no flashing; all light changes ramp over at least 1 s.
+- **Photosensitivity:** no flashing; all light changes ramp over at least 1 s. Grain and static are the riskiest effects: keep static at the edges, slow (about 8 Hz) and low contrast, and run screen captures at every intensity through a photosensitivity analyser such as the free [PEAT](https://trace.umd.edu/peat/) tool before release. Reduce motion turns both off.
 - **Colour:** guides are recognisable by shape and motion, not only by glow colour.
 - **Assisted follow** toggle: guides wait longer and stay closer, for players with motor or attention difficulties.
 - Short session (10–15 min) and an auto-save of progress through phases, so players can stop and return.

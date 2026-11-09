@@ -23,7 +23,7 @@ There is no score, no fail state and no jump scares. An Eject button is always o
 ## Design
 
 - [Game design document](docs/game-design-document.md): the full design, safety rules, mechanics, audio, art and tech.
-- [Design review](docs/design-review.md): open contradictions and suggested fixes.
+- [Design review](docs/design-review.md): issues found in the design and how they were resolved.
 
 ## Development
 

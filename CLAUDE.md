@@ -6,13 +6,13 @@ Guidance for Claude Code (and any contributor) working in this repository.
 
 **The Forest** is a 10–15 minute first-person walk through an endless dark wood, in the browser on phone and desktop. It shows people without anxiety, OCD or intrusive thoughts what they feel like, and tells people who live with them that there is a way out: help works, but it has to be chosen again and again.
 
-The full design is in `docs/game-design-document.md` (the GDD). It is the source of truth. Open questions and known contradictions in it are tracked in `docs/design-review.md`. When the code and the GDD disagree, say so, don't silently pick one.
+The full design is in `docs/game-design-document.md` (the GDD). It is the source of truth. `docs/design-review.md` records issues found in it and how they were resolved; the GDD's own Open questions list what is still undecided. When the code and the GDD disagree, say so, don't silently pick one.
 
 ## Non-negotiables
 
 People in distress will play this. These rules outrank everything else, including requests to "make it scarier".
 
-1. **Safety features are never optional.** Eject is always visible and never asks "are you sure". Pause fades all sound within 300 ms. Every exit goes to aftercare and then the help page. No timers, no fail state, no death, no score, no jump scares, no flashing; light changes ramp over at least 1 s.
+1. **Safety features are never optional.** Eject is an always-visible on-screen button (and an item in Pause) and never asks "are you sure". It has no keyboard shortcut or touch gesture, so it can't fire by accident; Esc and losing pointer lock open Pause instead. After an unfinished session, the player returns to aftercare first, with "Continue" as a secondary option. Pause fades all sound within 300 ms. Every exit goes to aftercare and then the help page. No timers, no fail state, no death, no score, no jump scares, no flashing; light changes ramp over at least 1 s.
 2. **Intensity caps are hard caps.** Directors clamp to `IntensitySettings` (`src/state/intensity.ts`). Changing intensity takes effect within 2 s.
 3. **No villain, no combat.** Voices never touch, chase or hurt the player. The screen never goes fully black or fully white.
 4. **Guides never force.** They never call the player, never move towards them for long, never block the path. Guides stay unlabelled until the end card.

@@ -19,7 +19,14 @@ describe("StateModel", () => {
   it("distress rises slowly while walking", () => {
     const m = new StateModel(INTENSITY_PRESETS.standard);
     run(m, 10);
-    expect(m.distress).toBeCloseTo(6);
+    expect(m.distress).toBeCloseTo(2);
+  });
+
+  it("walking alone matches the phase timeline (about 35 at 3:00)", () => {
+    const m = new StateModel(INTENSITY_PRESETS.standard);
+    run(m, 180);
+    expect(m.distress).toBeGreaterThan(30);
+    expect(m.distress).toBeLessThan(40);
   });
 
   it("standing still raises distress faster after the delay", () => {
@@ -57,13 +64,38 @@ describe("StateModel", () => {
     expect(m.light).toBe(0);
   });
 
-  it("exit needs all three guides and sustained light", () => {
+  it("every guide raises light, and more guides raise it faster", () => {
+    const rates = (["deer", "support"] as GuideId[]).map((id) => {
+      const m = new StateModel(INTENSITY_PRESETS.standard);
+      run(m, 10, { following: new Set<GuideId>([id]) });
+      return m.light;
+    });
+    expect(rates.every((r) => r > 0)).toBe(true);
+
+    const one = new StateModel(INTENSITY_PRESETS.standard);
+    const three = new StateModel(INTENSITY_PRESETS.standard);
+    run(one, 10, { following: new Set<GuideId>(["rabbit"]) });
+    run(three, 10, { following: new Set<GuideId>(["rabbit", "deer", "support"]) });
+    expect(three.light).toBeGreaterThan(one.light * 3);
+  });
+
+  it("all three guides reach the exit threshold in about 3 minutes, one guide takes far longer", () => {
+    const three = new StateModel(INTENSITY_PRESETS.standard);
+    run(three, 180, { following: new Set<GuideId>(["rabbit", "deer", "support"]) });
+    expect(three.light).toBeGreaterThanOrEqual(85);
+
+    const one = new StateModel(INTENSITY_PRESETS.standard);
+    run(one, 180, { following: new Set<GuideId>(["rabbit"]) });
+    expect(one.light).toBeLessThan(40);
+  });
+
+  it("exit needs every guide followed at least once and sustained light", () => {
     const m = new StateModel(INTENSITY_PRESETS.standard);
-    const all = new Set<GuideId>(["rabbit", "deer", "support"]);
-    run(m, 200, { following: new Set<GuideId>(["rabbit"]) });
+    run(m, 700, { following: new Set<GuideId>(["rabbit", "deer"]) });
     expect(m.light).toBe(100);
     expect(m.exitUnlocked).toBe(false);
-    run(m, 60, { following: all });
+    run(m, 5, { following: new Set<GuideId>(["support"]) });
+    run(m, 60, { following: new Set<GuideId>(["rabbit"]) });
     expect(m.exitUnlocked).toBe(true);
   });
 });

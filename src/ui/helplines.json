@@ -42,7 +42,7 @@
       "lastVerified": "2026-11-09",
       "emergency": "911",
       "talkNow": [{ "name": "988 (call or text)", "phone": "988", "url": "https://988.ca" }],
-      "youth": [{ "name": "Kids Help Phone" }]
+      "youth": [{ "name": "Kids Help Phone (24/7)", "phone": "1-800-668-6868", "text": "CONNECT to 686868", "url": "https://kidshelpphone.ca" }]
     },
     "AU": {
       "name": "Australia",

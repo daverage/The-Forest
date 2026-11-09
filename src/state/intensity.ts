@@ -21,7 +21,10 @@ export interface IntensitySettings {
   rhymeDistortion: number;
   showWorstFearCard: boolean;
   escalationSpeed: number;
-  guidesEarly: boolean;
+  /** Seconds before the first guide appears (or earlier if Distress passes the threshold in tuning). */
+  guideFirstAppearSeconds: number;
+  /** Seconds a guide waits after first appearing, before it moves off. */
+  guideWaitSeconds: number;
   autoEase: boolean;
 }
 
@@ -36,7 +39,8 @@ export const INTENSITY_PRESETS: Readonly<Record<IntensityName, IntensitySettings
     rhymeDistortion: 0.33,
     showWorstFearCard: false,
     escalationSpeed: 0.5,
-    guidesEarly: true,
+    guideFirstAppearSeconds: 120,
+    guideWaitSeconds: 10,
     autoEase: true,
   },
   standard: {
@@ -49,7 +53,8 @@ export const INTENSITY_PRESETS: Readonly<Record<IntensityName, IntensitySettings
     rhymeDistortion: 0.66,
     showWorstFearCard: true,
     escalationSpeed: 1,
-    guidesEarly: false,
+    guideFirstAppearSeconds: 240,
+    guideWaitSeconds: 5,
     autoEase: false,
   },
   full: {
@@ -62,7 +67,8 @@ export const INTENSITY_PRESETS: Readonly<Record<IntensityName, IntensitySettings
     rhymeDistortion: 1,
     showWorstFearCard: true,
     escalationSpeed: 1.25,
-    guidesEarly: false,
+    guideFirstAppearSeconds: 240,
+    guideWaitSeconds: 5,
     autoEase: false,
   },
 };

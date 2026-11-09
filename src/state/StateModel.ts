@@ -77,12 +77,13 @@ export class StateModel {
     this.distress = clamp(next, 0, 100);
 
     // --- Light ------------------------------------------------------------
+    // Every guide helps; together they help more. Drains only with no guide.
+    const l = this.tuning.light;
+    const count = input.following.size;
     const lightDelta =
-      input.following.size === 0
-        ? -this.tuning.light.lostGuideDrain
-        : input.following.has("rabbit")
-          ? g.rabbit.lightRise
-          : 0;
+      count === 0
+        ? -l.lostGuideDrain
+        : count * l.perGuideRise + (count === 3 ? l.allThreeBonus : 0);
     this.light = clamp(this.light + lightDelta * dt, 0, 100);
 
     // --- Timers -----------------------------------------------------------
