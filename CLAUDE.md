@@ -27,7 +27,8 @@ People in distress will play this. These rules outrank everything else, includin
 - Import Babylon from deep paths (`@babylonjs/core/Meshes/...`), never the package root, so tree-shaking works. Side-effect imports (e.g. `@babylonjs/core/Meshes/thinInstanceMesh`) are needed for some features.
 - Audio uses Babylon's AudioV2 engine (`CreateAudioEngineAsync`), with HRTF panning for voices. Audio unlocks only from a user gesture: the start button.
 - No physics engine. Collision is Babylon's built-in camera collision.
-- Planned, not yet installed: nipplejs (touch joystick), Tweakpane (dev-only tuning panel), vite-plugin-pwa, glTF-Transform. Add them when the milestone needs them.
+- Tweakpane (dev-only tuning panel) is installed as a dev dependency.
+- Planned, not yet installed: nipplejs (only if Game-style touch controls are built), vite-plugin-pwa, glTF-Transform. Add them when the milestone needs them.
 
 ## Commands
 
@@ -95,4 +96,12 @@ docs/            GDD and design review
 
 ## Milestone status
 
-Currently: **Milestone 0, project skeleton.** Grey-box foggy clearing, WASD and mouse camera, StateModel driving fog density, placeholder title screen. Next is **Milestone 1, audio prototype**: voices that stay behind you and dodge your gaze. See the Milestones table in the GDD.
+Currently: **Milestone 1, audio prototype, built and awaiting a headphone playtest** (the one part that needs people, not code).
+
+- Voices: `audio/VoiceDirector.ts` (pure, tested) decides which line plays, where (behind the player, sometimes at the shoulder), how many at once, and how often, all from Distress, capped by intensity and the phone cap of 4. `audio/AudioDirector.ts` plays them as HRTF spatial sounds on a Voices bus.
+- Gaze: `player/gaze.ts`. Facing a voice for 0.8 s makes it slide behind you and spikes Distress.
+- Placeholder audio: `audio/whisper.ts` synthesises noise-based whispers (not speech) from `audio/voiceLines.ts`. Real recordings replace them in M5; keep the line ids and themes.
+- Safety basics: Pause (Esc, button, tab switch) and Eject (button only) in `ui/hud.ts`; the aftercare screen is a placeholder (UK help only).
+- Dev tuning panel (`ui/devPanel.ts`, Tweakpane, dev builds only): hold Distress by hand to find out what "peak" feels like, switch intensity, read Distress and Light. In dev builds `window.__forest` exposes state for debugging.
+
+Next: **Milestone 2, core loop** (stillness blur, running, the deer guide, one real phone). It is blocked on the playtest: if walking with voices behind you isn't unsettling, fix that first. See the Milestones table in the GDD.

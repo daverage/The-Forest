@@ -63,7 +63,22 @@
     "distanceFar": 8,
     "distanceNear": 0.8,
     "noRepeatSeconds": 90,
-    "pitchDriftCents": 30
+    "pitchDriftCents": 30,
+    "startDistress": 8,
+    "shoulderChance": 0.2,
+    "shoulderDistanceMin": 0.3,
+    "shoulderDistanceMax": 1,
+    "shoulderHeight": 1.4,
+    "behindMinDeg": 120,
+    "behindMaxDeg": 240,
+    "driftMinDegPerSec": 1,
+    "driftMaxDegPerSec": 4,
+    "volumeAtCalm": 0.35,
+    "volumeAtPeak": 1,
+    "wetDistance": 3,
+    "level2Distress": 30,
+    "level3Distress": 75,
+    "relocateBehindChance": 0.6
   },
   "heartbeat": {
     "bpmAt0": 62,

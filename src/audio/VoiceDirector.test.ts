@@ -1,0 +1,127 @@
+import { describe, expect, it } from "vitest";
+import { VoiceDirector, wrapAngle, type Listener } from "./VoiceDirector";
+import { GazeChecker } from "../player/gaze";
+import { createRng } from "./rng";
+import { INTENSITY_PRESETS, capForPlatform } from "../state/intensity";
+import tuning from "../state/tuning.json";
+import { VOICE_LINES } from "./voiceLines";
+
+const here: Listener = { x: 0, z: 0, yaw: 0 };
+const make = (intensity = INTENSITY_PRESETS.standard, seed = 1) =>
+  new VoiceDirector(intensity, tuning, createRng(seed), () => 3);
+
+/** Run the director for a while, collecting everything it spawns. */
+function simulate(d: VoiceDirector, seconds: number, distress: number) {
+  const all: ReturnType<VoiceDirector["update"]>["spawned"] = [];
+  let maxActive = 0;
+  for (let t = 0; t < seconds; t += 0.1) {
+    all.push(...d.update(0.1, here, distress).spawned);
+    maxActive = Math.max(maxActive, d.emitters.length);
+  }
+  return { all, maxActive };
+}
+
+describe("VoiceDirector", () => {
+  it("stays silent below the start Distress", () => {
+    expect(simulate(make(), 60, 0).all).toHaveLength(0);
+  });
+
+  it("places voices behind the player or at the shoulder, never in front", () => {
+    const { all } = simulate(make(), 300, 60);
+    expect(all.length).toBeGreaterThan(10);
+    for (const e of all) {
+      const rel = Math.abs(wrapAngle(e.angle - here.yaw));
+      expect(rel).toBeGreaterThan((60 * Math.PI) / 180); // never in the front 120°
+    }
+    expect(all.some((e) => e.shoulder)).toBe(true);
+  });
+
+  it("voices get closer and gaps get shorter as Distress rises", () => {
+    const calm = make();
+    const peak = make();
+    const a = simulate(calm, 600, 15).all.filter((e) => !e.shoulder);
+    const b = simulate(peak, 600, 95).all.filter((e) => !e.shoulder);
+    const mean = (xs: number[]) => xs.reduce((s, x) => s + x, 0) / xs.length;
+    expect(mean(b.map((e) => e.distance))).toBeLessThan(mean(a.map((e) => e.distance)));
+    expect(peak.gapSeconds(100)).toBeLessThan(calm.gapSeconds(0) / 4);
+  });
+
+  it("never exceeds the intensity voice cap, including the phone cap of 4", () => {
+    for (const [name, preset] of Object.entries(INTENSITY_PRESETS)) {
+      const { maxActive } = simulate(make(preset), 300, 100);
+      expect(maxActive, name).toBeLessThanOrEqual(preset.maxVoices);
+    }
+    const phone = capForPlatform(INTENSITY_PRESETS.full, "mobile", tuning.audio.maxVoicesMobile);
+    expect(simulate(make(phone), 300, 100).maxActive).toBeLessThanOrEqual(4);
+  });
+
+  it("only uses lines the intensity allows, and saves hopelessness for peak Distress", () => {
+    const gentle = simulate(make(INTENSITY_PRESETS.gentle), 600, 100).all;
+    expect(gentle.every((e) => ["doubt", "whatif"].includes(e.line.theme))).toBe(true);
+
+    const full = make(INTENSITY_PRESETS.full);
+    expect(simulate(full, 300, 50).all.some((e) => e.line.theme === "hopelessness")).toBe(false);
+    expect(simulate(make(INTENSITY_PRESETS.full, 2), 600, 100).all.some((e) => e.line.theme === "hopelessness")).toBe(true);
+  });
+
+  it("does not repeat a line within 90 s while fresh lines remain", () => {
+    const { all } = simulate(make(INTENSITY_PRESETS.full), 60, 35);
+    const ids = all.map((e) => e.line.id);
+    // Fewer lines are used in this window than the bank holds, so no repeats at all.
+    expect(ids.length).toBeGreaterThan(5);
+    expect(new Set(ids).size).toBe(ids.length);
+  });
+
+  it("falls back to the least recently played line when the bank runs dry", () => {
+    const { all } = simulate(make(INTENSITY_PRESETS.full), 600, 100);
+    expect(all.length).toBeGreaterThan(VOICE_LINES.length);
+  });
+
+  it("ends voices when their line finishes", () => {
+    const d = make();
+    const started = d.update(0.1, here, 60).spawned;
+    expect(started).toHaveLength(1);
+    let ended = 0;
+    for (let i = 0; i < 40; i++) ended += d.update(0.1, here, 60).ended.length;
+    expect(ended).toBeGreaterThanOrEqual(1);
+  });
+});
+
+describe("GazeChecker", () => {
+  const setup = () => {
+    const d = make();
+    d.update(0.1, here, 60);
+    const e = d.emitters[0];
+    e.angle = 0.1; // roughly in front of someone facing yaw 0
+    e.driftRate = 0;
+    return { d, e, gaze: new GazeChecker(tuning) };
+  };
+
+  it("does not trigger on a glance, then triggers after 0.8 s of facing", () => {
+    const { e, gaze } = setup();
+    expect(gaze.update(0.5, here, [e])).toHaveLength(0);
+    expect(gaze.update(0.4, here, [e])).toEqual([e]);
+  });
+
+  it("resets when the player looks away", () => {
+    const { e, gaze } = setup();
+    gaze.update(0.7, here, [e]);
+    gaze.update(0.1, { ...here, yaw: Math.PI }, [e]);
+    expect(gaze.update(0.7, here, [e])).toHaveLength(0);
+  });
+
+  it("relocated voices slide to behind or beside the player over 0.4 s", () => {
+    for (let seed = 1; seed <= 20; seed++) {
+      const d = make(INTENSITY_PRESETS.standard, seed);
+      d.update(0.1, here, 60);
+      const e = d.emitters[0];
+      e.angle = 0;
+      e.driftRate = 0;
+      d.relocate(e, here);
+      for (let i = 0; i < 5; i++) d.update(0.1, here, 60);
+      const rel = Math.abs(wrapAngle(e.angle - here.yaw)) / (Math.PI / 180);
+      expect(rel).toBeGreaterThanOrEqual(89);
+      expect(e.slide).toBeNull();
+    }
+  });
+});

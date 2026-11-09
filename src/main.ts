@@ -15,14 +15,18 @@ import { CreateGround } from "@babylonjs/core/Meshes/Builders/groundBuilder";
 import { CreateCylinder } from "@babylonjs/core/Meshes/Builders/cylinderBuilder";
 import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial";
 import { Matrix } from "@babylonjs/core/Maths/math.vector";
-import { CreateAudioEngineAsync } from "@babylonjs/core/AudioV2/webAudio/webAudioEngine";
 import "@babylonjs/core/Meshes/thinInstanceMesh";
 import "@babylonjs/core/Collisions/collisionCoordinator";
 
 import type { FreeCameraKeyboardMoveInput } from "@babylonjs/core/Cameras/Inputs/freeCameraKeyboardMoveInput";
 import { StateModel, type GuideId } from "./state/StateModel";
 import tuning from "./state/tuning.json";
-import { INTENSITY_PRESETS } from "./state/intensity";
+import { INTENSITY_PRESETS, capForPlatform, type IntensityName, type Platform } from "./state/intensity";
+import { AudioDirector } from "./audio/AudioDirector";
+import type { Listener } from "./audio/VoiceDirector";
+import { GazeChecker } from "./player/gaze";
+import { createHud } from "./ui/hud";
+import type { DevParams } from "./ui/devPanel";
 import { showTitle } from "./ui/title";
 
 const canvas = document.getElementById("scene") as HTMLCanvasElement;
@@ -84,34 +88,89 @@ function createForest(): { scene: Scene; camera: UniversalCamera } {
 }
 
 async function start(): Promise<void> {
-  // The start button is the user gesture that unlocks Web Audio (GDD: Mobile limits).
-  const audio = await CreateAudioEngineAsync({ resumeOnInteraction: true });
-  await audio.unlockAsync();
+  const ui = document.getElementById("ui")!;
+  // Phones cap voices at 4 whatever the intensity (GDD: Audio, Mobile limits).
+  const platform: Platform = window.matchMedia("(pointer: coarse)").matches ? "mobile" : "desktop";
+  const intensityFor = (name: IntensityName) =>
+    capForPlatform(INTENSITY_PRESETS[name], platform, tuning.audio.maxVoicesMobile);
 
-  const state = new StateModel(INTENSITY_PRESETS.standard);
   const { scene, camera } = createForest();
+  const state = new StateModel(intensityFor("standard"));
+  const audio = new AudioDirector(state.intensity, tuning);
+  // The start button is the user gesture that unlocks Web Audio (GDD: Mobile limits).
+  await audio.init(camera);
+  const gaze = new GazeChecker(tuning);
+
   const none = new Set<GuideId>();
   let last = camera.position.clone();
   let dragging = false;
+  let paused = false;
   canvas.addEventListener("pointerdown", () => (dragging = true));
   window.addEventListener("pointerup", () => (dragging = false));
   const pitchLimit = (tuning.controls.pitchLimitDegrees * Math.PI) / 180;
 
+  createHud(ui, {
+    onPause: () => {
+      paused = true;
+      audio.setPaused(true);
+    },
+    onResume: () => {
+      paused = false;
+      audio.setPaused(false);
+    },
+    onEject: () => {
+      paused = true;
+      audio.stopAll();
+      engine.stopRenderLoop();
+    },
+  });
+
+  // Dev tuning panel (not included in production builds).
+  const dev: DevParams = {
+    override: false,
+    distress: 50,
+    intensity: "standard",
+    peakDistress: tuning.safety.peakDistress,
+    readout: { distress: 0, light: 0, voices: 0 },
+  };
+  if (import.meta.env.DEV) {
+    const { createDevPanel } = await import("./ui/devPanel");
+    createDevPanel(dev, (name) => {
+      state.intensity = intensityFor(name);
+      audio.setIntensity(state.intensity);
+    });
+    (window as unknown as { __forest: unknown }).__forest = { state, audio, dev };
+  }
+
   engine.runRenderLoop(() => {
-    const dt = engine.getDeltaTime() / 1000;
-    const moving = Vector3.DistanceSquared(camera.position, last) > 1e-6;
-    last = camera.position.clone();
+    if (!paused) {
+      const dt = Math.min(engine.getDeltaTime() / 1000, 0.1);
+      const moving = Vector3.DistanceSquared(camera.position, last) > 1e-6;
+      last = camera.position.clone();
 
-    // Keep the view near the horizon: clamp pitch, and drift back to level
-    // when the player isn't dragging, so newcomers never end up staring at the ground.
-    camera.rotation.x = Math.max(-pitchLimit, Math.min(pitchLimit, camera.rotation.x));
-    if (!dragging) camera.rotation.x *= Math.exp(-dt * (3 / tuning.controls.pitchLevelSeconds));
-    state.update({ dt, moving, running: false, chases: 0, following: none });
+      // Keep the view near the horizon: clamp pitch, and drift back to level
+      // when the player isn't dragging, so newcomers never end up staring at the ground.
+      camera.rotation.x = Math.max(-pitchLimit, Math.min(pitchLimit, camera.rotation.x));
+      if (!dragging) camera.rotation.x *= Math.exp(-dt * (3 / tuning.controls.pitchLevelSeconds));
 
-    // Placeholder VisualDirector: visibility 30 m at calm → 12 m at peak.
-    const visibility = 30 - (18 * state.distress) / 100;
-    scene.fogDensity = 2 / visibility;
+      const listener: Listener = { x: camera.position.x, z: camera.position.z, yaw: camera.rotation.y };
 
+      // Gaze check: facing a voice makes it jump behind you and spikes Distress.
+      const chased = gaze.update(dt, listener, audio.voices.emitters);
+      for (const e of chased) audio.voices.relocate(e, listener);
+
+      state.update({ dt, moving, running: false, chases: chased.length, following: none });
+      if (dev.override) state.distress = dev.distress;
+      audio.update(dt, listener, state.distress);
+
+      // Placeholder VisualDirector: visibility 30 m at calm → 12 m at peak.
+      const visibility = 30 - (18 * state.distress) / 100;
+      scene.fogDensity = 2 / visibility;
+
+      dev.readout.distress = state.distress;
+      dev.readout.light = state.light;
+      dev.readout.voices = audio.voices.emitters.length;
+    }
     scene.render();
   });
 }

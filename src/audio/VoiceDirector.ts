@@ -1,0 +1,200 @@
+/**
+ * Decides which voices exist, where they are and when they end (GDD: Audio
+ * design → Voice behaviour). Pure TypeScript, no Web Audio or Babylon, so it is
+ * unit-tested in Node. The audio adapter (AudioDirector) plays what this says.
+ *
+ * Angles use the Babylon yaw convention: direction = (sin a, cos a) on the
+ * ground plane, and a positive relative angle is to the player's right.
+ * Emitters are placed relative to the listener when they spawn, then keep that
+ * world offset (they follow the player's position but not their turning),
+ * drifting slowly, so a player CAN turn to face one, which is the gaze check.
+ */
+import type { IntensitySettings } from "../state/intensity";
+import type { Tuning } from "../state/StateModel";
+import type { Rng } from "./rng";
+import { VOICE_LINES, type VoiceLine } from "./voiceLines";
+
+export interface Listener {
+  x: number;
+  z: number;
+  /** Facing, radians. */
+  yaw: number;
+}
+
+export interface Emitter {
+  id: number;
+  line: VoiceLine;
+  wet: boolean;
+  /** World angle from the player, radians. */
+  angle: number;
+  distance: number;
+  height: number;
+  /** 0–1, before the intensity ceiling. */
+  volume: number;
+  age: number;
+  duration: number;
+  /** Radians per second. */
+  driftRate: number;
+  slide: { from: number; to: number; t: number; duration: number } | null;
+  shoulder: boolean;
+}
+
+export interface DirectorUpdate {
+  spawned: Emitter[];
+  ended: Emitter[];
+}
+
+const DEG = Math.PI / 180;
+const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
+const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
+
+export function wrapAngle(a: number): number {
+  const twoPi = Math.PI * 2;
+  return ((((a + Math.PI) % twoPi) + twoPi) % twoPi) - Math.PI;
+}
+
+export function emitterPosition(e: Emitter, l: Listener): { x: number; y: number; z: number } {
+  return { x: l.x + Math.sin(e.angle) * e.distance, y: e.height, z: l.z + Math.cos(e.angle) * e.distance };
+}
+
+export class VoiceDirector {
+  readonly emitters: Emitter[] = [];
+  private clock = 0;
+  private nextId = 1;
+  private spawnTimer = 0;
+  private readonly lastPlayed = new Map<string, number>();
+
+  constructor(
+    private intensity: IntensitySettings,
+    private readonly tuning: Tuning,
+    private readonly rng: Rng,
+    /** Length in seconds of a line's audio (from the real buffer, or an estimate). */
+    private readonly lineDuration: (line: VoiceLine, wet: boolean) => number,
+    private readonly lines: readonly VoiceLine[] = VOICE_LINES,
+  ) {}
+
+  setIntensity(settings: IntensitySettings): void {
+    this.intensity = settings;
+  }
+
+  /** How many voices may be active at this Distress (1 → intensity cap). */
+  targetVoices(distress: number): number {
+    const t = clamp01(distress / 100);
+    return Math.max(1, Math.round(lerp(1, this.intensity.maxVoices, t)));
+  }
+
+  /** Seconds between new lines (8 s calm → 1 s at peak). */
+  gapSeconds(distress: number): number {
+    const v = this.tuning.voices;
+    return lerp(v.gapMaxSeconds, v.gapMinSeconds, clamp01(distress / 100));
+  }
+
+  update(dt: number, listener: Listener, distress: number): DirectorUpdate {
+    this.clock += dt;
+    const spawned: Emitter[] = [];
+    const ended: Emitter[] = [];
+
+    for (let i = this.emitters.length - 1; i >= 0; i--) {
+      const e = this.emitters[i];
+      e.age += dt;
+      if (e.slide) {
+        e.slide.t += dt;
+        const k = clamp01(e.slide.t / e.slide.duration);
+        const eased = k * k * (3 - 2 * k);
+        e.angle = e.slide.from + wrapAngle(e.slide.to - e.slide.from) * eased;
+        if (k >= 1) e.slide = null;
+      } else {
+        e.angle += e.driftRate * dt;
+      }
+      if (e.age >= e.duration) {
+        this.emitters.splice(i, 1);
+        ended.push(e);
+      }
+    }
+
+    this.spawnTimer -= dt;
+    if (
+      distress >= this.tuning.voices.startDistress &&
+      this.spawnTimer <= 0 &&
+      this.emitters.length < this.targetVoices(distress)
+    ) {
+      const e = this.spawn(listener, distress);
+      if (e) {
+        spawned.push(e);
+        this.spawnTimer = this.gapSeconds(distress) * (0.7 + 0.6 * this.rng());
+      }
+    }
+    return { spawned, ended };
+  }
+
+  /** The player looked at this voice: it slides to the far side (GDD: Chasing a voice). */
+  relocate(e: Emitter, listener: Listener): void {
+    const v = this.tuning.voices;
+    const g = this.tuning.gaze;
+    const side = this.rng() < 0.5 ? -1 : 1;
+    let rel: number;
+    if (this.rng() < v.relocateBehindChance) {
+      rel = lerp(g.relocateBehindMinDeg, g.relocateBehindMaxDeg, this.rng()) * DEG;
+    } else {
+      rel = side * g.relocateSideDeg * DEG;
+    }
+    e.slide = { from: e.angle, to: listener.yaw + rel, t: 0, duration: g.slideSeconds };
+  }
+
+  private spawn(listener: Listener, distress: number): Emitter | null {
+    const line = this.pickLine(distress);
+    if (!line) return null;
+    const v = this.tuning.voices;
+    const t = clamp01(distress / 100);
+    const shoulder = this.rng() < v.shoulderChance;
+
+    let rel: number;
+    let distance: number;
+    if (shoulder) {
+      rel = (this.rng() < 0.5 ? -1 : 1) * (90 + (this.rng() - 0.5) * 30) * DEG;
+      distance = lerp(v.shoulderDistanceMin, v.shoulderDistanceMax, this.rng());
+    } else {
+      rel = lerp(v.behindMinDeg, v.behindMaxDeg, this.rng()) * DEG;
+      distance = lerp(v.distanceFar, v.distanceNear, t) * (0.8 + 0.4 * this.rng());
+    }
+    const wet = !shoulder && (distance > v.wetDistance || this.rng() < 0.2);
+    const drift = lerp(v.driftMinDegPerSec, v.driftMaxDegPerSec, this.rng()) * DEG * (this.rng() < 0.5 ? -1 : 1);
+
+    const emitter: Emitter = {
+      id: this.nextId++,
+      line,
+      wet,
+      angle: listener.yaw + rel,
+      distance,
+      height: shoulder ? v.shoulderHeight : 1.7,
+      volume: lerp(v.volumeAtCalm, v.volumeAtPeak, t) * (0.85 + 0.15 * this.rng()),
+      age: 0,
+      duration: this.lineDuration(line, wet),
+      driftRate: drift,
+      slide: null,
+      shoulder,
+    };
+    this.emitters.push(emitter);
+    this.lastPlayed.set(line.id, this.clock);
+    return emitter;
+  }
+
+  private pickLine(distress: number): VoiceLine | null {
+    const v = this.tuning.voices;
+    const maxLevel = distress >= v.level3Distress ? 3 : distress >= v.level2Distress ? 2 : 1;
+    const active = new Set(this.emitters.map((e) => e.line.id));
+    const allowed = this.lines.filter(
+      (l) => l.level <= maxLevel && this.intensity.voiceThemes.includes(l.theme) && !active.has(l.id),
+    );
+    if (allowed.length === 0) return null;
+
+    const fresh = allowed.filter((l) => {
+      const last = this.lastPlayed.get(l.id);
+      return last === undefined || this.clock - last >= v.noRepeatSeconds;
+    });
+    if (fresh.length > 0) return fresh[Math.floor(this.rng() * fresh.length)];
+
+    // Pool exhausted (small placeholder bank): fall back to the least recently played.
+    return allowed.reduce((a, b) => ((this.lastPlayed.get(a.id) ?? 0) <= (this.lastPlayed.get(b.id) ?? 0) ? a : b));
+  }
+}

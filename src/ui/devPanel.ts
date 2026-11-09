@@ -1,0 +1,37 @@
+/**
+ * Dev-only tuning panel (Tweakpane). Imported dynamically behind
+ * import.meta.env.DEV so it never ships in production builds.
+ * Use it to drive Distress by hand and to decide what "peak" really is.
+ */
+import { Pane } from "tweakpane";
+import type { IntensityName } from "../state/intensity";
+
+export interface DevParams {
+  /** When true, Distress is held at `distress` instead of following the model. */
+  override: boolean;
+  distress: number;
+  intensity: IntensityName;
+  peakDistress: number;
+  readout: { distress: number; light: number; voices: number };
+}
+
+export function createDevPanel(
+  params: DevParams,
+  onIntensity: (name: IntensityName) => void,
+): void {
+  // Bottom-right, so it never covers the Pause (top left) or Eject (top right) buttons.
+  const container = document.createElement("div");
+  container.style.cssText = "position:fixed;right:8px;bottom:8px;width:260px;z-index:5;";
+  document.body.appendChild(container);
+  const pane = new Pane({ title: "Dev tuning (dev builds only)", container });
+  pane.addBinding(params, "override", { label: "hold Distress" });
+  pane.addBinding(params, "distress", { min: 0, max: 100, step: 1 });
+  pane
+    .addBinding(params, "intensity", { options: { gentle: "gentle", standard: "standard", full: "full" } })
+    .on("change", (e) => onIntensity(e.value));
+  pane.addBinding(params, "peakDistress", { min: 50, max: 100, step: 1, label: "peak Distress" });
+  const r = pane.addFolder({ title: "Readout" });
+  r.addBinding(params.readout, "distress", { readonly: true, format: (v: number) => v.toFixed(1) });
+  r.addBinding(params.readout, "light", { readonly: true, format: (v: number) => v.toFixed(1) });
+  r.addBinding(params.readout, "voices", { readonly: true, format: (v: number) => v.toFixed(0) });
+}

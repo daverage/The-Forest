@@ -10,7 +10,7 @@ The experience grows out of Andrzej Marczewski and Olivia's short film about wha
 
 ## Status
 
-Early development: **project skeleton** (milestone 0 of 7). A grey-box foggy forest you can walk around in, with the core state model in place. No voices, guides or safety features yet, so it is not ready for anyone to play.
+Early development: **audio prototype** (milestone 1 of 7). You can walk around a grey-box foggy forest while placeholder whispers gather behind you; turning to face one makes it jump behind you. Pause and Eject work. There are no real voices, guides, music or aftercare yet, so it is not ready for anyone to play.
 
 ## How it works
 

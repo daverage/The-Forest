@@ -75,3 +75,34 @@ button:focus-visible {
   font-size: 0.85rem;
   color: var(--muted);
 }
+
+/* HUD: only Pause (top left) and Eject (top right), 44 px minimum, notch-safe */
+.hud {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+.hud button {
+  position: absolute;
+  top: calc(env(safe-area-inset-top) + 0.75rem);
+  min-width: 44px;
+  pointer-events: auto;
+  background: rgba(15, 20, 22, 0.55);
+}
+.hud-pause { left: calc(env(safe-area-inset-left) + 0.75rem); }
+.hud-eject { right: calc(env(safe-area-inset-right) + 0.75rem); }
+
+.pause-menu[hidden] { display: none; }
+
+.aftercare {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(#f2e6bf, #cfe3b0);
+  color: #2b3a2a;
+  pointer-events: auto;
+}
+.aftercare .panel { background: rgba(255, 255, 255, 0.7); }
+.aftercare a { color: #2b3a2a; }

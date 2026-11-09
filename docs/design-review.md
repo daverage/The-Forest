@@ -22,6 +22,10 @@ Issues found while reviewing `docs/game-design-document.md` and setting up the p
 | 14 | Bundle size. | No design change. Import Babylon from deep paths only (in CLAUDE.md). | CLAUDE.md |
 | 15 | Controls assumed gamers (WASD with side-step, mouse-look with pointer lock, twin-stick on phones), but the audience is mostly non-gamers. | **Decision: assume non-gamers for every decision.** Simple controls are the default: arrows or A/D turn, no pointer lock, the view drifts back to level; one thumb on phones (hold to walk, slide to turn, slide up to run). Game-style controls are an option. Landscape on phones. Assisted follow on by default. Smooth sliding past trees. No gaming jargon. A 10 s controls card plus one hint if the player hasn't moved. | GDD Controls, Accessibility; `controls.*`; `main.ts` |
 
+## Found while building
+
+- **The line bank is too small for the "no repeat within 90 s" rule at peak.** At peak Distress a new line starts about every second with up to 6 voices, so a 90 s window needs well over 90 distinct lines. The GDD's 60–100 recorded lines (with 2–3 takes each) only just covers it. The prototype's 18 lines fall back to the least recently played line when the bank runs dry. When recording, count unique lines per intensity level, not total takes, and aim for at least 40 at level 2 and 15 at level 3.
+
 ## Still open
 
 - **Peak Distress:** decide by playing; provisional value 90.
