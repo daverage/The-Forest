@@ -14,6 +14,7 @@ export function showCredits(root: HTMLElement, onClose: () => void): void {
     <h3>Thank you to</h3>
     <ul>
       <li><strong>CDmir</strong> for the deer model (CC0).</li>
+      <li><strong>reodesuxz</strong> for the Low Poly Nature Pack, the source of the meadow flowers.</li>
       <li><strong>PixelMannen</strong> for the fox model (CC0), and <strong>tomkranis</strong> for its rigging and animation (CC BY 4.0).</li>
       <li><strong>Čestmír Dammer</strong> (kelgar.org) for the rabbit (CC0).</li>
       <li><strong>Poly Haven</strong> and the photographers and artists Rob Tuytel, Dimitrios Savva and others, for the ground and bark textures (CC0).</li>

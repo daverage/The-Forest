@@ -24,7 +24,7 @@ import type { Tuning } from "../state/StateModel";
 import { FlapPlugin, WindPlugin, windState } from "./wind";
 import { speciesAt, treeLook, type Cover, type Species, type Tuft } from "../world/scatter";
 import type { Flower, Tree } from "../world/tiles";
-import { FLOWER_KINDS, buildFlower, kindOfFlower } from "./flowers";
+import flowerData from "./flowerData.json";
 import butterflyData from "./butterflyData.json";
 
 type Rgb = readonly number[];
@@ -234,6 +234,7 @@ export class Scenery {
   private readonly crownShadowMat: StandardMaterial;
   private readonly shafts: Instanced;
   private playerX = 0;
+  private flowerCuts: number[] = [];
   private butterflies!: Flock;
   private birds!: Flock;
   private butterflyState: Array<{ ax: number; az: number; h: number; phase: number; speed: number; vis: number; here: boolean }> = [];
@@ -525,14 +526,14 @@ export class Scenery {
     grassMat.emissiveColor = new Color3(0.08, 0.12, 0.05);
     grassMesh.material = grassMat;
     this.grass = new Instanced(grassMesh);
-    // Flowers: six kinds (daisy, buttercup, poppy, cornflower, lupin, clover), each with a stem and leaves (see visual/flowers.ts).
+    // Flowers: the three flower props of the Low Poly Nature Pack, in seven colours (tools/make-flowers.py; see CREDITS.md). The pack's
+    // own stems and leaves are kept, so they stand up out of the grass.
     const flowerMat = litMaterial(scene, "flowerMat");
     flowerMat.emissiveColor = new Color3(0.2, 0.2, 0.2);
     flowerMat.backFaceCulling = false;
     new WindPlugin(flowerMat, sc.wind.grassAmount * 0.8, sc.wind.speed * 1.3);
-    this.flowers = FLOWER_KINDS.map(({ kind }) => {
-      const mesh = new Mesh(`flower-${kind}`, scene);
-      const g = buildFlower(kind);
+    this.flowers = Object.entries(flowerData).map(([name, g]) => {
+      const mesh = new Mesh(`flower-${name}`, scene);
       const vd = new VertexData();
       vd.positions = g.positions;
       vd.normals = g.normals;
@@ -542,6 +543,9 @@ export class Scenery {
       mesh.material = flowerMat;
       return new Instanced(mesh);
     });
+    // A flower's `hue` (0 to 1) picks its colour by these shares.
+    let acc = 0;
+    this.flowerCuts = Object.values(flowerData).map((g) => (acc += g.share));
 
     // Rolling hills far away, so the meadow has a horizon with depth in it. They follow the player (they are very far).
     // Rolling hills far away, in two layers (the far one paler and bluer, as distant land looks), smooth and evenly lit so there are
@@ -842,12 +846,14 @@ export class Scenery {
   }
 
   setFlowers(flowers: readonly Flower[]): void {
+    const kindOf = (hue: number) => Math.max(0, this.flowerCuts.findIndex((c) => hue < c));
     this.flowers.forEach((inst, k) => {
-      const mine = flowers.filter((f) => kindOfFlower(f.hue) === k);
+      const mine = flowers.filter((f) => kindOf(f.hue) === k);
       inst.set(
         mine.map((f) => {
-          const tint = 0.85 + 0.15 * ((f.x * 7.3 + f.z * 3.1) % 1 + 1) % 1;
-          return { m: at(f.x, 0, f.z, f.size, f.size * (0.85 + 0.3 * (f.size - 0.7)), f.size, f.hue * 53, 0.05 * Math.sin(f.x), 0.05 * Math.cos(f.z)), c: [tint, tint, tint] as Rgb };
+          const tint = 0.9 + 0.1 * Math.abs(Math.sin(f.x * 7.3 + f.z * 3.1));
+          const size = f.size * 1.8;
+          return { m: at(f.x, 0, f.z, size, size * (0.9 + 0.3 * (f.size - 0.7)), size, f.hue * 53, 0.06 * Math.sin(f.x), 0.06 * Math.cos(f.z)), c: [tint, tint, tint] as Rgb };
         }),
       );
     });
