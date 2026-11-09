@@ -85,13 +85,15 @@ describe("GuideBehaviour", () => {
     expect(states.has("looking")).toBe(true);
   });
 
-  it("fades away if the player strays beyond 25 m for 10 s, and asks to be brought back", () => {
+  it("fades away only if the player has strayed from the whole group for 20 s, and asks to be brought back", () => {
     const g = make();
     g.summon(player);
     run(g, 8, behind(g));
     const away: Pose = { x: 0, z: -100, yaw: 0 };
     const strayed = ctx({ groupNear: false });
-    run(g, 11, away, strayed);
+    run(g, 15, away, strayed);
+    expect(g.state).toBe("leading"); // not yet: guides wait for a wanderer rather than vanishing
+    run(g, 6, away, strayed);
     expect(["fadingOut", "hidden"]).toContain(g.state);
     run(g, 3, away, strayed);
     expect(g.state).toBe("hidden");

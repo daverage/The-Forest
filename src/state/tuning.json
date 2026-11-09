@@ -28,13 +28,13 @@
     "harmonyBonus": 1.0
   },
   "guides": {
-    "$comment": "First-appearance time and wait-before-moving come from the intensity preset. followRelief: each guide followed eases Distress a little (down to followReliefFloor). Deer distressFloor is provisional: following the deer alone should ease Distress, not erase it (GDD: voices never fully stop).",
+    "$comment": "First-appearance time and wait-before-moving come from the intensity preset. followRelief: each guide followed eases Distress a little (down to followReliefFloor). Deer distressFloor is provisional: following the deer alone should ease Distress, not erase it (GDD: voices never fully stop). Guides do not vanish when the player wanders off (they wait, and the beacon makes them easy to find); only if the player is more than loseDistance from every guide for loseSeconds do they fade and return near the player.",
     "followRadiusMin": 3,
     "followRadiusMax": 10,
-    "loseDistance": 25,
-    "loseSeconds": 10,
-    "respawnMinSeconds": 20,
-    "respawnMaxSeconds": 40,
+    "loseDistance": 120,
+    "loseSeconds": 20,
+    "respawnMinSeconds": 6,
+    "respawnMaxSeconds": 12,
     "firstAppearDistress": 60,
     "rabbit": {
       "fogReduction": 0.4,
@@ -98,7 +98,8 @@
       "respawnReanchorDistance": 30
     },
     "followRelief": 0.6,
-    "followReliefFloor": 20
+    "followReliefFloor": 20,
+    "unstickFadeSeconds": 1.0
   },
   "exit": {
     "$comment": "All required: Light held at threshold for holdSeconds, harmony at or above harmonyThreshold, and each guide followed at least once.",
@@ -114,9 +115,9 @@
     "trunkRadius": 0.25,
     "playerRadius": 0.4,
     "trunkHeight": 12,
-    "guideBodyRadius": 0.35,
+    "guideBodyRadius": 0.25,
     "avoidLookAhead": 3,
-    "avoidMargin": 0.5
+    "avoidMargin": 0.2
   },
   "voices": {
     "gapMaxSeconds": 8,
@@ -289,5 +290,44 @@
     "chimeEveryScale": 0.55,
     "rolloffAtFull": 0.12,
     "beamWidth": 1.2
+  },
+  "atmosphere": {
+    "$comment": "What is audible, and how loud, at each Distress and Light (GDD: Music stems, Heartbeat, Discordant nursery rhymes). Placeholder sounds are synthesised in code; real recordings replace them without changing these rules. Levels are 0-1 before the master mix sliders.",
+    "loopSeconds": 12,
+    "stemSmoothSeconds": 1.5,
+    "droneCalm": 0.35,
+    "dronePeak": 0.8,
+    "stringsFromDistress": 45,
+    "stringsFullDistress": 90,
+    "stringsLevel": 0.55,
+    "padWithLight": 0.55,
+    "padWithHarmony": 0.25,
+    "padField": 0.6,
+    "windForest": 0.35,
+    "windField": 0.15,
+    "heartbeatCalm": 0.25,
+    "heartbeatPeak": 0.95,
+    "heartbeatMuffleFrom": 30,
+    "heartbeatRestingEase": 0.8,
+    "rhymeEverySeconds": [
+      16,
+      38
+    ],
+    "rhymeFromDistress": 18,
+    "rhymeVolume": 0.5,
+    "rhymeDistance": [
+      7,
+      14
+    ],
+    "creakEverySeconds": [
+      22,
+      50
+    ],
+    "creakVolume": 0.5,
+    "guitarEverySeconds": 45,
+    "guitarVolume": 0.55,
+    "musicVolume": 0.8,
+    "heartbeatVolume": 0.9,
+    "synthRate": 24000
   }
 }

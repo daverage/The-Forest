@@ -101,10 +101,11 @@ export function resolveTrunks(
 }
 
 /**
- * Steer a walker around the trunk ahead of it. Pushing out of a trunk (resolveTrunks) is
- * not enough on its own: a guide heading straight at a trunk is pushed straight back and
- * sits there, stuck. So look ahead along the direction of travel and, if a trunk is in the
- * way, turn to the side with more room, harder the closer it is. Returns a unit direction.
+ * Steer a walker around trunks ahead of it. Pushing out of a trunk (resolveTrunks) is not
+ * enough on its own: a guide heading straight at a trunk is pushed straight back and sits
+ * there, stuck. So look ahead and, if the way is blocked, pick the heading closest to the
+ * wanted one that is clear for the whole look-ahead distance. If nothing is fully clear
+ * (a pocket of trunks), take the heading with the most room. Returns a unit direction.
  */
 export function steerAround(
   x: number,
@@ -117,21 +118,33 @@ export function steerAround(
   lookAhead: number,
   margin: number,
 ): { x: number; z: number } {
-  let nearest: { along: number; lateral: number } | null = null;
-  for (const t of trees) {
-    const rx = t.x - x;
-    const rz = t.z - z;
-    const along = rx * dx + rz * dz;
-    if (along <= 0 || along > lookAhead) continue;
-    const lateral = -rx * dz + rz * dx; // positive: the trunk is to the left of the line of travel
-    if (Math.abs(lateral) >= trunkRadius * t.scale + bodyRadius + margin) continue;
-    if (!nearest || along < nearest.along) nearest = { along, lateral };
+  // How far can we go along (ux, uz) before a trunk is in the way? (lookAhead if clear)
+  const room = (ux: number, uz: number): number => {
+    let free = lookAhead;
+    for (const t of trees) {
+      const rx = t.x - x;
+      const rz = t.z - z;
+      const along = rx * ux + rz * uz;
+      if (along <= 0 || along >= free) continue;
+      const lateral = -rx * uz + rz * ux;
+      if (Math.abs(lateral) < trunkRadius * t.scale + bodyRadius + margin) free = along;
+    }
+    return free;
+  };
+  if (room(dx, dz) >= lookAhead) return { x: dx, z: dz };
+
+  let best = { x: dx, z: dz };
+  let bestRoom = -1;
+  for (const deg of [20, -20, 40, -40, 60, -60, 80, -80, 100, -100, 130, -130]) {
+    const a = (deg * Math.PI) / 180;
+    const ux = dx * Math.cos(a) - dz * Math.sin(a);
+    const uz = dz * Math.cos(a) + dx * Math.sin(a);
+    const r = room(ux, uz);
+    if (r >= lookAhead) return { x: ux, z: uz }; // the clear heading nearest the wanted one
+    if (r > bestRoom) {
+      bestRoom = r;
+      best = { x: ux, z: uz };
+    }
   }
-  if (!nearest) return { x: dx, z: dz };
-  const closeness = 1 - nearest.along / lookAhead; // 0 far .. 1 touching
-  const angle = (0.5 + 1.0 * closeness) * (nearest.lateral >= 0 ? -1 : 1); // turn away from the trunk
-  const cos = Math.cos(angle);
-  const sin = Math.sin(angle);
-  // Rotate (dx, dz) by `angle` towards the left normal (-dz, dx).
-  return { x: dx * cos - dz * sin, z: dz * cos + dx * sin };
+  return best;
 }

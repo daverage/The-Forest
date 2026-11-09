@@ -14,6 +14,8 @@ import { VoiceDirector, emitterPosition, type Emitter, type Listener } from "./V
 import { synthWhisper } from "./whisper";
 import { synthChime } from "./chime";
 import { synthChirp } from "./birdsong";
+import { MusicDirector, DEFAULT_GAINS, type MixGains } from "./MusicDirector";
+import type { MixInput } from "./mix";
 import { createRng } from "./rng";
 import { VOICE_LINES, type VoiceLine } from "./voiceLines";
 import type { IntensitySettings } from "../state/intensity";
@@ -41,6 +43,10 @@ export interface AudioFrame {
   harmony?: number;
   /** 0–1: when the player isn't following, chimes get louder, more frequent and carry further. */
   beacon?: number;
+  /** What the atmosphere needs to know (Distress, Light, the rabbit, harmony, the meadow). */
+  atmosphere?: MixInput;
+  /** Mix multipliers from the tuning panel. */
+  gains?: Partial<MixGains>;
 }
 
 export class AudioDirector {
@@ -56,6 +62,8 @@ export class AudioDirector {
   private birds: StaticSound[] = [];
   private birdTimer = 0;
   private chimeClock = 0;
+  /** The atmosphere: drone, strings, pad, wind, heartbeat, rhymes, creaks, guitar. */
+  readonly music: MusicDirector;
   private readonly birdRng = createRng(99);
   private busGain = 1;
   private ceilingGain = 1;
@@ -66,6 +74,7 @@ export class AudioDirector {
     private readonly mobile = false,
     seed = Date.now(),
   ) {
+    this.music = new MusicDirector(tuning, mobile);
     this.voices = new VoiceDirector(intensity, tuning, createRng(seed), (line, wet) =>
       this.durations.get(this.key(line, wet)) ?? 3,
     );
@@ -83,6 +92,7 @@ export class AudioDirector {
     await this.engine.unlockAsync();
     this.engine.listener.attach(camera);
 
+    await this.music.init(this.engine, this.ctx);
     this.ceilingGain = dbToGain(this.intensity.voiceCeilingDb);
     this.busGain = this.ceilingGain;
     this.voicesBus = await this.engine.createBusAsync("voices", { volume: this.busGain });
@@ -163,6 +173,7 @@ export class AudioDirector {
   /** Stops every voice and fades out (Eject). */
   stopAll(): void {
     this.setPaused(true);
+    this.music.stopAll();
     for (const s of this.playing.values()) s.stop();
     this.playing.clear();
   }
@@ -172,10 +183,12 @@ export class AudioDirector {
     // Voices drop to about half volume while running, and glide rather than jump.
     // A little headroom when many whispers layer up, so they stay intense without clipping.
     const crowd = 1 / Math.sqrt(Math.max(1, this.voices.emitters.length / 2));
-    const target = this.ceilingGain * crowd * (extras.running ? this.tuning.audio.runVoiceFactor : 1);
+    const gains = { ...DEFAULT_GAINS, ...extras.gains };
+    const target = this.ceilingGain * crowd * gains.whispers * gains.master * (extras.running ? this.tuning.audio.runVoiceFactor : 1);
     this.busGain += (target - this.busGain) * (1 - Math.exp(-dt / this.tuning.audio.busSmoothSeconds));
     this.voicesBus.volume = this.busGain;
 
+    if (extras.atmosphere) this.music.update(dt, extras.atmosphere, listener, this.intensity.rhymeDistortion, gains);
     this.updateGuideChimes(dt, extras.guides ?? {}, extras.harmony ?? 0, extras.beacon ?? 0);
     this.updateBirds(dt, listener, extras.birdEverySeconds ?? null);
     const { spawned, ended } = this.voices.update(dt, listener, distress, extras.voiceReduction ?? 0);

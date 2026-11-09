@@ -172,38 +172,68 @@ describe("harmony: the guides close ranks as the player gets in step", () => {
 });
 
 describe("losing and regaining guides", () => {
-  it("a guide that faded because the player strayed returns 20–40 s later", () => {
+  it("guides don't vanish just because the player wanders off; they wait", () => {
     const d = make();
     d.summonNext(player);
     const near = () => ({ x: d.anchor.x - 5 * Math.sin(d.pathHeading), z: d.anchor.z - 5 * Math.cos(d.pathHeading), yaw: d.pathHeading });
     for (let t = 0; t < 10; t += 0.1) d.update(0.1, 1000 + t, 10, near(), still, 0);
-    const away: Pose = { x: d.anchor.x + 300, z: d.anchor.z, yaw: 0 };
+    const wandered: Pose = { x: d.anchor.x + 80, z: d.anchor.z, yaw: 0 }; // 80 m away: far, but not lost
+    for (let t = 0; t < 60; t += 0.1) d.update(0.1, 1010 + t, 10, wandered, still, 0);
+    expect(d.guides.support.visible).toBe(true);
+    expect(d.guides.support.alpha).toBe(1);
+  });
+
+  it("only a player who is very far from every guide for a long time loses them, and they return near the player 6–12 s later", () => {
+    const d = make();
+    d.summonNext(player);
+    const near = () => ({ x: d.anchor.x - 5 * Math.sin(d.pathHeading), z: d.anchor.z - 5 * Math.cos(d.pathHeading), yaw: d.pathHeading });
+    for (let t = 0; t < 10; t += 0.1) d.update(0.1, 1000 + t, 10, near(), still, 0);
+    const away: Pose = { x: d.anchor.x + 400, z: d.anchor.z, yaw: 0 };
     let t = 0;
     while (d.guides.support.state !== "hidden" && t < 60) {
       d.update(0.1, 1010 + t, 10, away, still, 0);
       t += 0.1;
     }
     expect(d.guides.support.state).toBe("hidden");
+    expect(t).toBeGreaterThan(20); // loseSeconds
     let back = 0;
     while (!d.guides.support.visible && back < 60) {
       d.update(0.1, 1100 + back, 10, away, still, 0);
       back += 0.1;
     }
-    expect(back).toBeGreaterThanOrEqual(19);
-    expect(back).toBeLessThanOrEqual(41);
+    expect(back).toBeGreaterThanOrEqual(5.9);
+    expect(back).toBeLessThanOrEqual(13);
     // It comes back near the player, ahead of them.
     expect(Math.hypot(d.guides.support.x - away.x, d.guides.support.z - away.z)).toBeLessThan(20);
   });
 
-  it("in the meadow the guides rest close to the player and never leave", () => {
+  it("in the meadow the guides stop where they are and rest nearby, without jumping", () => {
     const d = make();
-    d.restAll({ x: 100, z: 100 });
-    for (let t = 0; t < 120; t += 0.1) d.update(0.1, 1000 + t, 5, { x: 100, z: 100, yaw: 0 }, still, 1);
+    d.summonNext(player);
+    d.summonNext(player);
+    d.summonNext(player);
+    const p: Pose = { x: 0, z: 0, yaw: 0 };
+    const near = () => ({ x: d.anchor.x - 5 * Math.sin(d.pathHeading), z: d.anchor.z - 5 * Math.cos(d.pathHeading), yaw: d.pathHeading });
+    for (let t = 0; t < 40; t += 0.1) d.update(0.1, 1000 + t, 10, near(), { vx: 0, vz: 1.5 }, 0.9);
+    const meadow = near();
+    const before = GUIDE_ORDER.map((id) => ({ x: d.guides[id].x, z: d.guides[id].z }));
+    d.restAll(meadow);
+    let biggestStep = 0;
+    let last = before;
+    for (let t = 0; t < 60; t += 0.1) {
+      d.update(0.1, 1040 + t, 5, meadow, still, 1);
+      GUIDE_ORDER.forEach((id, i) => {
+        biggestStep = Math.max(biggestStep, Math.hypot(d.guides[id].x - last[i].x, d.guides[id].z - last[i].z));
+      });
+      last = GUIDE_ORDER.map((id) => ({ x: d.guides[id].x, z: d.guides[id].z }));
+    }
+    expect(biggestStep).toBeLessThan(0.3); // nobody pops from one place to another
+    void p;
     for (const id of GUIDE_ORDER) {
       const g = d.guides[id];
       expect(g.state).toBe("resting");
       expect(g.alpha).toBe(1);
-      expect(Math.hypot(g.x - 100, g.z - 100)).toBeLessThanOrEqual(tuning.guides.restRadiusMax + 1e-6);
+      expect(Math.hypot(g.x - meadow.x, g.z - meadow.z)).toBeLessThanOrEqual(tuning.guides.restRadiusMax + 0.5);
     }
   });
 });

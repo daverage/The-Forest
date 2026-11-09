@@ -70,8 +70,7 @@ function walkThroughForest(seed: number, seconds: number) {
     }
   }
   const relocations = GUIDE_ORDER.reduce((n, id) => n + d.guides[id].relocations, 0);
-  const hops = GUIDE_ORDER.reduce((n, id) => n + d.guides[id].hops, 0);
-  return { behindSlot: behindSlot / Math.max(1, samples), maxStuck, relocations, hops };
+  return { behindSlot: behindSlot / Math.max(1, samples), maxStuck, relocations };
 }
 
 describe("guides in the real forest", () => {
@@ -80,9 +79,9 @@ describe("guides in the real forest", () => {
       const r = walkThroughForest(seed, 300);
       // Stuck is broken up by hopping past the obstacle, so it never builds beyond that moment.
       expect(r.maxStuck, `seed ${seed}`).toBeLessThan(1.5);
-      // Nobody is left far behind the group, and the rare fade-and-reappear is really rare.
+      // Nobody is left far behind the group, and a fade-and-reappear to get free of a wedge is rare (about once in a dozen five-minute walks).
       expect(r.behindSlot, `seed ${seed}`).toBeLessThan(0.02);
-      expect(r.relocations, `seed ${seed}`).toBeLessThanOrEqual(2);
+      expect(r.relocations, `seed ${seed}`).toBeLessThanOrEqual(1);
     }
   });
 });

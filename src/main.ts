@@ -130,11 +130,14 @@ async function start(options: BeginOptions): Promise<void> {
   const intensityFor = (name: IntensityName) =>
     capForPlatform(INTENSITY_PRESETS[name], platform, tuning.audio.maxVoicesMobile);
 
+  // Building the sound takes a moment (it is all made in code), so say so.
+  ui.innerHTML = '<section class="panel"><p>Preparing the forest…</p></section>';
   const { scene, camera, light, ground, groundMat, setTrees, setFlowers } = createForest();
   const state = new StateModel(intensityFor(options.intensity));
   const audio = new AudioDirector(state.intensity, tuning, platform === "mobile");
   // The start button is the user gesture that unlocks Web Audio (GDD: Mobile limits).
   await audio.init(camera);
+  ui.innerHTML = "";
   const gaze = new GazeChecker(tuning);
   const inputs = new InputSources(canvas, tuning);
   const stamina = new Stamina(tuning);
@@ -210,7 +213,8 @@ async function start(options: BeginOptions): Promise<void> {
     intensity: options.intensity,
     peakDistress: tuning.safety.peakDistress,
     brightness: tuning.visual.brightness,
-    readout: { distress: 0, light: 0, voices: 0, stamina: 1, guides: "none yet", phase: "forest", harmony: 0, spread: 0, next: "", beacon: 0, fps: 0, quality: 0 },
+    mix: { master: 1, whispers: 1, drone: 1, strings: 1, pad: 1, wind: 1, heartbeat: 1, rhymes: 1, creaks: 1 },
+    readout: { distress: 0, light: 0, voices: 0, stamina: 1, guides: "none yet", phase: "forest", harmony: 0, spread: 0, next: "", beacon: 0, bpm: 0, fps: 0, quality: 0 },
   };
   if (import.meta.env.DEV || options.devPanel) {
     const { createDevPanel } = await import("./ui/devPanel");
@@ -345,7 +349,16 @@ async function start(options: BeginOptions): Promise<void> {
       if (phase === "field") birdEverySeconds = 2.5;
       else if (fieldAmount > 0.3) birdEverySeconds = 4;
       else if (state.supportFactor > 0) birdEverySeconds = tuning.guides.support.chirpEverySeconds * (1 + 1.3 * (1 - state.supportFactor));
-      audio.update(dt, listener, state.distress, { running, voiceReduction: state.voiceReduction, guides: guideAudio, birdEverySeconds, harmony: state.harmony, beacon: help });
+      audio.update(dt, listener, state.distress, {
+        running,
+        voiceReduction: state.voiceReduction,
+        guides: guideAudio,
+        birdEverySeconds,
+        harmony: state.harmony,
+        beacon: help,
+        atmosphere: { distress: state.distress, light: state.light, rabbit: state.rabbitFactor, harmony: state.harmony, field: fieldAmount, maxBpm: state.intensity.maxHeartbeatBpm },
+        gains: dev.mix,
+      });
 
       // Visuals: Distress darkens, Light pushes the fog back and warms the sky, the rabbit thins
       // the fog, and the meadow is the brightest place. All smoothed.
@@ -378,6 +391,7 @@ async function start(options: BeginOptions): Promise<void> {
       dev.readout.harmony = state.harmony;
       dev.readout.next = guides.firstGuideIn !== null ? `first guide in ${Math.ceil(guides.firstGuideIn)} s` : guides.allSummoned ? "all here" : `after ${Math.max(0, Math.ceil((guides.summonedCount === 1 ? tuning.guides.intro.secondAfterFollowSeconds : tuning.guides.intro.thirdAfterFollowSeconds) - guides.followProgress))} s following`;
       dev.readout.beacon = help;
+      dev.readout.bpm = audio.music.last?.bpm ?? 0;
       dev.readout.spread = guides.separation;
       dev.readout.fps = engine.getFps();
       dev.readout.quality = qualityLevel;

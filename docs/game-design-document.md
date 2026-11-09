@@ -318,6 +318,8 @@ The hopelessness lines matter because the game answers them: the player does get
 
 **Decision needed: "go kill yourself".** That line is true to real intrusive thoughts and was in the original film. My recommendation is to leave it out of the game. A game is interactive and will be played by teenagers and people at risk, often alone. Samaritans' guidance on [depicting suicide in drama](https://www.samaritans.org/about-samaritans/media-guidelines/) advises care with how suicide is shown, and the other lines already carry the cruelty. If you do keep it, use it only at Full intensity, name it in the content note, and run it past Samaritans' free media advice team (mediaadvice@samaritans.org) before release.
 
+**Status (placeholder).** The stems, heartbeat, nursery rhymes, wind, creaks, pad and the meadow's guitar payoff below are all implemented as sounds synthesised in code, driven by one pure mix function (`src/audio/mix.ts`). Real recordings replace them without changing the rules. See `docs/audio-plan.md`. Voices still need real recordings (`docs/voice-recording-kit.md`).
+
 **Music stems**
 
 1. Low drone (always on in the forest).

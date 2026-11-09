@@ -10,7 +10,7 @@ The experience grows out of Andrzej Marczewski and Olivia's short film about wha
 
 ## Status
 
-Early development: **playable start to finish** (milestone 3 of 7), with placeholder art and sound. You walk (and run) through an endless foggy forest while whispers gather behind you. A fox, a rabbit and a deer join one after another as you follow; the more consistently you follow, the more they come into step, and the forest lightens. When they walk as one they lead you into a sunlit meadow, where they rest nearby. Finish whenever you like and a calm screen explains what the animals meant and where to find help. There are no real voices, music or models yet, so it is not ready for anyone to play.
+Early development: **playable start to finish** (milestone 3 of 7), with placeholder art and sound. A first atmosphere (drone, dissonant strings, heartbeat, music-box rhymes that go wrong, wind, creaks, and a warm meadow with the rhyme returning in tune) is built in code; real whispered voices, music and models are still to come, and they are what the dread will mostly depend on. See [docs/audio-plan.md](docs/audio-plan.md) and [docs/voice-recording-kit.md](docs/voice-recording-kit.md). A fox, a rabbit and a deer join one after another as you follow; the more consistently you follow, the more they come into step, and the forest lightens. When they walk as one they lead you into a sunlit meadow, where they rest nearby. Not ready for anyone to play yet.
 
 ## How it works
 
@@ -25,6 +25,8 @@ There is no score, no fail state and no jump scares. An Eject button is always o
 
 - [Game design document](docs/game-design-document.md): the full design, safety rules, mechanics, audio, art and tech.
 - [Design review](docs/design-review.md): issues found in the design and how they were resolved.
+- [Audio plan](docs/audio-plan.md): what plays now, what needs recordings, and what to build next.
+- [Voice recording kit](docs/voice-recording-kit.md): the lines, the spec and a release template.
 
 ## Development
 
