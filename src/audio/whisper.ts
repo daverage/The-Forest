@@ -4,8 +4,9 @@
  * syllable-like bursts and a moving formant, whisper-like and genderless
  * because noise has no pitch. Real recordings replace it in M5.
  *
- * `wet` adds a slapback echo (80–120 ms) and a dark 3 s reverb tail, as in the
- * GDD's "echoey" voice character.
+ * `wet` returns only the echo (a slapback of 80–120 ms and a dark 3 s reverb tail, as in the
+ * GDD's "echoey" voice character), with no direct sound in it: the game plays it under the dry
+ * take and sets how much of it you hear (see audio/echo.ts).
  */
 import type { Rng } from "./rng";
 
@@ -46,6 +47,7 @@ export function synthWhisper(text: string, sampleRate: number, rng: Rng, wet: bo
     const dry = Float32Array.from(out);
     const slap = Math.floor((0.08 + rng() * 0.04) * sampleRate);
     let lowpass = 0;
+    out.fill(0); // the echo return has no direct sound in it
     for (let i = slap; i < total; i++) out[i] += dry[i - slap] * 0.45;
     // Dark reverb tail: sparse decaying comb taps through a one-pole low-pass.
     const taps = [0.19, 0.31, 0.47, 0.71, 1.03, 1.41, 1.87].map((t) => Math.floor(t * sampleRate));

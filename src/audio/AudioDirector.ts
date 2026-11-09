@@ -17,6 +17,7 @@ import { synthChirp } from "./birdsong";
 import { MusicDirector, DEFAULT_GAINS, type MixGains } from "./MusicDirector";
 import { loadRealVoices } from "./realVoices";
 import { reliefOf, type MixInput } from "./mix";
+import { echoLevels } from "./echo";
 import { createRng } from "./rng";
 import { VOICE_LINES, type VoiceLine } from "./voiceLines";
 import type { IntensitySettings } from "../state/intensity";
@@ -59,7 +60,7 @@ export class AudioDirector {
   realVoiceFiles = 0;
   private readonly sounds = new Map<string, StaticSound>();
   private readonly durations = new Map<string, number>();
-  private readonly playing = new Map<number, StaticSound>();
+  private readonly playing = new Map<number, StaticSound[]>();
   private paused = false;
   private readonly chimes = new Map<GuideId, { sound: StaticSound; timer: number }>();
   private birds: StaticSound[] = [];
@@ -78,9 +79,8 @@ export class AudioDirector {
     seed = Date.now(),
   ) {
     this.music = new MusicDirector(tuning, mobile);
-    this.voices = new VoiceDirector(intensity, tuning, createRng(seed), (line, wet) =>
-      this.durations.get(this.key(line, wet)) ?? 3,
-    );
+    // A voice "lasts" as long as its words; its echo rings on after it.
+    this.voices = new VoiceDirector(intensity, tuning, createRng(seed), (line) => this.durations.get(this.key(line, false)) ?? 3);
   }
 
   private key(line: VoiceLine, wet: boolean) {
@@ -153,7 +153,8 @@ export class AudioDirector {
         }
         const sound = await this.engine.createSoundAsync(`${line.id}-${wet ? "wet" : "dry"}`, buffer, {
           spatialEnabled: true,
-          spatialPanningModel: "HRTF",
+          // The dry take is placed precisely (HRTF); the diffuse echo does not need it (budget: GDD Mobile limits).
+          spatialPanningModel: wet ? "equalpower" : "HRTF",
           spatialDistanceModel: "inverse",
           spatialMinDistance: 1,
           spatialRolloffFactor: 0.6,
@@ -183,7 +184,7 @@ export class AudioDirector {
   stopAll(): void {
     this.setPaused(true);
     this.music.stopAll();
-    for (const s of this.playing.values()) s.stop();
+    for (const s of this.sounds.values()) s.stop(); // including any echo still ringing
     this.playing.clear();
   }
 
@@ -195,7 +196,7 @@ export class AudioDirector {
     const gains = { ...DEFAULT_GAINS, ...extras.gains };
     // The whispers lose their grip as Light and harmony rise (the deer also quietens them separately).
     const relief = extras.atmosphere ? reliefOf(extras.atmosphere.light, extras.atmosphere.harmony, this.tuning) : 0;
-    const target = this.ceilingGain * crowd * gains.whispers * gains.master * (1 - this.tuning.atmosphere.whisperRelief * relief) * (extras.running ? this.tuning.audio.runVoiceFactor : 1);
+    const target = this.ceilingGain * crowd * gains.whispers * gains.master * (1 - this.tuning.atmosphere.whisperRelief * relief) * this.tuning.audio.voiceMakeup * (extras.running ? this.tuning.audio.runVoiceFactor : 1);
     this.busGain += (target - this.busGain) * (1 - Math.exp(-dt / this.tuning.audio.busSmoothSeconds));
     this.voicesBus.volume = this.busGain;
 
@@ -204,12 +205,12 @@ export class AudioDirector {
     this.updateBirds(dt, listener, extras.birdEverySeconds ?? null);
     const { spawned, ended } = this.voices.update(dt, listener, distress, (extras.voiceReduction ?? 0) + Math.floor(relief * 2));
     for (const e of ended) this.playing.delete(e.id);
-    for (const e of spawned) this.start(e, listener);
+    for (const e of spawned) this.start(e, listener, distress, gains.echo);
     for (const e of this.voices.emitters) {
-      const sound = this.playing.get(e.id);
-      if (!sound) continue;
+      const layers = this.playing.get(e.id);
+      if (!layers) continue;
       const p = emitterPosition(e, listener);
-      sound.spatial.position.set(p.x, p.y, p.z);
+      for (const sound of layers) sound.spatial.position.set(p.x, p.y, p.z);
     }
   }
 
@@ -272,13 +273,23 @@ export class AudioDirector {
     bird.play();
   }
 
-  private start(e: Emitter, listener: Listener): void {
-    const sound = this.sounds.get(this.key(e.line, e.wet));
-    if (!sound) return;
+  /**
+   * Play a whisper as two layers at the same place: the dry take (the words) and underneath it an
+   * echo-and-reverb take. The echo keeps ringing after the words end, so a voice is never abrupt and
+   * gone, and how much of it you hear depends on the voice's distance and the player's Distress.
+   */
+  private start(e: Emitter, listener: Listener, distress: number, echoGain: number): void {
+    const dry = this.sounds.get(this.key(e.line, false));
+    const wet = this.sounds.get(this.key(e.line, true));
+    if (!dry || !wet) return;
     const p = emitterPosition(e, listener);
-    sound.spatial.position.set(p.x, p.y, p.z);
-    sound.volume = e.volume;
-    sound.play();
-    this.playing.set(e.id, sound);
+    const echo = echoLevels(e.distance, distress, this.tuning);
+    dry.spatial.position.set(p.x, p.y, p.z);
+    wet.spatial.position.set(p.x, p.y, p.z);
+    dry.volume = e.volume * echo.dry;
+    wet.volume = e.volume * echo.wet * echoGain;
+    dry.play();
+    wet.play();
+    this.playing.set(e.id, [dry, wet]);
   }
 }

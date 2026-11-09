@@ -15,7 +15,7 @@ export interface DevParams {
   /** Screen brightness multiplier (also a future accessibility setting). */
   brightness: number;
   /** Master mix multipliers, to set levels by ear (1 = as designed). */
-  mix: { master: number; whispers: number; drone: number; strings: number; pad: number; wind: number; night: number; heartbeat: number; rhymes: number; creaks: number };
+  mix: { master: number; whispers: number; echo: number; drone: number; strings: number; pad: number; wind: number; night: number; heartbeat: number; rhymes: number; creaks: number };
   readout: { distress: number; light: number; voices: number; stamina: number; guides: string; phase: string; harmony: number; spread: number; next: string; beacon: number; bpm: number; voiceFiles: number; ambFiles: number; fps: number; quality: number };
 }
 
@@ -40,7 +40,7 @@ export function createDevPanel(
   pane.addButton({ title: "Summon the next guide" }).on("click", actions.summonNextGuide);
   pane.addButton({ title: "Skip to the way out" }).on("click", actions.skipToTheWayOut);
   const mixFolder = pane.addFolder({ title: "Mix (by ear)", expanded: false });
-  for (const key of ["master", "whispers", "drone", "strings", "pad", "wind", "night", "heartbeat", "rhymes", "creaks"] as const) {
+  for (const key of ["master", "whispers", "echo", "drone", "strings", "pad", "wind", "night", "heartbeat", "rhymes", "creaks"] as const) {
     mixFolder.addBinding(params.mix, key, { min: 0, max: 2, step: 0.05 });
   }
   mixFolder.addButton({ title: "Reset mix" }).on("click", () => {

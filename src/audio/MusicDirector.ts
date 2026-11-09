@@ -33,9 +33,11 @@ export interface MixGains {
   creaks: number;
   /** The whispers (handled by AudioDirector). */
   whispers: number;
+  /** How much echo the whispers get (AudioDirector). */
+  echo: number;
 }
 
-export const DEFAULT_GAINS: MixGains = { master: 1, drone: 1, strings: 1, pad: 1, wind: 1, night: 1, heartbeat: 1, rhymes: 1, creaks: 1, whispers: 1 };
+export const DEFAULT_GAINS: MixGains = { master: 1, drone: 1, strings: 1, pad: 1, wind: 1, night: 1, heartbeat: 1, rhymes: 1, creaks: 1, whispers: 1, echo: 1 };
 
 const tick = () => new Promise<void>((r) => setTimeout(r, 0));
 const DEG = Math.PI / 180;

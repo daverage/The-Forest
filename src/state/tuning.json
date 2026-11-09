@@ -120,6 +120,7 @@
     "avoidMargin": 0.2
   },
   "voices": {
+    "$comment": "Echo (GDD: Voice character): every voice plays its dry take with an echo-and-reverb take underneath. How much echo comes from how far the voice is (far voices are mostly echo, close ones nearly dry) and how distressed the player is (the space gets bigger and emptier). dryDuck lowers the dry take a little as echo rises; wetGain scales the echo return.",
     "gapMaxSeconds": 8,
     "gapMinSeconds": 1,
     "distanceFar": 8,
@@ -145,7 +146,13 @@
     "murmurDistanceMax": 18,
     "murmurGapMin": 9,
     "murmurGapMax": 14,
-    "murmurVolume": 0.18
+    "murmurVolume": 0.18,
+    "echoBase": 0.3,
+    "echoFar": 0.5,
+    "echoFarDistance": 6,
+    "echoDistress": 0.3,
+    "dryDuck": 0.45,
+    "wetGain": 1.25
   },
   "heartbeat": {
     "bpmAt0": 62,
@@ -180,7 +187,8 @@
     "chimeArpeggioHarmony": 0.6,
     "chimeCycleSeconds": 5,
     "chimeArpeggioGap": 0.35,
-    "chimeDetuneCents": 45
+    "chimeDetuneCents": 45,
+    "voiceMakeup": 1.3
   },
   "visual": {
     "$comment": "Photosensitivity: static only at the edges, slow and low contrast. Verify with PEAT before release.",

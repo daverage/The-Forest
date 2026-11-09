@@ -5,7 +5,7 @@ Placeholder whispered voice lines, made with eSpeak NG (no account, no network).
 Each line in src/audio/voiceLines.json is spoken by three different eSpeak "whisper" voices,
 stacked in near-unison so no single voice is identifiable (the GDD's genderless, echoey,
 "from nowhere" whisper), lightly breathed, and written twice: a dry take and a wet take with a
-slapback echo (about 100 ms) and a dark 3.5 s reverb tail. Output: Opus in OGG, with an AAC
+pure echo-and-reverb return (three echoes and a dark 4.5 s tail) that the game mixes under it. Output: Opus in OGG, with an AAC
 fallback (audio-only MP4, .mp4: the same AAC as .m4a, and a type every static host serves) for older
 iOS Safari, plus manifest.json, in public/audio/voices/.
 
@@ -27,6 +27,7 @@ ROOT = Path(__file__).resolve().parent.parent
 LINES = ROOT / "src/audio/voiceLines.json"
 OUT = ROOT / "public/audio/voices"
 SR = 44100
+PEAK = 0.5  # peak level of every file: several layer at once, so leave headroom
 SPEAKER = "t"  # "t" for text-to-speech; real speakers get letters a, b, c ... (GDD naming)
 
 # Three different whisper voices, so the stack sounds like several people, not one.
@@ -79,16 +80,20 @@ def devoice(x: np.ndarray, rng: np.random.Generator) -> np.ndarray:
     """
     Turn speech into a true whisper. eSpeak's whisper voice still keeps a trace of pitch, so
     keep only the spectral envelope (smoothed across frequency, which removes the harmonics)
-    and re-excite it with noise. Words stay intelligible; the pitch, and so the sense of a
-    male or female voice, is gone.
+    and use it to shape real white noise (a noise vocoder). Shaping real noise, rather than
+    giving the speech random phases, avoids the rough, buzzing, distorted sound that
+    random-phase resynthesis makes. Words stay intelligible; the pitch is gone.
     """
     nper, hop = 1024, 256
+    kernel = np.ones(17) / 17
     _, _, Z = signal.stft(x, SR, nperseg=nper, noverlap=nper - hop)
-    mag = np.abs(Z)
-    smooth = np.apply_along_axis(lambda col: np.convolve(col, np.ones(17) / 17, mode="same"), 0, mag)
-    noise_phase = np.exp(1j * rng.uniform(0, 2 * np.pi, Z.shape))
-    _, y = signal.istft(smooth * noise_phase, SR, nperseg=nper, noverlap=nper - hop)
-    return y[: len(x)] * (np.abs(x).max() / max(1e-9, np.abs(y).max()))
+    env = np.apply_along_axis(lambda col: np.convolve(col, kernel, mode="same"), 0, np.abs(Z))
+    noise = rng.standard_normal(len(x))
+    _, _, N = signal.stft(noise, SR, nperseg=nper, noverlap=nper - hop)
+    n_env = np.apply_along_axis(lambda col: np.convolve(col, kernel, mode="same"), 0, np.abs(N)) + 1e-9
+    _, y = signal.istft(N * (env / n_env), SR, nperseg=nper, noverlap=nper - hop)
+    y = y[: len(x)]
+    return y * (np.abs(x).max() / max(1e-9, np.abs(y).max()))
 
 
 def fit(x: np.ndarray, length: int) -> np.ndarray:
@@ -111,23 +116,31 @@ def whisper_stack(text: str, rng: np.random.Generator) -> np.ndarray:
     env = signal.sosfilt(signal.butter(2, 12, btype="low", fs=SR, output="sos"), np.abs(mix))
     breath = signal.sosfilt(signal.butter(4, [2200, 6500], btype="band", fs=SR, output="sos"), rng.standard_normal(len(mix)))
     mix = mix + breath * env * 0.35
-    mix = np.tanh(mix * 1.4 / max(1e-9, np.abs(mix).max()) * 1.0)  # soft limit
-    return mix / np.abs(mix).max() * 0.7
+    return mix / np.abs(mix).max() * PEAK  # no saturation: it was the distortion
 
 
 def wet(dry: np.ndarray, rng: np.random.Generator) -> np.ndarray:
-    """Slapback echo (about 100 ms) and a long, dark tail (GDD: wet version, filtered 200 Hz to 6 kHz)."""
-    tail_len = int(3.5 * SR)
+    """
+    The echo and reverb return for a line, with no direct sound in it: three spaced echoes that
+    darken as they go, and a long dark reverb tail (GDD: 200 Hz to 6 kHz, like a tunnel or a
+    stairwell). The game plays it under the dry take and sets how much of it you hear from how
+    far away the voice is and how distressed the player is, so a voice is never "abrupt and gone".
+    """
+    tail_len = int(4.5 * SR)
     t = np.arange(tail_len) / SR
-    tail = rng.standard_normal(tail_len) * np.exp(-t / 0.9)
-    tail = signal.sosfilt(signal.butter(2, 2800, btype="low", fs=SR, output="sos"), tail)
-    ir = tail * 0.35
-    ir[int(0.10 * SR)] += 0.45  # slapback
-    ir[0] = 1.0
+    tail = rng.standard_normal(tail_len) * np.exp(-t / 1.25)
+    tail = signal.sosfilt(signal.butter(2, 2400, btype="low", fs=SR, output="sos"), tail)
+    ir = np.zeros(tail_len)
+    ir[int(0.05 * SR) :] += tail[: tail_len - int(0.05 * SR)] * 0.45  # a short pre-delay, then the tail
+    for delay, gain, cutoff in ((0.11, 0.55, 5000), (0.27, 0.38, 3200), (0.52, 0.26, 2200)):
+        tap = np.zeros(tail_len)
+        tap[int(delay * SR)] = gain
+        ir += signal.sosfilt(signal.butter(2, cutoff, btype="low", fs=SR, output="sos"), tap)
     out = signal.fftconvolve(dry, ir)
-    sos = signal.butter(2, [200, 6000], btype="band", fs=SR, output="sos")
-    out = 0.35 * np.pad(dry, (0, len(out) - len(dry))) + 0.9 * signal.sosfilt(sos, out)
-    return out / np.abs(out).max() * 0.7
+    out = signal.sosfilt(signal.butter(2, [200, 6000], btype="band", fs=SR, output="sos"), out)
+    n = int(0.5 * SR)
+    out[-n:] *= np.linspace(1, 0, n)  # end on silence, never mid-tail
+    return out / np.abs(out).max() * PEAK
 
 
 def pad(x: np.ndarray) -> np.ndarray:
