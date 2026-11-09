@@ -28,10 +28,11 @@ import { Stamina } from "./player/stamina";
 import { GuideDirector, GUIDE_ORDER } from "./guides/GuideDirector";
 import { GuideModel } from "./guides/GuideModel";
 import { PulseSync } from "./guides/pulse";
+import { Beacon } from "./guides/beacon";
 import { PostFX } from "./visual/PostFX";
 import { QualityGovernor } from "./visual/quality";
 import { blurTarget, vignetteTarget, smooth } from "./visual/blur";
-import { treesAround, flowersForTile, resolveTrunks, tileOf, type Flower, type Tree, type TileConfig } from "./world/tiles";
+import { treesAround, flowersForTile, resolveTrunks, steerAround, tileOf, type Flower, type Tree, type TileConfig } from "./world/tiles";
 import { along, fieldMix, inField, thinTrees, type EdgeLine } from "./world/edge";
 import { visualParams } from "./visual/VisualDirector";
 import { createHud } from "./ui/hud";
@@ -143,8 +144,9 @@ async function start(options: BeginOptions): Promise<void> {
   // The guides: rabbit first, then the deer a minute later, then the fox (GDD: How guides appear).
   const guides = new GuideDirector(tuning, state.intensity, Math.random);
   const guideHeight = { rabbit: tuning.guides.rabbit.height, deer: tuning.guides.deer.height, support: tuning.guides.support.height };
-  const models = Object.fromEntries(GUIDE_ORDER.map((id) => [id, new GuideModel(scene, id, guideHeight[id])])) as Record<GuideId, GuideModel>;
+  const models = Object.fromEntries(GUIDE_ORDER.map((id) => [id, new GuideModel(scene, id, guideHeight[id], tuning.beacon)])) as Record<GuideId, GuideModel>;
   const pulse = new PulseSync(tuning.visual.pulseSeconds);
+  const beacon = new Beacon(tuning);
   let elapsed = 0;
   let blurAmount = 0;
   let vignetteAmount = 0;
@@ -208,7 +210,7 @@ async function start(options: BeginOptions): Promise<void> {
     intensity: options.intensity,
     peakDistress: tuning.safety.peakDistress,
     brightness: tuning.visual.brightness,
-    readout: { distress: 0, light: 0, voices: 0, stamina: 1, guides: "none yet", phase: "forest", harmony: 0, spread: 0, fps: 0, quality: 0 },
+    readout: { distress: 0, light: 0, voices: 0, stamina: 1, guides: "none yet", phase: "forest", harmony: 0, spread: 0, next: "", beacon: 0, fps: 0, quality: 0 },
   };
   if (import.meta.env.DEV || options.devPanel) {
     const { createDevPanel } = await import("./ui/devPanel");
@@ -293,11 +295,21 @@ async function start(options: BeginOptions): Promise<void> {
 
       // Guides: the rabbit appears first, then the deer, then the fox; paths drift together.
       const velocity = { vx: (pose.x - before.x) / dt, vz: (pose.z - before.z) / dt };
-      const following = guides.update(dt, elapsed, state.distress, pose, velocity, state.harmony, (pos: { x: number; z: number }) =>
-        resolveTrunks(pos, trees, tuning.world.trunkRadius, 0.35),
+      const following = guides.update(
+        dt,
+        elapsed,
+        state.distress,
+        pose,
+        velocity,
+        state.harmony,
+        (pos) => resolveTrunks(pos, trees, tuning.world.trunkRadius, tuning.world.guideBodyRadius),
+        (x, z, dx, dz) => steerAround(x, z, dx, dz, trees, tuning.world.trunkRadius, tuning.world.guideBodyRadius, tuning.world.avoidLookAhead, tuning.world.avoidMargin),
       );
       pulse.update(dt, state.harmony);
-      for (const id of GUIDE_ORDER) models[id].update(dt, guides.guides[id], pulse.value(id));
+      // Help is easy to find: if the player isn't following, the guides become easier to see and hear.
+      const onScreen = GUIDE_ORDER.some((id) => guides.guides[id].visible && guides.guides[id].state !== "resting" && guides.guides[id].alpha > 0.3);
+      const help = beacon.update(dt, onScreen, following.size);
+      for (const id of GUIDE_ORDER) models[id].update(dt, guides.guides[id], pulse.value(id), help);
 
       tuning.safety.peakDistress = dev.peakDistress; // the panel can retune "peak" while playing
       state.update({ dt, moving, running, chases: chased.length, following });
@@ -333,7 +345,7 @@ async function start(options: BeginOptions): Promise<void> {
       if (phase === "field") birdEverySeconds = 2.5;
       else if (fieldAmount > 0.3) birdEverySeconds = 4;
       else if (state.supportFactor > 0) birdEverySeconds = tuning.guides.support.chirpEverySeconds * (1 + 1.3 * (1 - state.supportFactor));
-      audio.update(dt, listener, state.distress, { running, voiceReduction: state.voiceReduction, guides: guideAudio, birdEverySeconds, harmony: state.harmony });
+      audio.update(dt, listener, state.distress, { running, voiceReduction: state.voiceReduction, guides: guideAudio, birdEverySeconds, harmony: state.harmony, beacon: help });
 
       // Visuals: Distress darkens, Light pushes the fog back and warms the sky, the rabbit thins
       // the fog, and the meadow is the brightest place. All smoothed.
@@ -364,6 +376,8 @@ async function start(options: BeginOptions): Promise<void> {
       dev.readout.guides = GUIDE_ORDER.map((id) => `${id[0].toUpperCase()}:${guides.guides[id].visible ? (following.has(id) ? "follow" : guides.guides[id].state) : "-"}`).join(" ");
       dev.readout.phase = phase;
       dev.readout.harmony = state.harmony;
+      dev.readout.next = guides.firstGuideIn !== null ? `first guide in ${Math.ceil(guides.firstGuideIn)} s` : guides.allSummoned ? "all here" : `after ${Math.max(0, Math.ceil((guides.summonedCount === 1 ? tuning.guides.intro.secondAfterFollowSeconds : tuning.guides.intro.thirdAfterFollowSeconds) - guides.followProgress))} s following`;
+      dev.readout.beacon = help;
       dev.readout.spread = guides.separation;
       dev.readout.fps = engine.getFps();
       dev.readout.quality = qualityLevel;

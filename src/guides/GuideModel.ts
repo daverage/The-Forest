@@ -78,11 +78,19 @@ const LOOKS: Record<GuideId, Look> = {
 
 export class GuideModel {
   private readonly root: TransformNode;
+  private readonly halo: Mesh;
+  private readonly beam: Mesh;
+  private readonly beamMat: StandardMaterial;
   private readonly body: StandardMaterial;
   private readonly haloMat: StandardMaterial;
   private clock = 0;
 
-  constructor(scene: Scene, id: GuideId, height: number) {
+  constructor(
+    scene: Scene,
+    id: GuideId,
+    height: number,
+    private readonly beaconCfg: { haloScale: number; beamHeight: number; beamAlpha: number; beamWidth: number },
+  ) {
     const look = LOOKS[id];
     this.root = new TransformNode(`guide-${id}`, scene);
     this.body = new StandardMaterial(`${id}-glow`, scene);
@@ -123,13 +131,28 @@ export class GuideModel {
     halo.position.y = look.haloY * s;
     halo.billboardMode = Mesh.BILLBOARDMODE_ALL;
     halo.isPickable = false;
+    this.halo = halo;
+
+    // A tall, faint pillar of light: when the player isn't following, it shows above the trees
+    // and through the fog from far away, so help is easy to spot (GDD: Choosing).
+    this.beamMat = new StandardMaterial(`${id}-beam`, scene);
+    this.beamMat.disableLighting = true;
+    this.beamMat.emissiveColor = new Color3(...look.color);
+    this.beamMat.fogEnabled = false;
+    this.beamMat.alpha = 0;
+    const beam = CreateCylinder(`${id}-beam`, { height: beaconCfg.beamHeight, diameter: beaconCfg.beamWidth, tessellation: 8, cap: 0 }, scene);
+    beam.material = this.beamMat;
+    beam.parent = this.root;
+    beam.position.y = beaconCfg.beamHeight / 2;
+    beam.isPickable = false;
+    this.beam = beam;
 
     this.root.setEnabled(false);
   }
 
   /** Follow the behaviour's position, facing and fade. */
-  /** `pulse` (0–1) is this guide's glow pulse; the guides pulse together as harmony rises. */
-  update(dt: number, g: GuideBehaviour, pulse = 1): void {
+  /** `pulse` (0–1) is this guide's glow pulse; the guides pulse together as harmony rises. `beacon` (0–1) makes the guide easier to spot. */
+  update(dt: number, g: GuideBehaviour, pulse = 1, beacon = 0): void {
     this.root.setEnabled(g.visible);
     if (!g.visible) return;
     this.clock += dt;
@@ -137,6 +160,11 @@ export class GuideModel {
     this.root.position.set(g.x, bob, g.z);
     this.root.rotation.y = g.facing;
     this.body.alpha = MAX_ALPHA * g.alpha;
-    this.haloMat.alpha = (0.3 + 0.35 * pulse) * g.alpha;
+    this.haloMat.alpha = Math.min(1, (0.3 + 0.35 * pulse) * g.alpha * (1 + beacon * 0.8));
+    // The glow swells as the beacon rises, so the guide is easy to pick out in the fog.
+    const swell = 1 + (this.beaconCfg.haloScale - 1) * beacon;
+    this.halo.scaling.set(swell, swell, swell);
+    this.beamMat.alpha = this.beaconCfg.beamAlpha * beacon * g.alpha;
+    this.beam.setEnabled(beacon > 0.01);
   }
 }

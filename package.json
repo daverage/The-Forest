@@ -2,7 +2,7 @@
   "name": "the-forest",
   "private": true,
   "version": "0.0.1",
-  "description": "A 10–15 minute first-person browser experience about anxiety, OCD and intrusive thoughts, and the way out.",
+  "description": "A short first-person browser experience about anxiety, OCD and intrusive thoughts, and the way out.",
   "type": "module",
   "license": "UNLICENSED",
   "scripts": {

@@ -1,6 +1,6 @@
 # The Forest
 
-A 10–15 minute first-person walk through an endless dark wood, for the browser on phone and desktop.
+A short first-person walk through an endless dark wood (about five minutes of forest, then a sunlit meadow), for the browser on phone and desktop.
 
 It does two jobs. It lets people who have never had anxiety, OCD or intrusive thoughts feel what it is like, and it tells people who live with them that there is a way out: it takes help, and it takes choosing that help again and again.
 
@@ -10,12 +10,12 @@ The experience grows out of Andrzej Marczewski and Olivia's short film about wha
 
 ## Status
 
-Early development: **playable start to finish** (milestone 3 of 7), with placeholder art and sound. You walk (and run) through an endless foggy forest while whispers gather behind you. A rabbit, a deer and a fox join one after another as you follow; the more consistently you follow, the more they come into step, and the forest lightens. When they walk as one they lead you into a sunlit meadow, where they rest nearby. Finish whenever you like and a calm screen explains what the animals meant and where to find help. There are no real voices, music or models yet, so it is not ready for anyone to play.
+Early development: **playable start to finish** (milestone 3 of 7), with placeholder art and sound. You walk (and run) through an endless foggy forest while whispers gather behind you. A fox, a rabbit and a deer join one after another as you follow; the more consistently you follow, the more they come into step, and the forest lightens. When they walk as one they lead you into a sunlit meadow, where they rest nearby. Finish whenever you like and a calm screen explains what the animals meant and where to find help. There are no real voices, music or models yet, so it is not ready for anyone to play.
 
 ## How it works
 
 - Whispering voices gather behind you. Standing still makes them louder; turning to face one makes it jump behind you; running helps, but only so far.
-- A rabbit appears at the edge of vision and waits. Walk up to it and it leads, always a few steps ahead, never faster than you walk. After you've followed it for a while a deer joins, and later a fox.
+- A fox appears at the edge of vision about a minute in and waits. Walk up to it and it leads, always a few steps ahead, never faster than you walk. If you don't, it becomes easier to see and hear until you do. After you've followed it for a while a rabbit joins, and later a deer.
 - At first the animals keep well apart, so following more than one is hard. Pick one and stay with it. The more consistently you follow, the closer they come: their glows begin to pulse together, their chimes come into tune, and the forest lightens.
 - When they are walking as one, they lead you out of the trees into a sunlit meadow. The voices are still there, faintly, but they've lost their power.
 

@@ -86,7 +86,7 @@ export function resolveTrunks(
   trunkRadius: number,
   playerRadius: number,
 ): void {
-  for (let pass = 0; pass < 2; pass++) {
+  for (let pass = 0; pass < 4; pass++) {
     for (const t of trees) {
       const r = trunkRadius * t.scale + playerRadius;
       const dx = pos.x - t.x;
@@ -98,4 +98,40 @@ export function resolveTrunks(
       pos.z = t.z + (dz / d) * r;
     }
   }
+}
+
+/**
+ * Steer a walker around the trunk ahead of it. Pushing out of a trunk (resolveTrunks) is
+ * not enough on its own: a guide heading straight at a trunk is pushed straight back and
+ * sits there, stuck. So look ahead along the direction of travel and, if a trunk is in the
+ * way, turn to the side with more room, harder the closer it is. Returns a unit direction.
+ */
+export function steerAround(
+  x: number,
+  z: number,
+  dx: number,
+  dz: number,
+  trees: readonly Tree[],
+  trunkRadius: number,
+  bodyRadius: number,
+  lookAhead: number,
+  margin: number,
+): { x: number; z: number } {
+  let nearest: { along: number; lateral: number } | null = null;
+  for (const t of trees) {
+    const rx = t.x - x;
+    const rz = t.z - z;
+    const along = rx * dx + rz * dz;
+    if (along <= 0 || along > lookAhead) continue;
+    const lateral = -rx * dz + rz * dx; // positive: the trunk is to the left of the line of travel
+    if (Math.abs(lateral) >= trunkRadius * t.scale + bodyRadius + margin) continue;
+    if (!nearest || along < nearest.along) nearest = { along, lateral };
+  }
+  if (!nearest) return { x: dx, z: dz };
+  const closeness = 1 - nearest.along / lookAhead; // 0 far .. 1 touching
+  const angle = (0.5 + 1.0 * closeness) * (nearest.lateral >= 0 ? -1 : 1); // turn away from the trunk
+  const cos = Math.cos(angle);
+  const sin = Math.sin(angle);
+  // Rotate (dx, dz) by `angle` towards the left normal (-dz, dx).
+  return { x: dx * cos - dz * sin, z: dz * cos + dx * sin };
 }

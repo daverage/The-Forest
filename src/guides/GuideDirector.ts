@@ -11,7 +11,7 @@
  * the others are doing, and getting in step is something the player earns.
  *
  * The next guide arrives only after the player has followed for a while since
- * the last one appeared (45 s, then 60 s); it never arrives on a timer alone.
+ * the last one appeared (20 s, then 25 s); it never arrives on a timer alone.
  * Pure TypeScript (no Babylon), tested in Node.
  */
 import type { Rng } from "../audio/rng";
@@ -19,13 +19,23 @@ import type { IntensitySettings } from "../state/intensity";
 import type { GuideId, Tuning } from "../state/StateModel";
 import { GuideBehaviour, type GuideContext, type GuideParams, type Pose } from "./GuideBehaviour";
 
-export const GUIDE_ORDER: readonly GuideId[] = ["rabbit", "deer", "support"];
+/**
+ * The order the guides arrive in, which mirrors how help often begins (GDD: What the guides
+ * represent): first reaching out to friends, family and medical support (the fox), then
+ * medication (the rabbit), then therapy (the deer).
+ */
+export const GUIDE_ORDER: readonly GuideId[] = ["support", "rabbit", "deer"];
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 
 export class GuideDirector {
   readonly guides: Record<GuideId, GuideBehaviour>;
+  /** Seconds until the first guide arrives (or null once it has). For the tuning panel. */
+  get firstGuideIn(): number | null {
+    return this.summoned === 0 ? Math.max(0, this.intensity.guideFirstAppearSeconds - this.lastElapsed) : null;
+  }
+  private lastElapsed = 0;
   /** The group's reference point, always on the way. */
   anchor = { x: 0, z: 0 };
   /** Direction of the way out. */
@@ -115,10 +125,12 @@ export class GuideDirector {
     velocity: { vx: number; vz: number },
     harmony: number,
     collide?: (pos: { x: number; z: number }) => void,
+    avoid?: GuideContext["avoid"],
   ): Set<GuideId> {
     const g = this.tuning.guides;
     const f = g.formation;
     this.clock += dt;
+    this.lastElapsed = elapsed;
 
     // The first guide comes after a while, or when Distress first passes 60.
     if (this.summoned === 0) {
@@ -159,17 +171,18 @@ export class GuideDirector {
     const rightX = Math.cos(this.pathHeading);
     const rightZ = -Math.sin(this.pathHeading);
     const calm = 1 - 0.8 * clamp(harmony, 0, 1);
+    // Slots are by arrival order: the first two guides stand either side of the way, the third
+    // stands centrally, a little ahead. (With one guide it simply stands on the way.)
     const slot = (id: GuideId) => {
+      const index = GUIDE_ORDER.indexOf(id);
       let lateral = 0;
       let forward = 0;
+      if (index === 0) lateral = -half;
+      else if (index === 1) lateral = half;
+      else forward = 1 + f.foxAhead * this.separation * 0.5;
+      // The rabbit darts ahead and back; harmony calms it.
       if (id === "rabbit") {
-        lateral = -half;
-        // The rabbit darts ahead and back; harmony calms it.
-        forward = f.rabbitAhead + f.dartAmplitude * calm * (0.5 + 0.5 * Math.sin((2 * Math.PI * this.clock) / f.dartSeconds));
-      } else if (id === "deer") {
-        lateral = half;
-      } else {
-        forward = 1 + f.foxAhead * this.separation * 0.5;
+        forward += f.rabbitAhead + f.dartAmplitude * calm * (0.5 + 0.5 * Math.sin((2 * Math.PI * this.clock) / f.dartSeconds));
       }
       return { x: this.anchor.x + rightX * lateral + dirX * forward, z: this.anchor.z + rightZ * lateral + dirZ * forward };
     };
@@ -181,7 +194,10 @@ export class GuideDirector {
     const groupNear = nearest <= g.loseDistance;
     const following = new Set<GuideId>();
     for (const id of GUIDE_ORDER) {
-      const ctx: GuideContext = { target: slot(id), pathHeading: this.pathHeading, chaseSpeed, groupNear, collide };
+      // A slot that falls inside a trunk is moved out of it, so no guide is sent to stand in a tree.
+      const target = slot(id);
+      collide?.(target);
+      const ctx: GuideContext = { target, pathHeading: this.pathHeading, chaseSpeed, groupNear, collide, avoid };
       if (this.guides[id].update(dt, player, ctx)) following.add(id);
     }
     if (following.size > 0) this.followProgress += dt;

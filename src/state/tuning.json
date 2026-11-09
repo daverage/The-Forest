@@ -1,7 +1,7 @@
 {
   "$comment": "Every gameplay number lives here (GDD: Mechanics). Rates are per second. Change values here, not in code.",
   "distress": {
-    "walkRise": 0.2,
+    "walkRise": 0.45,
     "stillDelaySeconds": 2,
     "stillRise": 3,
     "runFall": 2,
@@ -23,12 +23,12 @@
   },
   "light": {
     "$comment": "Every guide followed adds perGuideRise, multiplied by (1 + harmony * harmonyBonus): guides in sync lift the light faster. Drains only while no guide is followed.",
-    "perGuideRise": 0.1,
-    "lostGuideDrain": 0.5,
+    "perGuideRise": 0.15,
+    "lostGuideDrain": 0.2,
     "harmonyBonus": 1.0
   },
   "guides": {
-    "$comment": "First-appearance time and wait-before-moving come from the intensity preset. Deer distressFloor is provisional: following the deer alone should ease Distress, not erase it (GDD: voices never fully stop).",
+    "$comment": "First-appearance time and wait-before-moving come from the intensity preset. followRelief: each guide followed eases Distress a little (down to followReliefFloor). Deer distressFloor is provisional: following the deer alone should ease Distress, not erase it (GDD: voices never fully stop).",
     "followRadiusMin": 3,
     "followRadiusMax": 10,
     "loseDistance": 25,
@@ -75,8 +75,8 @@
     "followKeepExtraRadius": 2,
     "intro": {
       "$comment": "The next guide arrives only after the player has followed (any guide) for this long since the previous one appeared. Guides never force.",
-      "secondAfterFollowSeconds": 45,
-      "thirdAfterFollowSeconds": 60,
+      "secondAfterFollowSeconds": 20,
+      "thirdAfterFollowSeconds": 25,
       "newcomerWaitSeconds": 2
     },
     "formation": {
@@ -96,12 +96,14 @@
       "rabbitAhead": 1.5,
       "presenceRampSeconds": 4,
       "respawnReanchorDistance": 30
-    }
+    },
+    "followRelief": 0.6,
+    "followReliefFloor": 20
   },
   "exit": {
     "$comment": "All required: Light held at threshold for holdSeconds, harmony at or above harmonyThreshold, and each guide followed at least once.",
     "lightThreshold": 85,
-    "holdSeconds": 60,
+    "holdSeconds": 20,
     "requireAllGuidesFollowed": true,
     "harmonyThreshold": 0.85
   },
@@ -111,7 +113,10 @@
     "treesPerTile": 45,
     "trunkRadius": 0.25,
     "playerRadius": 0.4,
-    "trunkHeight": 12
+    "trunkHeight": 12,
+    "guideBodyRadius": 0.35,
+    "avoidLookAhead": 3,
+    "avoidMargin": 0.5
   },
   "voices": {
     "gapMaxSeconds": 8,
@@ -268,8 +273,21 @@
   },
   "harmony": {
     "$comment": "Harmony (0-1) is how in sync the guides are. It grows with consistent following (more guides followed, faster) and fades slowly when you stop. It tightens the guides' formation, lightens the atmosphere and is needed to open the way out.",
-    "gainPerGuideSecond": 0.0017,
+    "gainPerGuideSecond": 0.0035,
     "decayPerSecond": 0.0015,
     "visualWeight": 0.8
+  },
+  "beacon": {
+    "$comment": "Help is easy to find (GDD: Choosing). If the player is not following any guide, after afterSeconds the guides become easier to spot and hear, rising over riseSeconds: bigger, brighter glow, a tall pillar of light above the trees, louder and more frequent chimes. They never move towards the player.",
+    "afterSeconds": 6,
+    "riseSeconds": 8,
+    "fallSeconds": 1.5,
+    "haloScale": 2.2,
+    "beamHeight": 60,
+    "beamAlpha": 0.3,
+    "chimeVolumeBoost": 1.0,
+    "chimeEveryScale": 0.55,
+    "rolloffAtFull": 0.12,
+    "beamWidth": 1.2
   }
 }

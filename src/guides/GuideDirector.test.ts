@@ -30,13 +30,13 @@ function followWell(d: GuideDirector, seconds: number, harmony: number, back = 5
 }
 
 describe("guide arrival", () => {
-  it("the first guide comes sooner at Gentle, or once Distress passes 60", () => {
+  it("the first guide (the fox, reaching out) comes after a minute (40 s at Gentle), or once Distress passes 60", () => {
     const gentle = make(INTENSITY_PRESETS.gentle);
-    gentle.update(0.5, 120, 10, player, still, 0);
-    expect(gentle.guides.rabbit.visible).toBe(true);
+    gentle.update(0.5, 40, 10, player, still, 0);
+    expect(gentle.guides.support.visible).toBe(true);
     const stressed = make();
     stressed.update(0.5, 10, 61, player, still, 0);
-    expect(stressed.guides.rabbit.visible).toBe(true);
+    expect(stressed.guides.support.visible).toBe(true);
   });
 
   it("the next guide comes only after following for a while, never on a timer", () => {
@@ -67,14 +67,14 @@ describe("guide arrival", () => {
     expect(arrivals[0]).toBeGreaterThan(tuning.guides.intro.secondAfterFollowSeconds);
     expect(arrivals[0]).toBeLessThan(tuning.guides.intro.secondAfterFollowSeconds + 25);
     expect(arrivals[1] - arrivals[0]).toBeGreaterThanOrEqual(tuning.guides.intro.thirdAfterFollowSeconds - 1);
-    expect(arrivals[1] - arrivals[0]).toBeLessThan(tuning.guides.intro.thirdAfterFollowSeconds + 10);
+    expect(arrivals[1] - arrivals[0]).toBeLessThan(tuning.guides.intro.thirdAfterFollowSeconds + 12);
   });
 
   it("a newcomer appears beside the guides already there", () => {
     const d = make();
     d.summonNext(player);
     d.summonNext(player);
-    const gap = Math.hypot(d.guides.deer.x - d.anchor.x, d.guides.deer.z - d.anchor.z);
+    const gap = Math.hypot(d.guides.rabbit.x - d.anchor.x, d.guides.rabbit.z - d.anchor.z);
     expect(gap).toBeGreaterThanOrEqual(tuning.guides.spawnNearAnchorMin - 1e-6);
     expect(gap).toBeLessThanOrEqual(tuning.guides.spawnNearAnchorMax + 1e-6);
   });
@@ -136,7 +136,7 @@ describe("harmony: the guides close ranks as the player gets in step", () => {
   const spreadAt = (harmony: number) => {
     const d = twoGuides();
     followWell(d, 60, harmony);
-    return Math.hypot(d.guides.rabbit.x - d.guides.deer.x, d.guides.rabbit.z - d.guides.deer.z);
+    return Math.hypot(d.guides.support.x - d.guides.rabbit.x, d.guides.support.z - d.guides.rabbit.z);
   };
 
   it("at no harmony the guides are well apart, at full harmony they walk together", () => {
@@ -179,20 +179,20 @@ describe("losing and regaining guides", () => {
     for (let t = 0; t < 10; t += 0.1) d.update(0.1, 1000 + t, 10, near(), still, 0);
     const away: Pose = { x: d.anchor.x + 300, z: d.anchor.z, yaw: 0 };
     let t = 0;
-    while (d.guides.rabbit.state !== "hidden" && t < 60) {
+    while (d.guides.support.state !== "hidden" && t < 60) {
       d.update(0.1, 1010 + t, 10, away, still, 0);
       t += 0.1;
     }
-    expect(d.guides.rabbit.state).toBe("hidden");
+    expect(d.guides.support.state).toBe("hidden");
     let back = 0;
-    while (!d.guides.rabbit.visible && back < 60) {
+    while (!d.guides.support.visible && back < 60) {
       d.update(0.1, 1100 + back, 10, away, still, 0);
       back += 0.1;
     }
     expect(back).toBeGreaterThanOrEqual(19);
     expect(back).toBeLessThanOrEqual(41);
     // It comes back near the player, ahead of them.
-    expect(Math.hypot(d.guides.rabbit.x - away.x, d.guides.rabbit.z - away.z)).toBeLessThan(20);
+    expect(Math.hypot(d.guides.support.x - away.x, d.guides.support.z - away.z)).toBeLessThan(20);
   });
 
   it("in the meadow the guides rest close to the player and never leave", () => {

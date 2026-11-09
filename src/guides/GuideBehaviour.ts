@@ -46,6 +46,8 @@ export interface GuideContext {
   groupNear: boolean;
   /** Lets the world push the guide out of trunks. */
   collide?: (pos: { x: number; z: number }) => void;
+  /** Turns a direction of travel to go round a trunk ahead (unit vector in, unit vector out). */
+  avoid?: (x: number, z: number, dx: number, dz: number) => { x: number; z: number };
 }
 
 const DEG = Math.PI / 180;
@@ -65,10 +67,22 @@ export class GuideBehaviour {
   following = false;
   /** Seconds beyond the lose distance. */
   farSeconds = 0;
+  /** Seconds the guide has been making no progress towards its slot (a trunk in the way). */
+  stuckSeconds = 0;
+  /** Longest it has been stuck (for tests and the tuning panel). */
+  maxStuckSeconds = 0;
+  /** How often it had to hop or fade-and-reappear to get free (for tests). */
+  hops = 0;
+  relocations = 0;
   /** Set when the guide faded away because the player strayed; the director clears it when it returns. */
   needsRespawn = false;
 
   private timer = 0;
+  private age = 0;
+  private lastHopAt = -100;
+  private progressTimer = 0;
+  private progressStart = 0;
+  private relocateTo: { x: number; z: number } | null = null;
   private wait: number;
   private lookTimer = 0;
 
@@ -133,12 +147,35 @@ export class GuideBehaviour {
     this.needsRespawn = false;
   }
 
+  /**
+   * Hop past an obstacle: try landing a couple of metres on towards the slot, then
+   * a little to either side, and take the first spot that is free of trunks.
+   */
+  private hopFree(ux: number, uz: number, d: number, ctx: GuideContext): boolean {
+    const hop = Math.min(2.5, d);
+    for (const deg of [0, 35, -35, 70, -70, 110, -110]) {
+      const a = (deg * Math.PI) / 180;
+      const dirx = ux * Math.cos(a) - uz * Math.sin(a);
+      const dirz = uz * Math.cos(a) + ux * Math.sin(a);
+      const landing = { x: this.x + dirx * hop, z: this.z + dirz * hop };
+      const probe = { ...landing };
+      ctx.collide?.(probe);
+      if (Math.hypot(probe.x - landing.x, probe.z - landing.z) < 0.05) {
+        this.x = landing.x;
+        this.z = landing.z;
+        return true;
+      }
+    }
+    return false;
+  }
+
   /** Advance one frame. Returns whether the player is following this guide. */
   update(dt: number, player: Pose, ctx: GuideContext): boolean {
     const p = this.params;
     const g = this.tuning.guides;
     if (this.state === "hidden") return false;
 
+    this.age += dt;
     this.heading = ctx.pathHeading;
     const dx = player.x - this.x;
     const dz = player.z - this.z;
@@ -176,15 +213,18 @@ export class GuideBehaviour {
             this.lookTimer = p.lookBackEverySeconds * (0.7 + 0.6 * this.rng());
           }
         }
-        // Hold the slot in the formation (still walking while looking back).
+        // Hold the slot in the formation (still walking while looking back), going round trunks.
         if (ctx.target) {
           const tx = ctx.target.x - this.x;
           const tz = ctx.target.z - this.z;
           const d = Math.hypot(tx, tz);
           const speed = Math.min(ctx.chaseSpeed, d * 3);
           if (speed > 0.05) {
-            this.x += (tx / d) * speed * dt;
-            this.z += (tz / d) * speed * dt;
+            const ux = tx / d;
+            const uz = tz / d;
+            const dir = ctx.avoid ? ctx.avoid(this.x, this.z, ux, uz) : { x: ux, z: uz };
+            this.x += dir.x * speed * dt;
+            this.z += dir.z * speed * dt;
             if (ctx.collide) {
               const pos = { x: this.x, z: this.z };
               ctx.collide(pos);
@@ -192,14 +232,52 @@ export class GuideBehaviour {
               this.z = pos.z;
             }
             this.moving = true;
+            // Stuck? Judge by progress towards the slot over a window of time, not by how far it
+            // moved in one frame (being pushed back and forth between two trunks looks like movement).
+            if (d > 1.5) {
+              this.progressTimer += dt;
+              if (this.progressTimer >= 1.2) {
+                this.stuckSeconds = this.progressStart - d < 0.3 ? this.stuckSeconds + this.progressTimer : 0;
+                this.progressTimer = 0;
+                this.progressStart = d;
+              }
+            } else {
+              this.progressTimer = 0;
+              this.progressStart = d;
+              this.stuckSeconds = 0;
+            }
+            this.maxStuckSeconds = Math.max(this.maxStuckSeconds, this.stuckSeconds);
+            if (this.stuckSeconds >= 1.2) {
+              this.stuckSeconds = 0;
+              this.progressTimer = 0;
+              this.progressStart = d;
+              if (this.age - this.lastHopAt < 5 || !this.hopFree(ux, uz, d, ctx)) {
+                // Hopping hasn't worked (or only just did): fade out and reappear at the slot.
+                this.relocations++;
+                this.relocateTo = { x: ctx.target.x, z: ctx.target.z };
+                this.state = "fadingOut";
+              } else {
+                this.lastHopAt = this.age;
+                this.hops++;
+              }
+            }
           }
         }
         break;
       case "fadingOut":
         this.alpha = Math.max(0, this.alpha - dt / p.fadeSeconds);
         if (this.alpha <= 0) {
-          this.state = "hidden";
-          this.needsRespawn = true;
+          if (this.relocateTo) {
+            // Not lost, just stuck: reappear at the slot and carry on.
+            this.x = this.relocateTo.x;
+            this.z = this.relocateTo.z;
+            this.relocateTo = null;
+            this.state = "fadingIn";
+            this.following = false;
+          } else {
+            this.state = "hidden";
+            this.needsRespawn = true;
+          }
         }
         break;
     }

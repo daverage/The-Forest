@@ -38,9 +38,9 @@ export function showAftercare(root: HTMLElement): void {
         <h3>What the animals meant</h3>
         <p>The three animals that appeared were three kinds of help:</p>
         <ul>
+          <li><strong>The fox</strong>: friends, family and medical support. Reaching out, and letting people help: a friend, a relative, or your GP. For many people this is where it starts.</li>
           <li><strong>The rabbit</strong>: medication, taken as prescribed. Small, quick and easy to lose, and it works best when you keep going with it.</li>
           <li><strong>The deer</strong>: talking therapy, such as CBT or ERP. Slower and steadier, and it builds the longer you stay with it.</li>
-          <li><strong>The fox</strong>: friends and family. Reaching out, and letting people help.</li>
         </ul>
         <p>Different people need different combinations, and some need only one or two.
            Decisions about medication belong with a GP or psychiatrist.

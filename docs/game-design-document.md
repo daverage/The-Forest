@@ -4,7 +4,7 @@ Nov 9, 2026 · @Andrzej
 
 ## Overview
 
-The Forest is a 10–15 minute first-person walk through an endless dark wood, built for the browser on phone and desktop. It does two jobs: it lets people who have never had anxiety, OCD or intrusive thoughts feel what it is like, and it tells people who live with them that there is a way out, but it takes help and it takes choosing that help again and again.
+The Forest is a short first-person walk through an endless dark wood (about five minutes of forest, then as long as the player likes in a sunlit meadow, then aftercare), built for the browser on phone and desktop. It does two jobs: it lets people who have never had anxiety, OCD or intrusive thoughts feel what it is like, and it tells people who live with them that there is a way out, but it takes help and it takes choosing that help again and again.
 
 **Working title:** The Forest (alternatives in Open questions).
 
@@ -13,6 +13,8 @@ The Forest is a 10–15 minute first-person walk through an endless dark wood, b
 - Primary: friends, family, colleagues, teachers and employers of people with anxiety disorders or OCD.
 - Secondary: people with lived experience, who may recognise themselves and feel less alone. Any person playing it may be in this group, so the design has to be safe for them.
 - Tertiary: schools (14+), charities, workplace wellbeing sessions and mental-health awareness events.
+
+**Phase one is a simulation of anxiety and panic, so it is short.** A person can't be asked to sit in that for fifteen minutes. If the player follows the guides, the forest lasts about five minutes at most (the way out opens at about four, and the meadow begins about 40 seconds later). If they don't follow, the guides must be easy to see and hear, from any direction, whenever they are needed (see The guides → Help is easy to find). Every number in the pacing is tuned to that, and the tests fail if it drifts past five minutes.
 
 **Design pillars**
 
@@ -89,7 +91,7 @@ Chosen before starting, changeable from the pause menu at any time, and the chan
 | "Imagine your worst fear" card | Off | On | On |
 | Escalation speed | 0.5× | 1× | 1.25× |
 | First guide appears | 2 min, waits 10 s | 4 min, waits 5 s | 4 min, waits 5 s |
-| Typical length | \~8 min | \~12 min | \~15 min |
+| Time to the meadow (following) | ~4 min | ~4.5 min | ~4.5 min |
 
 A **Custom** option exposes each row as its own slider, so someone can, for example, keep the voices but turn the heartbeat right down.
 
@@ -108,7 +110,7 @@ Every exit, whether by finishing, ejecting or closing the tab mid-way and coming
 
 1. A still, sunny meadow with soft birdsong, and an optional 60-second guided breathing animation.
 2. A short, warm message: what you just felt is a small taste of what some people live with every day, and if it felt familiar, you're not alone and help works.
-3. What the guides meant: medication as prescribed, therapy, friends and family.
+3. What the guides meant: friends, family and medical support (reaching out, including to a GP), medication as prescribed, and talking therapy.
 4. For people supporting someone: three short, practical tips (listen without fixing, don't argue with the thoughts, help them keep going with their treatment).
 5. The country-based help page.
 
@@ -118,11 +120,11 @@ No score, no completion time, no "share your result" button.
 
 | Guide | Represents | Why |
 | --- | --- | --- |
-| Rabbit | Medication, as prescribed | Small, quick, easy to lose; works best when followed consistently |
-| Deer | Talking therapy (CBT / ERP) | Slower, steadier; the effect builds the longer you follow |
-| Fox (third guide) | Friends and family: reaching out and letting people help | Shows recovery is not only clinical |
+| Fox (first guide) | Friends, family and medical support: reaching out, and letting people help (a friend, a relative, a GP) | Help usually starts by telling someone; shows recovery is not only clinical |
+| Rabbit (second) | Medication, as prescribed | Small, quick, easy to lose; works best when followed consistently |
+| Deer (third) | Talking therapy (CBT / ERP) | Slower, steadier; the effect builds the longer you follow |
 
-The guides stay unlabelled during play. The meaning is revealed only at the end, so nobody is told they must take medication to get out. The end card says plainly that different people need different combinations, and decisions about medication belong with a GP or psychiatrist.
+**The order they arrive in mirrors how help often begins: reaching out first to people you trust and to a doctor, then medication if it is prescribed, then therapy.** The guides stay unlabelled during play. The meaning is revealed only at the end, so nobody is told they must take medication to get out. The end card says plainly that different people need different combinations, and decisions about medication belong with a GP or psychiatrist.
 
 **Voice script rules**
 
@@ -174,10 +176,10 @@ The whole game runs on one hidden number, **Distress (0–100)**, and one earned
 | Phase | Approx. time | What happens | Distress | Light |
 | --- | --- | --- | --- | --- |
 | 0. Threshold | 0:00–0:45 | Content note, headphones prompt, intensity choice. Fade in at dusk at the forest edge. Birdsong fades as you enter. | 0 | 0 |
-| 1. Unease | 0:45–3:00 | Paths look the same. First voices: single whispers, far apart, behind you. Low drone enters. | 10 → 35 | 0 |
-| 2. Spiral | 3:00–6:00 | Voices overlap, get louder, closer. Standing still blurs vision. Chasing a voice makes it jump behind you. Running gives partial relief. | 35 → 75 | 0 |
-| 3. Glimmer | from ~4:00 | The rabbit appears at the edge of vision and waits. It leads only once the player walks up to it. | varies | starts rising |
-| 4. Following | 6:00–12:00 | The guides arrive one at a time, each only after the player has followed for a while: the deer after about 45 s of following, the fox after about 60 s more. Following one is easy. Following two, then three, is hard at first, because the guides stay well apart; it gets easier as the player keeps following and the guides come into step. Harmony (see Guides) lightens the forest and, once it is high enough, opens the way. | falls | 0 → 100 |
+| 1. Unease | 0:00–1:00 | Paths look the same. First voices within about 20 s: single whispers, behind you. Low drone enters. Walking alone lifts Distress to about 27 by one minute. | 0 → 27 | 0 |
+| 2. Spiral | 1:00–3:00 | If the player does not follow: voices overlap, get louder and closer; Distress climbs to about 80 by three minutes. Standing still blurs vision. Chasing a voice makes it jump behind you. Running gives partial relief. The guides become easier to spot and hear the longer they are not followed. | 27 → 80 | 0 |
+| 3. Glimmer | from ~1:00 | The fox appears at the edge of vision and waits. It leads only once the player walks up to it. | varies | starts rising |
+| 4. Following | ~1:00–4:00 | The guides arrive one at a time, each only after the player has followed for a while: the rabbit after about 20 s of following, the deer after about 25 s more. Following one is easy and eases Distress a little. Following two, then three, is hard at first, because the guides stay well apart; it gets easier as the player keeps following and the guides come into step. Harmony lightens the forest and, once it is high enough, opens the way (about four minutes in). | falls | 0 → 100 |
 | 5. Edge | Light ≥ 85 for 60 s, and every guide followed at least once | From the moment the exit unlocks, trees thin out ahead along the guides' path (full forest within 10 m, none by 70 m) and warm light breaks through. Distress eases to about 15 and Light stays full. The voices shrink to one distant, quiet, echoey line every 9–14 s, never fully silent. | ~15 | 100 |
 | 6. Field | end | At 75 m along the path the meadow begins: open sunlit grass, wildflowers, birdsong every few seconds. Distress eases to about 5. The guides settle 5–9 m away and rest. The player can walk freely for as long as they like; the dark tree line stays behind them. After 20 s a quiet button, "I'm ready to finish", appears; nothing ends by itself (no timers). It leads to aftercare, which reveals what the guides meant. | ~5 | 100 |
 
@@ -190,7 +192,7 @@ Each mechanic maps to a real feature of anxiety or OCD. Starting values are belo
 | Mechanic | Rule | What it represents | Starting values |
 | --- | --- | --- | --- |
 | Endless forest | The world is a ring of tiles that recycles around the player. There is no edge until Light unlocks it. | Feeling trapped; every direction looks the same | 3×3 tiles of 40 m; tile contents reseeded when out of view |
-| Time pressure | Distress rises slowly while walking normally. | Anxiety builds even when nothing "happens" | +0.2 / s at walk speed (reaches about 35 at 3:00, matching the phase table) |
+| Time pressure | Distress rises while walking normally. | Anxiety builds even when nothing "happens" | +0.45 / s at walk speed (about 27 at 1:00, about 80 at 3:00 if nothing helps) |
 | Standing still | After 2 s still, Distress rises faster, vision blurs and narrows, voices get louder and closer. | Rumination; freezing | +3 / s; blur up to 60% at Distress 100 |
 | Running | Distress falls, but only to a floor; stamina limits it. Voices drop to roughly half volume but stay clearly audible. | Avoidance and distraction help short-term but don't resolve anything | −2 / s down to a floor of 40; 8 s stamina, 6 s recovery |
 | Chasing a voice | If the camera faces a voice source within 25° for 0.8 s, that voice relocates behind or beside the player and Distress spikes. | Checking, reassurance seeking: engaging the thought feeds it | Relocate to 150–210° or ±90° from facing; +6 Distress per chase |
@@ -218,7 +220,7 @@ Three glowing animals each fix a different part of the experience, so the player
 
 **Harmony: how the guides come into step.** The guides know what the others are doing. They walk as one group along a single straight way (the way out), each holding a slot around an invisible anchor that stays about 5 m ahead of the player. Harmony is a number from 0 to 1 that decides how far apart the slots are:
 
-- **It is earned by following consistently.** Following one guide adds 0.0017 a second, two guides twice that, three guides three times. It fades at 0.0015 a second when no guide is followed, so a lapse costs something but is recoverable, and following only now and then still gets there, slowly.
+- **It is earned by following consistently.** Following one guide adds 0.0035 a second, two guides twice that, three guides three times. It fades at 0.0015 a second when no guide is followed, so a lapse costs something but is recoverable, and following only now and then still gets there, slowly.
 - **At 0 the guides are ~32 m apart** (breathing in and out by a quarter every 20 s), so a player next to one can't also be near the others. Following two or three together is hard.
 - **As harmony rises the slots close in**, so following several is a matter of staying close to the group rather than of skill. Past about 0.85 they walk as one, a few metres apart, and the rabbit stops darting.
 - **Following one guide never costs the others:** they stay, wait and walk on, and the player can switch.
@@ -227,11 +229,15 @@ This answers "how can anyone follow three things that aren't in step?": at first
 
 **How the player can tell it is working** (always by shape, motion and sound, never a number): the guides drift closer together; their glows, which pulse at different rhythms, come to pulse together; their chimes, slightly out of tune and ragged at first, come into tune and then ring together as a D major chord; the forest lightens (fog pulls back, the sky warms); and Light rises faster.
 
-**How guides appear.** The rabbit appears first, around 4 minutes in (2 minutes at Gentle) or when Distress first passes 60, whichever comes first. It waits at the edge of vision. **The next guide arrives only after the player has followed for a while, never on a timer:** the deer after about 45 s of following, the fox after about 60 s more (following any guide counts). If the player never follows, no more guides come. Each newcomer appears beside the group and joins its formation.
+**How guides appear.** The fox, the first guide, appears about one minute in (40 s at Gentle) or when Distress first passes 60, whichever comes first, at the edge of the player's vision. It waits there. **The next guide arrives only after the player has followed for a while, never on a timer:** the rabbit after about 20 s of following, the deer after about 25 s more (following any guide counts). If the player never follows, no more guides come. Each newcomer appears beside the group and joins its formation. (The tuning panel shows a countdown to the next guide.)
 
-**Following more than one.** See Harmony above. In a simulation of a first-time player who steers at the nearest guide and holds forward the whole time, the way out opens about 10 minutes in at Standard and 8 at Gentle; someone who follows only half the time takes longer; someone who ignores the guides never reaches it, and no further guides come.
+**Following more than one.** See Harmony above. In a simulation of a first-time player who steers at the nearest guide and holds forward the whole time, the way out opens about four and a half minutes in; someone who follows only half the time takes far longer; someone who ignores the guides never reaches it, and no further guides come (but the guides stay findable, below).
 
 **Waiting.** The first guide appears 12–16 m away, outside its 10 m follow radius, so it stays where it is, calmly, until the player chooses to walk up to it. Only then does it start to lead, always away from the player and no faster than they walk. The player is never chased, called or herded.
+
+**Help is easy to find.** If the player is not following any guide, then after about six seconds the guides become easier to spot and hear, rising over about eight seconds: the glow swells and brightens, a tall faint pillar of light shows above the trees and through the fog, and the chimes get louder, more frequent and carry further, still coming from the guide's direction so they can be located by ear. They ease away within about a second and a half of the player following again. The guides still never move towards the player; they just become impossible to miss.
+
+**Following eases Distress.** Each guide followed eases Distress by 0.6 a second (so one helps a little, two help more, three more still), down to a floor of 20, on top of the deer's own effect. The floors are provisional.
 
 **Choosing.** Guides never call the player, never move towards them for long, and never block their path. The player has to decide to go after them every time one is lost. This is the core point: help is there, and it needs to be chosen and kept up.
 
@@ -429,7 +435,7 @@ One build runs on desktop and mobile browsers, with input chosen automatically a
 - **Photosensitivity:** no flashing; all light changes ramp over at least 1 s. Grain and static are the riskiest effects: keep static at the edges, slow (about 8 Hz) and low contrast, and run screen captures at every intensity through a photosensitivity analyser such as the free [PEAT](https://trace.umd.edu/peat/) tool before release. Reduce motion turns both off.
 - **Colour:** guides are recognisable by shape and motion, not only by glow colour.
 - **Assisted follow** (on by default, can be turned off): guides wait longer and stay closer.
-- Short session (10–15 min) and an auto-save of progress through phases, so players can stop and return.
+- Short session (about 5 min of forest, then the meadow) and an auto-save of progress through phases, so players can stop and return.
 
 ## Technology stack
 

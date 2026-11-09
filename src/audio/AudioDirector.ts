@@ -39,6 +39,8 @@ export interface AudioFrame {
   birdEverySeconds?: number | null;
   /** 0–1: how in step the guides are. Out of step their chimes are detuned and ragged; in step they ring as a chord. */
   harmony?: number;
+  /** 0–1: when the player isn't following, chimes get louder, more frequent and carry further. */
+  beacon?: number;
 }
 
 export class AudioDirector {
@@ -86,7 +88,7 @@ export class AudioDirector {
     this.voicesBus = await this.engine.createBusAsync("voices", { volume: this.busGain });
     const ctx = this.ctx;
     const guidesBus = await this.engine.createBusAsync("guides", { volume: this.tuning.audio.chimeVolume });
-    // One chime per guide, each a different pitch. On phones only the rabbit's is
+    // One chime per guide, each a different pitch. On phones only the first guide's (the fox's) is
     // HRTF (the budget is shared; GDD: Mobile limits), the others use cheaper panning.
     // Together they make a D major chord (D6, A5, F#5) when the guides are in step.
     const pitches: Record<GuideId, number> = { rabbit: 1174.66, deer: 880, support: 739.99 };
@@ -96,7 +98,7 @@ export class AudioDirector {
       buffer.copyToChannel(samples as Float32Array<ArrayBuffer>, 0);
       const sound = await this.engine.createSoundAsync(`chime-${id}`, buffer, {
         spatialEnabled: true,
-        spatialPanningModel: this.mobile && id !== "rabbit" ? "equalpower" : "HRTF",
+        spatialPanningModel: this.mobile && id !== "support" ? "equalpower" : "HRTF",
         spatialDistanceModel: "inverse",
         spatialMinDistance: 2,
         spatialRolloffFactor: 0.5,
@@ -172,7 +174,7 @@ export class AudioDirector {
     this.busGain += (target - this.busGain) * (1 - Math.exp(-dt / this.tuning.audio.busSmoothSeconds));
     this.voicesBus.volume = this.busGain;
 
-    this.updateGuideChimes(dt, extras.guides ?? {}, extras.harmony ?? 0);
+    this.updateGuideChimes(dt, extras.guides ?? {}, extras.harmony ?? 0, extras.beacon ?? 0);
     this.updateBirds(dt, listener, extras.birdEverySeconds ?? null);
     const { spawned, ended } = this.voices.update(dt, listener, distress, extras.voiceReduction ?? 0);
     for (const e of ended) this.playing.delete(e.id);
@@ -190,7 +192,7 @@ export class AudioDirector {
    * Out of step they are slightly detuned and ring at their own times; as harmony
    * rises they come into tune, and past a threshold they ring together as an arpeggio.
    */
-  private updateGuideChimes(dt: number, guides: Partial<Record<GuideId, GuideAudio>>, harmony: number): void {
+  private updateGuideChimes(dt: number, guides: Partial<Record<GuideId, GuideAudio>>, harmony: number, beacon: number): void {
     const a = this.tuning.audio;
     const detune: Record<GuideId, number> = { rabbit: 1, deer: -1, support: 0.6 };
     const order: GuideId[] = ["rabbit", "deer", "support"];
@@ -206,6 +208,8 @@ export class AudioDirector {
         continue;
       }
       c.sound.spatial.position.set(g.x, g.y, g.z);
+      // The beacon makes them carry further, so they can be heard (and located) from afar.
+      c.sound.spatial.rolloffFactor = 0.5 + (this.tuning.beacon.rolloffAtFull - 0.5) * beacon;
       c.sound.pitch = detune[id] * a.chimeDetuneCents * (1 - harmony);
       let ring = false;
       if (arpeggio) {
@@ -215,11 +219,11 @@ export class AudioDirector {
         c.timer -= dt;
         if (c.timer <= 0) {
           ring = true;
-          c.timer = a.chimeEverySeconds * (id === "rabbit" ? 0.7 : 1);
+          c.timer = a.chimeEverySeconds * (id === "rabbit" ? 0.7 : 1) * (1 - (1 - this.tuning.beacon.chimeEveryScale) * beacon);
         }
       }
       if (ring) {
-        c.sound.volume = g.alpha;
+        c.sound.volume = g.alpha * (1 + this.tuning.beacon.chimeVolumeBoost * beacon);
         c.sound.play();
       }
     }

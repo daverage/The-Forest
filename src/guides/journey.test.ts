@@ -2,42 +2,52 @@ import { describe, expect, it } from "vitest";
 import { simulate } from "./simulate";
 import { INTENSITY_PRESETS } from "../state/intensity";
 
+/**
+ * Phase one simulates anxiety and panic, so it must not run long: about five minutes
+ * at most if the player follows the guides (owner's brief).
+ */
 describe("the whole journey (a bot walks it against the real rules)", () => {
-  it("a steady follower is led to the way out in a sensible time", () => {
+  it("a steady follower is led to the way out within five minutes", () => {
     for (const seed of [1, 2, 3, 4, 5]) {
-      const r = simulate("steady", { seed, trace: true });
+      const r = simulate("steady", { seed });
       expect(r.unlockedAt, `seed ${seed}`).not.toBeNull();
-      // First guide at about 4 min; the whole journey inside the 10–15 minute target.
       const minutes = r.unlockedAt! / 60;
-      expect(minutes, `seed ${seed}`).toBeGreaterThan(7);
-      expect(minutes, `seed ${seed}`).toBeLessThan(15);
-      expect(Object.keys(r.guideAt)).toEqual(["rabbit", "deer", "support"]);
+      expect(minutes, `seed ${seed}`).toBeGreaterThan(3);
+      expect(minutes, `seed ${seed}`).toBeLessThanOrEqual(5);
     }
   });
 
-  it("guides arrive one after another, each after a spell of following", () => {
+  it("guides arrive in the order help often begins: fox, then rabbit, then deer, each after a spell of following", () => {
     const r = simulate("steady", { seed: 2 });
-    const { rabbit, deer, support } = r.guideAt;
-    expect(deer! - rabbit!).toBeGreaterThan(45);
-    expect(support! - deer!).toBeGreaterThanOrEqual(59.9);
+    expect(Object.keys(r.guideAt)).toEqual(["support", "rabbit", "deer"]);
+    const { support, rabbit, deer } = r.guideAt;
+    expect(support!).toBeLessThan(75); // the first one is there within about a minute
+    expect(rabbit! - support!).toBeGreaterThanOrEqual(20);
+    expect(deer! - rabbit!).toBeGreaterThanOrEqual(24.9);
   });
 
   it("a player who ignores the guides is never led out, and no more guides come", () => {
     const r = simulate("ignore", { seed: 1, maxSeconds: 1500 });
     expect(r.unlockedAt).toBeNull();
-    expect(Object.keys(r.guideAt)).toEqual(["rabbit"]);
+    expect(Object.keys(r.guideAt)).toEqual(["support"]);
   });
 
   it("inconsistent following takes much longer than consistent following", () => {
     const steady = simulate("steady", { seed: 3 });
-    const patchy = simulate({ on: 40, off: 40 }, { seed: 3, maxSeconds: 2400 });
+    const patchy = simulate({ on: 40, off: 40 }, { seed: 3, maxSeconds: 3600 });
     expect(steady.unlockedAt).not.toBeNull();
-    // Half the time following: slower, or not there at all within 40 minutes.
-    expect(patchy.unlockedAt === null || patchy.unlockedAt > steady.unlockedAt! * 1.3).toBe(true);
+    expect(patchy.unlockedAt === null || patchy.unlockedAt > steady.unlockedAt! * 2).toBe(true);
   });
 
-  it("a steady follower reaches the way out at Gentle too", () => {
-    const r = simulate("steady", { seed: 1, intensity: INTENSITY_PRESETS.gentle });
-    expect(r.unlockedAt).not.toBeNull();
+  it("Gentle is no longer than Standard", () => {
+    const gentle = simulate("steady", { seed: 1, intensity: INTENSITY_PRESETS.gentle });
+    const standard = simulate("steady", { seed: 1 });
+    expect(gentle.unlockedAt).not.toBeNull();
+    expect(gentle.unlockedAt!).toBeLessThanOrEqual(standard.unlockedAt! + 6);
+  });
+
+  it("the guides come into step: following all three becomes the norm", () => {
+    const r = simulate("steady", { seed: 1 });
+    expect(r.allThreeShare).toBeGreaterThan(0.5);
   });
 });

@@ -19,14 +19,17 @@ describe("StateModel", () => {
   it("distress rises slowly while walking", () => {
     const m = new StateModel(INTENSITY_PRESETS.standard);
     run(m, 10);
-    expect(m.distress).toBeCloseTo(2);
+    expect(m.distress).toBeCloseTo(4.5);
   });
 
-  it("walking alone matches the phase timeline (about 35 at 3:00)", () => {
+  it("walking alone builds Distress into the spiral within about three minutes (the forest is short)", () => {
     const m = new StateModel(INTENSITY_PRESETS.standard);
-    run(m, 180);
-    expect(m.distress).toBeGreaterThan(30);
-    expect(m.distress).toBeLessThan(40);
+    run(m, 60);
+    expect(m.distress).toBeGreaterThan(22);
+    expect(m.distress).toBeLessThan(32);
+    run(m, 120);
+    expect(m.distress).toBeGreaterThan(70);
+    expect(m.distress).toBeLessThan(90);
   });
 
   it("standing still raises distress faster after the delay", () => {
@@ -61,7 +64,7 @@ describe("StateModel", () => {
     const m = new StateModel(INTENSITY_PRESETS.standard);
     m.light = 2;
     run(m, 10);
-    expect(m.light).toBe(0);
+    expect(m.light).toBeCloseTo(0);
   });
 
   it("every guide raises light, and more guides raise it faster", () => {
@@ -79,13 +82,13 @@ describe("StateModel", () => {
     expect(three.light).toBeGreaterThan(one.light * 3);
   });
 
-  it("all three guides, followed from the start, reach the exit threshold in about 4 minutes; one guide takes far longer", () => {
+  it("all three guides, followed from the start, reach the exit threshold in under 3 minutes; one guide takes far longer", () => {
     const three = new StateModel(INTENSITY_PRESETS.standard);
-    run(three, 240, { following: new Set<GuideId>(["rabbit", "deer", "support"]) });
+    run(three, 150, { following: new Set<GuideId>(["rabbit", "deer", "support"]) });
     expect(three.light).toBeGreaterThanOrEqual(85);
 
     const one = new StateModel(INTENSITY_PRESETS.standard);
-    run(one, 240, { following: new Set<GuideId>(["rabbit"]) });
+    run(one, 150, { following: new Set<GuideId>(["rabbit"]) });
     expect(one.light).toBeLessThan(40);
   });
 
@@ -117,10 +120,10 @@ describe("StateModel", () => {
     m.light = 100;
     m.harmony = 0.3;
     for (const id of all) m.everFollowed.add(id);
-    run(m, 90, { following: all });
+    run(m, 30, { following: all });
     expect(m.light).toBe(100);
     expect(m.exitUnlocked).toBe(false);
-    run(m, 150, { following: all });
+    run(m, 120, { following: all });
     expect(m.exitUnlocked).toBe(true);
   });
 
@@ -134,11 +137,28 @@ describe("StateModel", () => {
     expect(m.exitUnlocked).toBe(true);
   });
 
-  it("the deer eases Distress down to its floor but not below", () => {
+  it("following eases Distress down to a floor but never erases it", () => {
     const m = new StateModel(INTENSITY_PRESETS.standard);
     m.distress = 70;
     run(m, 120, { following: new Set<GuideId>(["deer"]) });
-    expect(m.distress).toBeCloseTo(m.tuning.guides.deer.distressFloor, 0);
+    expect(m.distress).toBeCloseTo(m.tuning.guides.followReliefFloor, 0);
+    expect(m.distress).toBeGreaterThan(0);
+  });
+
+  it("following one guide helps a little, two help more, three more still", () => {
+    const after = (ids: GuideId[]) => {
+      const m = new StateModel(INTENSITY_PRESETS.standard);
+      m.distress = 60;
+      run(m, 10, { following: new Set<GuideId>(ids) });
+      return m.distress;
+    };
+    const none = after([]);
+    const one = after(["support"]);
+    const two = after(["support", "rabbit"]);
+    const three = after(["support", "rabbit", "deer"]);
+    expect(one).toBeLessThan(none);
+    expect(two).toBeLessThan(one);
+    expect(three).toBeLessThan(two);
   });
 
   it("the deer's effect builds the longer it is followed", () => {

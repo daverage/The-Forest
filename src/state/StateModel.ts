@@ -107,6 +107,13 @@ export class StateModel {
       next = Math.max(next, floor);
     }
 
+    // Following any guide eases Distress a little, more with more guides (GDD: one helps a
+    // little, two help more), down to a floor.
+    const followed = input.following.size;
+    if (followed > 0 && next > g.followReliefFloor) {
+      next = Math.max(g.followReliefFloor, next - g.followRelief * followed * dt);
+    }
+
     // The deer's effect builds the longer it is followed, and eases Distress
     // down to a floor rather than erasing it.
     const deer = input.following.has("deer");
