@@ -96,7 +96,7 @@ A **Custom** option exposes each row as its own slider, so someone can, for exam
 **Get-outs during play**
 
 - **Eject** (an always-visible on-screen button, at least 44 px, and also in the Pause menu): instant fade to a calm meadow, then aftercare. No confirmation, no "are you sure". There is deliberately no keyboard shortcut or touch gesture for it: on phones, two-thumb play is already a two-finger touch, so a gesture would eject people by accident.
-- **Pause** (Esc, the on-screen button, or anything that releases the mouse, such as switching tab): stops all sound within 300 ms. Browsers use the first Esc to release pointer lock, so releasing the lock always opens Pause. From here you can lower intensity, resume, eject, or **go to the light**, which skips the forest and walks you into the field.
+- **Pause** (Esc, the on-screen button, switching tab, or releasing the mouse in Game-style controls): stops all sound within 300 ms. From here you can lower intensity, resume, eject, or **go to the light**, which skips the forest and walks you into the field.
 - **Gentle check-in**: if Distress has been at its peak for 90 s, a small, quiet line appears at the edge of the screen: "You can stop whenever you like. Eject is top right." It shows once only and doesn't pause play.
 - **Auto-ease** (on by default at Gentle, optional otherwise): after 2 minutes at peak Distress, a guide appears close by.
 
@@ -363,30 +363,42 @@ At the ending, the same Mulberry Bush or Ring a Ring o' Roses tune returns on a 
 
 ## Controls, platforms and accessibility
 
+**Design rule: assume the player has never played a video game.** The audience is parents, teachers, colleagues and employers. Every control, default and word on screen is chosen for someone who has never used a joystick or mouse-look. Game-style controls are an option for those who want them, never the default.
+
 One build runs on desktop and mobile browsers, with input chosen automatically and switchable in settings.
 
-| Action | Desktop | Mobile (touch) | Gamepad |
+| Action | Desktop (default: Simple) | Mobile (default: Simple, one thumb) | Gamepad |
 | --- | --- | --- | --- |
-| Move | WASD / arrows | Floating joystick: touch anywhere on the left half | Left stick |
-| Look | Mouse (pointer lock) | Drag anywhere on the right half; optional gyro look | Right stick |
-| Run | Hold Shift | Push joystick past its edge | Left stick click or right trigger |
-| Pause / support | Esc, on-screen button, or releasing pointer lock | Always-visible button, top corner | Start |
-| Eject | On-screen button, or from Pause | Always-visible button, top corner (separate from Pause) | From Pause |
+| Walk | Up arrow or W | Touch and hold anywhere | Left stick |
+| Turn | Left / right arrows or A / D; or drag with the mouse | Slide thumb left or right while holding | Left stick (left / right) |
+| Look up and down | Drag with the mouse; the view drifts back to level on its own | Not needed; the view stays level | Right stick |
+| Run | Hold Shift | Slide thumb up while holding | Right trigger |
+| Pause | Esc, or the on-screen button | Always-visible button, top left | Start |
+| Eject | On-screen button, or from Pause | Always-visible button, top right | From Pause |
 
-**Target platforms:** latest two versions of Chrome, Edge, Firefox and Safari on desktop; Safari on iOS 16+; Chrome on Android 10+. WebGL2 is the baseline; WebGPU is used where available. Landscape only on phones, with a rotate prompt.
+**Game-style controls** (settings, off by default): WASD to walk and side-step with mouse-look (pointer lock) on desktop; two-thumb floating joystick and drag-to-look on mobile. With pointer lock on, releasing it opens Pause, because browsers use the first Esc to release the lock.
 
-**Mobile controls (recommended, pending decision)**
+**Why these defaults**
 
-The recommendation follows what most first-person mobile games do, adjusted for an audience that is mostly not gamers.
+- **Turning, not side-stepping.** Non-gamers expect left and right to turn, like steering. Side-stepping plus a separate look control is the main thing that makes first-person games feel impossible to newcomers.
+- **No pointer lock by default.** A disappearing mouse cursor confuses people and makes them feel trapped, which is the wrong kind of discomfort. Mouse drag-to-look keeps the cursor visible.
+- **The view levels itself.** Newcomers often end up staring at the ground or the sky without knowing why. When the player isn't looking up or down, the view drifts back to the horizon over about 2 s. On mobile Simple controls there is no vertical look at all.
+- **One thumb on phones.** Hold to walk, slide sideways to turn, slide up to run. It works one-handed, needs no aiming of thumbs at on-screen circles, and nothing is lost in a slow walk.
+- **No getting stuck.** Players slide smoothly around tree trunks instead of stopping dead, and trees are spaced so the player is never boxed in.
+- **Generous guides.** Assisted follow is on by default: guides wait longer and stay closer. Guides still never come to the player or call them; following remains a choice.
+- **No gaming words on screen.** "Turning speed", not "sensitivity"; "field of view" spelled out with a picture; no "HUD", "FOV", "respawn" or "level".
 
-- **Landscape.** Practically every first-person mobile game is landscape. A wide view matters here: guides first appear at the edge of vision, and voices are "beside" and "behind" you, which a narrow portrait view would undermine. Browsers can't reliably lock orientation (iOS Safari can't at all), so the experience pauses and shows a calm "turn your phone sideways" card whenever the phone is upright. Installed as a home-screen app (PWA), the manifest requests landscape and hides the browser bars.
-- **Default: two thumbs.** A *floating* joystick that appears wherever the left thumb lands (no need to find a fixed circle), and drag-to-look anywhere on the right half. This is the standard most phone owners have met. Pushing past the joystick's edge runs; there is no run button.
-- **Option: one thumb ("Simple controls").** Touch and hold anywhere to walk forward; drag left or right while holding to turn. Offered on the controls screen before starting, for people who don't play games. The experience is a slow walk, so nothing is lost.
-- **Optional gyro look**, off by default. iOS needs a permission tap, so it is enabled from settings, never asked for mid-play.
-- **Screen furniture:** only Pause (top left) and Eject (top right), at least 44 px, inside the notch-safe area, and excluded from the look zone so they can't be pressed by a look drag. No other HUD.
-- **Settings:** look sensitivity, invert vertical look, joystick size, swap sides for left-handed players.
-- **A 10-second controls card** after the content note shows the chosen scheme with a silent animation, and the first seconds in the forest are calm, so people can learn by walking.
+**Target platforms:** latest two versions of Chrome, Edge, Firefox and Safari on desktop; Safari on iOS 16+; Chrome on Android 10+. WebGL2 is the baseline; WebGPU is used where available.
+
+**Phones: landscape**
+
+- **Landscape only.** A wide view matters here: guides first appear at the edge of vision, and voices are "beside" and "behind" you, which a narrow upright view would undermine. Non-gamers already turn their phone sideways for video, so the request is familiar. Browsers can't reliably lock orientation (iOS Safari can't at all), so whenever the phone is upright the experience pauses and shows a calm card with a simple picture: "Turn your phone sideways to continue." Installed as a home-screen app (PWA), the manifest requests landscape and hides the browser bars.
+- **Screen furniture:** only Pause (top left) and Eject (top right), at least 44 px, labelled with words as well as icons, inside the notch-safe area, and ignored by walking and turning touches. Nothing else on screen.
+- **Optional tilt to look**, off by default. iOS needs a permission tap, so it is turned on from settings, never asked for mid-play.
+- **Settings:** turning speed, controls style (Simple / Game-style), swap sides for left-handed players (Game-style), invert up-down look (Game-style).
 - **Haptics** (Android only, off by default): see Heartbeat.
+
+**Learning the controls.** After the content note, a 10-second card shows the controls for the device in front of them, with a short silent animation of a thumb or hand and one line of text ("Hold to walk. Slide to turn."). The first 45 seconds in the forest are calm and quiet, so people learn by walking. If the player hasn't moved after 10 s, the same line fades in once at the bottom of the screen.
 
 **Accessibility**
 
@@ -397,7 +409,7 @@ The recommendation follows what most first-person mobile games do, adjusted for 
 - **Reduce motion:** turns off blur, grain, sway and head bob.
 - **Photosensitivity:** no flashing; all light changes ramp over at least 1 s. Grain and static are the riskiest effects: keep static at the edges, slow (about 8 Hz) and low contrast, and run screen captures at every intensity through a photosensitivity analyser such as the free [PEAT](https://trace.umd.edu/peat/) tool before release. Reduce motion turns both off.
 - **Colour:** guides are recognisable by shape and motion, not only by glow colour.
-- **Assisted follow** toggle: guides wait longer and stay closer, for players with motor or attention difficulties.
+- **Assisted follow** (on by default, can be turned off): guides wait longer and stay closer.
 - Short session (10–15 min) and an auto-save of progress through phases, so players can stop and return.
 
 ## Technology stack
@@ -527,7 +539,6 @@ Total: about 18 weeks part-time.
 
 ## Open questions
 
-- [ ] Mobile controls and orientation: accept the recommendation in Controls (landscape; two-thumb default with a one-thumb "Simple controls" option)?
 - [ ] What counts as peak Distress? Decide by playing (provisionally 90).
 - [ ] Which animal is which? Current draft: rabbit = medication, deer = therapy, third guide = friends and family.
 - [ ] Final name. Options: The Forest, Undergrowth, Follow the Light, The Way Out.

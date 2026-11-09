@@ -18,7 +18,8 @@ People in distress will play this. These rules outrank everything else, includin
 4. **Guides never force.** They never call the player, never move towards them for long, never block the path. Guides stay unlabelled until the end card.
 5. **Voice lines:** no suicide, self-harm, methods, sexual content, or violence towards named people. Don't write new lines without flagging them for clinical and lived-experience review.
 6. **Language:** interface copy says "the experience", never "the game".
-7. **Helplines** live only in `src/ui/helplines.json`. Never invent or "fix" a number from memory; change one only from an official source, and update `lastVerified`.
+7. **Assume the player has never played a video game.** This applies to every decision: controls, defaults, wording, difficulty. Simple controls are the default (turn with left/right, no side-stepping, no pointer lock, the view levels itself; one thumb on phones: hold to walk, slide to turn). Game-style controls are an opt-in setting. No gaming jargon on screen. Assisted follow is on by default. Phones are landscape only.
+8. **Helplines** live only in `src/ui/helplines.json`. Never invent or "fix" a number from memory; change one only from an official source, and update `lastVerified`.
 
 ## Stack
 

@@ -19,7 +19,9 @@ import { CreateAudioEngineAsync } from "@babylonjs/core/AudioV2/webAudio/webAudi
 import "@babylonjs/core/Meshes/thinInstanceMesh";
 import "@babylonjs/core/Collisions/collisionCoordinator";
 
+import type { FreeCameraKeyboardMoveInput } from "@babylonjs/core/Cameras/Inputs/freeCameraKeyboardMoveInput";
 import { StateModel, type GuideId } from "./state/StateModel";
+import tuning from "./state/tuning.json";
 import { INTENSITY_PRESETS } from "./state/intensity";
 import { showTitle } from "./ui/title";
 
@@ -37,12 +39,19 @@ function createForest(): { scene: Scene; camera: UniversalCamera } {
   const camera = new UniversalCamera("player", new Vector3(0, 1.7, 0), scene);
   camera.fov = (70 * Math.PI) / 180;
   camera.minZ = 0.1;
+  // Simple controls (default; GDD: Controls): up/down walk, left/right TURN
+  // (no side-stepping), mouse drag to look with the cursor visible.
+  const c = tuning.controls;
   camera.speed = 0.12;
   camera.angularSensibility = 3000;
-  camera.keysUp.push(87); // W
-  camera.keysDown.push(83); // S
-  camera.keysLeft.push(65); // A
-  camera.keysRight.push(68); // D
+  camera.keysUp = [38, 87]; // Up, W
+  camera.keysDown = [40, 83]; // Down, S
+  camera.keysLeft = [];
+  camera.keysRight = [];
+  const kb = camera.inputs.attached.keyboard as FreeCameraKeyboardMoveInput;
+  kb.keysRotateLeft = [37, 65]; // Left, A
+  kb.keysRotateRight = [39, 68]; // Right, D
+  kb.rotationSpeed = (c.turnDegreesPerSecond * Math.PI) / 180;
   camera.checkCollisions = true;
   camera.applyGravity = false;
   camera.ellipsoid = new Vector3(0.4, 0.85, 0.4);
@@ -83,11 +92,20 @@ async function start(): Promise<void> {
   const { scene, camera } = createForest();
   const none = new Set<GuideId>();
   let last = camera.position.clone();
+  let dragging = false;
+  canvas.addEventListener("pointerdown", () => (dragging = true));
+  window.addEventListener("pointerup", () => (dragging = false));
+  const pitchLimit = (tuning.controls.pitchLimitDegrees * Math.PI) / 180;
 
   engine.runRenderLoop(() => {
     const dt = engine.getDeltaTime() / 1000;
     const moving = Vector3.DistanceSquared(camera.position, last) > 1e-6;
     last = camera.position.clone();
+
+    // Keep the view near the horizon: clamp pitch, and drift back to level
+    // when the player isn't dragging, so newcomers never end up staring at the ground.
+    camera.rotation.x = Math.max(-pitchLimit, Math.min(pitchLimit, camera.rotation.x));
+    if (!dragging) camera.rotation.x *= Math.exp(-dt * (3 / tuning.controls.pitchLevelSeconds));
     state.update({ dt, moving, running: false, chases: 0, following: none });
 
     // Placeholder VisualDirector: visibility 30 m at calm → 12 m at peak.

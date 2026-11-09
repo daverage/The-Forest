@@ -97,5 +97,15 @@
     "staticUpdateHz": 8,
     "staticMaxContrast": 0.15,
     "minRampSeconds": 1
+  },
+  "controls": {
+    "$comment": "Defaults assume the player has never played a video game (Simple controls).",
+    "walkSpeed": 1.4,
+    "runSpeed": 2.8,
+    "turnDegreesPerSecond": 90,
+    "pitchLimitDegrees": 35,
+    "pitchLevelSeconds": 2,
+    "idleHintSeconds": 10,
+    "assistedFollowDefault": true
   }
 }
