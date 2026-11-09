@@ -125,3 +125,22 @@ describe("GazeChecker", () => {
     }
   });
 });
+
+describe("deer voice reduction", () => {
+  it("fewer voices at once, quieter and further away", () => {
+    const plain = make(INTENSITY_PRESETS.full, 3);
+    const eased = make(INTENSITY_PRESETS.full, 3);
+    expect(eased.targetVoices(100, 2)).toBe(plain.targetVoices(100) - 2);
+    expect(eased.targetVoices(100, 99)).toBe(1); // never silent
+    const run = (d: VoiceDirector, r: number) => {
+      const out: ReturnType<VoiceDirector["update"]>["spawned"] = [];
+      for (let t = 0; t < 300; t += 0.1) out.push(...d.update(0.1, here, 90, r).spawned);
+      return out.filter((e) => !e.shoulder);
+    };
+    const mean = (xs: number[]) => xs.reduce((s, x) => s + x, 0) / xs.length;
+    const a = run(plain, 0);
+    const b = run(eased, 2);
+    expect(mean(b.map((e) => e.volume))).toBeLessThan(mean(a.map((e) => e.volume)));
+    expect(mean(b.map((e) => e.distance))).toBeGreaterThan(mean(a.map((e) => e.distance)));
+  });
+});

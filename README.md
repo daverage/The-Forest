@@ -10,7 +10,7 @@ The experience grows out of Andrzej Marczewski and Olivia's short film about wha
 
 ## Status
 
-Early development: **audio prototype** (milestone 1 of 7). You can walk around a grey-box foggy forest while placeholder whispers gather behind you; turning to face one makes it jump behind you. Pause and Eject work. There are no real voices, guides, music or aftercare yet, so it is not ready for anyone to play.
+Early development: **core loop** (milestone 2 of 7). You can walk (and run) through an endless foggy forest while placeholder whispers gather behind you. Standing still while distressed blurs and narrows your view. After a while a glowing deer appears at the edge of vision; walking up to it and following it eases the voices. Pause and Eject work, and touch controls are one-thumb. There are no real voices, music, other guides or ending yet, so it is not ready for anyone to play.
 
 ## How it works
 

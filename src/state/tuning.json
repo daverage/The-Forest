@@ -10,7 +10,8 @@
   },
   "stamina": {
     "runSeconds": 8,
-    "recoverSeconds": 6
+    "recoverSeconds": 6,
+    "resumeAt": 0.25
   },
   "gaze": {
     "coneDegrees": 25,
@@ -27,7 +28,7 @@
     "lostGuideDrain": 0.5
   },
   "guides": {
-    "$comment": "First-appearance time and wait-before-moving come from the intensity preset.",
+    "$comment": "First-appearance time and wait-before-moving come from the intensity preset. Deer distressFloor is provisional: following the deer alone should ease Distress, not erase it (GDD: voices never fully stop).",
     "followRadiusMin": 3,
     "followRadiusMax": 10,
     "loseDistance": 25,
@@ -41,11 +42,23 @@
     },
     "deer": {
       "distressFall": 2.5,
-      "voiceDropEverySeconds": 20
+      "voiceDropEverySeconds": 20,
+      "distressFloor": 25,
+      "buildSeconds": 30,
+      "startFactor": 0.3,
+      "speed": 1.7,
+      "lookBackEverySeconds": 9,
+      "lookBackSeconds": 1.5,
+      "spawnDistanceMin": 12,
+      "spawnDistanceMax": 16,
+      "spawnConeDeg": 30,
+      "fadeSeconds": 2,
+      "height": 1.2
     },
     "support": {
       "distressFloor": 10
-    }
+    },
+    "followBehindMinDeg": 90
   },
   "exit": {
     "$comment": "Both required: Light held at threshold, and each guide followed at least once (not necessarily together).",
@@ -91,11 +104,11 @@
     "irregularAbove": 80
   },
   "safety": {
-    "$comment": "peakDistress is the threshold for the gentle check-in and auto-ease. PROVISIONAL: set it by playtesting.",
+    "$comment": "peakDistress is the threshold for the gentle check-in and auto-ease. Set to 80 after the first playtest.",
     "pauseFadeMs": 300,
     "checkInAfterPeakSeconds": 90,
     "autoEaseAfterPeakSeconds": 120,
-    "peakDistress": 90
+    "peakDistress": 80
   },
   "audio": {
     "$comment": "HRTF sources are expensive; extras fall back to equal-power panning in priority order.",
@@ -108,7 +121,11 @@
       "ambience"
     ],
     "guideReservedMobile": 1,
-    "maxVoicesMobile": 4
+    "maxVoicesMobile": 4,
+    "runVoiceFactor": 0.5,
+    "chimeEverySeconds": 3.5,
+    "chimeVolume": 0.4,
+    "busSmoothSeconds": 0.5
   },
   "visual": {
     "$comment": "Photosensitivity: static only at the edges, slow and low contrast. Verify with PEAT before release.",
@@ -116,7 +133,7 @@
     "staticUpdateHz": 8,
     "staticMaxContrast": 0.15,
     "minRampSeconds": 1,
-    "brightness": 1,
+    "brightness": 0.95,
     "skyCalm": [
       0.22,
       0.29,
@@ -140,7 +157,13 @@
       0.3,
       0.28,
       0.26
-    ]
+    ],
+    "blurMax": 0.6,
+    "blurKernelMax": 24,
+    "blurKernelStep": 6,
+    "vignetteMax": 0.6,
+    "vignetteWeightScale": 5,
+    "blurRampSeconds": 1.0
   },
   "controls": {
     "$comment": "Defaults assume the player has never played a video game (Simple controls).",
@@ -153,6 +176,13 @@
     "assistedFollowDefault": true,
     "touchTurnMaxDegPerSecond": 150,
     "touchFullDeflectionFraction": 0.18,
-    "touchDeadzonePx": 10
+    "touchDeadzonePx": 10,
+    "touchRunFraction": 0.15
+  },
+  "quality": {
+    "$comment": "If average fps stays below lowFps for lowSeconds, drop one quality level (0 full, 1 no blur, 2 also lower resolution).",
+    "lowFps": 24,
+    "lowSeconds": 5,
+    "lowResolutionScale": 1.5
   }
 }

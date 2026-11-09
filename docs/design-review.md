@@ -22,6 +22,13 @@ Issues found while reviewing `docs/game-design-document.md` and setting up the p
 | 14 | Bundle size. | No design change. Import Babylon from deep paths only (in CLAUDE.md). | CLAUDE.md |
 | 15 | Controls assumed gamers (WASD with side-step, mouse-look with pointer lock, twin-stick on phones), but the audience is mostly non-gamers. | **Decision: assume non-gamers for every decision.** Simple controls are the default: arrows or A/D turn, no pointer lock, the view drifts back to level; one thumb on phones (hold to walk, slide to turn, slide up to run). Game-style controls are an option. Landscape on phones. Assisted follow on by default. Smooth sliding past trees. No gaming jargon. A 10 s controls card plus one hint if the player hasn't moved. | GDD Controls, Accessibility; `controls.*`; `main.ts` |
 
+## Found while building M2
+
+- **The deer's −2.5 / s erases Distress within about 30 s of following** (70 to 0), which would silence the voices and make one guide look like a cure. The GDD says the voices never fully stop and that only all three guides open the way. The deer now eases Distress down to a floor of 25 (`guides.deer.distressFloor`, provisional), and its effect builds over 30 s. Set the floor by playing.
+- **Guides spawn 12–16 m away but only follow within 10 m.** So a guide waits where it is until the player walks up to it, and never approaches them. This matches "guides never move towards them" and is now written into the GDD.
+- **Light moves very slowly with one guide.** Only the guides raise Light (+0.15 / s each, so +0.15 / s with the deer alone), so the Light readout barely changes until all three guides exist (M3). That is the intended pacing, not a bug.
+- **Slow phones.** A quality governor drops blur, then resolution, if the frame rate averages under 24 fps for 5 s (headless software rendering trips it immediately, which is expected).
+
 ## Found while playtesting (first phone test)
 
 - **Much too dark.** Palette brightened (calm sky about 3× brighter, trunks lighter, visibility 38 m to 16 m at peak), peak darkness capped, and a brightness multiplier added (`visual.brightness`, in the tuning panel; to become a player setting).
@@ -35,6 +42,6 @@ Issues found while reviewing `docs/game-design-document.md` and setting up the p
 
 ## Still open
 
-- **Peak Distress:** decide by playing; provisional value 90.
+- **Peak Distress:** set to 80 after the first playtest; revisit when more of the experience exists.
 
 Also decisions for the authors, listed in the GDD's Open questions: third guide animal, final name, voice actors, the "go kill yourself" line (this review agrees with leaving it out), clinical and lived-experience reviewers, licence for the code and assets, and analytics.

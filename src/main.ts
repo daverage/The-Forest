@@ -23,6 +23,12 @@ import type { Listener } from "./audio/VoiceDirector";
 import { GazeChecker } from "./player/gaze";
 import { InputSources } from "./player/input";
 import { stepPlayer } from "./player/controller";
+import { Stamina } from "./player/stamina";
+import { GuideBehaviour } from "./guides/GuideBehaviour";
+import { DeerModel } from "./guides/DeerModel";
+import { PostFX } from "./visual/PostFX";
+import { QualityGovernor } from "./visual/quality";
+import { blurTarget, vignetteTarget, smooth } from "./visual/blur";
 import { treesAround, resolveTrunks, tileOf, type Tree, type TileConfig } from "./world/tiles";
 import { visualParams } from "./visual/VisualDirector";
 import { createHud } from "./ui/hud";
@@ -102,8 +108,33 @@ async function start(options: BeginOptions): Promise<void> {
   await audio.init(camera);
   const gaze = new GazeChecker(tuning);
   const inputs = new InputSources(canvas, tuning);
+  const stamina = new Stamina(tuning);
+  const postFx = new PostFX(scene, camera, tuning);
+  const governor = new QualityGovernor(tuning);
 
-  const none = new Set<GuideId>();
+  // The deer: appears at the edge of vision after a while, or when Distress first passes 60.
+  const deerCfg = tuning.guides.deer;
+  const deer = new GuideBehaviour(
+    {
+      speed: deerCfg.speed,
+      waitSeconds: state.intensity.guideWaitSeconds,
+      fadeSeconds: deerCfg.fadeSeconds,
+      spawnDistanceMin: deerCfg.spawnDistanceMin,
+      spawnDistanceMax: deerCfg.spawnDistanceMax,
+      spawnConeDeg: deerCfg.spawnConeDeg,
+      lookBackEverySeconds: deerCfg.lookBackEverySeconds,
+      lookBackSeconds: deerCfg.lookBackSeconds,
+    },
+    tuning,
+    Math.random,
+  );
+  const deerModel = new DeerModel(scene, deerCfg.height);
+  let deerSummoned = false;
+  let elapsed = 0;
+  let blurAmount = 0;
+  let vignetteAmount = 0;
+  let qualityLevel = 0;
+
   let dragging = false;
   let menuPaused = false;
   let rotatePaused = false;
@@ -149,15 +180,24 @@ async function start(options: BeginOptions): Promise<void> {
     intensity: options.intensity,
     peakDistress: tuning.safety.peakDistress,
     brightness: tuning.visual.brightness,
-    readout: { distress: 0, light: 0, voices: 0 },
+    readout: { distress: 0, light: 0, voices: 0, stamina: 1, deer: "not yet", fps: 0, quality: 0 },
   };
   if (import.meta.env.DEV || options.devPanel) {
     const { createDevPanel } = await import("./ui/devPanel");
-    createDevPanel(dev, (name) => {
-      state.intensity = intensityFor(name);
-      audio.setIntensity(state.intensity);
-    });
-    (window as unknown as { __forest: unknown }).__forest = { state, audio, dev, camera };
+    createDevPanel(
+      dev,
+      (name) => {
+        state.intensity = intensityFor(name);
+        audio.setIntensity(state.intensity);
+      },
+      {
+        summonDeer: () => {
+          deerSummoned = true;
+          deer.summon({ x: camera.position.x, z: camera.position.z, yaw: camera.rotation.y });
+        },
+      },
+    );
+    (window as unknown as { __forest: unknown }).__forest = { state, audio, dev, camera, deer, stamina, tuning, debug: () => ({ blurAmount, vignetteAmount, qualityLevel }) };
   }
 
   // Endless forest: the block of tiles around the player is rebuilt when they cross a tile edge.
@@ -178,9 +218,11 @@ async function start(options: BeginOptions): Promise<void> {
 
       // Move: arrows/WASD or one-thumb touch, then slide around any trunks.
       const pose = { x: camera.position.x, z: camera.position.z, yaw: camera.rotation.y };
-      const before = { x: pose.x, z: pose.z };
+      elapsed += dt;
       const { input, turnDegPerSecond } = inputs.read();
-      stepPlayer(pose, input, dt, turnDegPerSecond, tuning);
+      const walking = input.forward > 0;
+      const running = stamina.update(dt, !!input.run, walking);
+      stepPlayer(pose, { ...input, run: running }, dt, turnDegPerSecond, tuning);
       resolveTrunks(pose, trees, tuning.world.trunkRadius, tuning.world.playerRadius);
       camera.position.x = pose.x;
       camera.position.z = pose.z;
@@ -188,7 +230,8 @@ async function start(options: BeginOptions): Promise<void> {
       refreshTiles(pose.x, pose.z);
       ground.position.x = pose.x;
       ground.position.z = pose.z;
-      const moving = Math.hypot(pose.x - before.x, pose.z - before.z) > 1e-4;
+      // "Moving" is the player's intent, so pushing against a trunk is not rumination.
+      const moving = input.forward !== 0;
 
       // Keep the view near the horizon: clamp pitch, and drift back to level
       // when the player isn't dragging, so newcomers never end up staring at the ground.
@@ -201,9 +244,23 @@ async function start(options: BeginOptions): Promise<void> {
       const chased = gaze.update(dt, listener, audio.voices.emitters);
       for (const e of chased) audio.voices.relocate(e, listener);
 
-      state.update({ dt, moving, running: false, chases: chased.length, following: none });
+      // Guides: the deer appears after a while or when Distress first passes 60, then leads.
+      if (!deerSummoned && (elapsed >= state.intensity.guideFirstAppearSeconds || state.distress >= tuning.guides.firstAppearDistress)) {
+        deerSummoned = true;
+        deer.summon(pose);
+      }
+      const following = new Set<GuideId>();
+      if (deer.update(dt, pose, (pos) => resolveTrunks(pos, trees, tuning.world.trunkRadius, 0.35))) following.add("deer");
+      deerModel.update(dt, deer);
+
+      tuning.safety.peakDistress = dev.peakDistress; // the panel can retune "peak" while playing
+      state.update({ dt, moving, running, chases: chased.length, following });
       if (dev.override) state.distress = dev.distress;
-      audio.update(dt, listener, state.distress);
+      audio.update(dt, listener, state.distress, {
+        running,
+        voiceReduction: state.voiceReduction,
+        guide: deer.visible ? { x: deer.x, y: tuning.guides.deer.height, z: deer.z, alpha: deer.alpha } : null,
+      });
 
       // VisualDirector (placeholder): fog, sky and ambient light follow Distress.
       const vis = visualParams(state.distress, tuning, dev.brightness);
@@ -212,9 +269,23 @@ async function start(options: BeginOptions): Promise<void> {
       scene.clearColor = new Color4(...vis.sky, 1);
       light.intensity = vis.ambient;
 
+      // Stillness blur and tunnel vision, always smoothed, stepped down on slow devices.
+      blurAmount = smooth(blurAmount, blurTarget(state.distress, state.stillSeconds, state.intensity, tuning), dt, tuning.visual.blurRampSeconds);
+      vignetteAmount = smooth(vignetteAmount, vignetteTarget(state.distress, tuning), dt, tuning.visual.blurRampSeconds);
+      const level = governor.update(dt);
+      if (level !== qualityLevel) {
+        qualityLevel = level;
+        if (level >= 2) engine.setHardwareScalingLevel(tuning.quality.lowResolutionScale);
+      }
+      postFx.apply(blurAmount, vignetteAmount, qualityLevel < 1);
+
       dev.readout.distress = state.distress;
       dev.readout.light = state.light;
       dev.readout.voices = audio.voices.emitters.length;
+      dev.readout.stamina = stamina.level;
+      dev.readout.deer = `${deer.state}${following.has("deer") ? ", following" : ""}`;
+      dev.readout.fps = engine.getFps();
+      dev.readout.quality = qualityLevel;
     }
     scene.render();
   });

@@ -98,4 +98,28 @@ describe("StateModel", () => {
     run(m, 60, { following: new Set<GuideId>(["rabbit"]) });
     expect(m.exitUnlocked).toBe(true);
   });
+
+  it("the deer eases Distress down to its floor but not below", () => {
+    const m = new StateModel(INTENSITY_PRESETS.standard);
+    m.distress = 70;
+    run(m, 120, { following: new Set<GuideId>(["deer"]) });
+    expect(m.distress).toBeCloseTo(m.tuning.guides.deer.distressFloor, 0);
+  });
+
+  it("the deer's effect builds the longer it is followed", () => {
+    const m = new StateModel(INTENSITY_PRESETS.standard);
+    expect(m.deerFactor).toBeCloseTo(0.3);
+    run(m, 30, { following: new Set<GuideId>(["deer"]) });
+    expect(m.deerFactor).toBe(1);
+    expect(m.voiceReduction).toBe(1);
+    run(m, 30, {});
+    expect(m.deerFactor).toBeCloseTo(0.3);
+  });
+
+  it("the deer does not push Distress up when it is already below the floor", () => {
+    const m = new StateModel(INTENSITY_PRESETS.standard);
+    m.distress = 10;
+    run(m, 5, { following: new Set<GuideId>(["deer"]) });
+    expect(m.distress).toBeGreaterThanOrEqual(10);
+  });
 });

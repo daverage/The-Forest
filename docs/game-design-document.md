@@ -100,7 +100,7 @@ A **Custom** option exposes each row as its own slider, so someone can, for exam
 - **Gentle check-in**: if Distress has been at its peak for 90 s, a small, quiet line appears at the edge of the screen: "You can stop whenever you like. Eject is top right." It shows once only and doesn't pause play.
 - **Auto-ease** (on by default at Gentle, optional otherwise): after 2 minutes at peak Distress, a guide appears close by.
 
-**What counts as "peak"** is still to be set by playtesting. It is one value, `safety.peakDistress` in `tuning.json`, provisionally 90, and is exposed in the dev tuning panel so it can be adjusted while playing.
+**What counts as "peak"** is still to be set by playtesting. It is one value, `safety.peakDistress` in `tuning.json`, set to **80** after the first playtest, and exposed in the tuning panel so it can still be adjusted while playing.
 
 **Afterwards: aftercare screen**
 
@@ -209,12 +209,14 @@ Three glowing animals each fix a different part of the experience, so the player
 | Guide | Effect while followed | Rates | Behaviour | Look |
 | --- | --- | --- | --- | --- |
 | Rabbit (medication) | Forest gets lighter: fog thins, ambient light rises, music loses its harshest layer | Fog density −40% at full | Fast and darting; pauses often; easy to lose if you look away | Small, soft white-gold glow, light trail of motes |
-| Deer (therapy) | Voices weaken: fewer, quieter, further away, less processed | Distress −2.5 / s; voice count −1 every 20 s of following | Slow and steady; turns to look back at you; effect builds the longer you stay | Tall, pale blue-silver glow, calm idle |
+| Deer (therapy) | Voices weaken: fewer, quieter, further away, less processed | Distress −2.5 / s at full effect, easing Distress down to a floor of 25 but not erasing it; effect builds from 30% to 100% over 30 s of following; voice count −1 every 20 s of following | Slow and steady; turns to look back at you; effect builds the longer you stay | Tall, pale blue-silver glow, calm idle |
 | Third guide, e.g. robin or fox (friends and family) | Warmth: a gentle melodic layer, birdsong returns in fragments, blur clears faster | Distress floor drops from 40 to 10 | Appears near the other guides; sometimes leads you towards them | Warm amber glow |
 
 **How guides appear.** The rabbit appears first, around 4 minutes in (2 minutes at Gentle) or when Distress first passes 60, whichever comes first. The deer follows about 60 s later, then the third guide. Each first appears at the edge of vision and waits about 5 s (10 s at Gentle) before moving, so it is noticed but not forced.
 
 **Following more than one.** Guides drift towards each other over time so the player can follow two or three at once. Paths are generated so their routes converge within about 2 minutes of following.
+
+**Waiting.** A guide appears 12–16 m away, outside its 10 m follow radius, so it stays where it is, calmly, until the player chooses to walk up to it. Only then does it start to lead. The player is never chased, called or herded.
 
 **Choosing.** Guides never call the player, never move towards them for long, and never block their path. The player has to decide to go after them every time one is lost. This is the core point: help is there, and it needs to be chosen and kept up.
 
@@ -541,7 +543,6 @@ Total: about 18 weeks part-time.
 
 ## Open questions
 
-- [ ] What counts as peak Distress? Decide by playing (provisionally 90).
 - [ ] Which animal is which? Current draft: rabbit = medication, deer = therapy, third guide = friends and family.
 - [ ] Final name. Options: The Forest, Undergrowth, Follow the Light, The Way Out.
 - [ ] Third guide animal: robin, fox or owl?

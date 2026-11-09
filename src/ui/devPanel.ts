@@ -14,12 +14,13 @@ export interface DevParams {
   peakDistress: number;
   /** Screen brightness multiplier (also a future accessibility setting). */
   brightness: number;
-  readout: { distress: number; light: number; voices: number };
+  readout: { distress: number; light: number; voices: number; stamina: number; deer: string; fps: number; quality: number };
 }
 
 export function createDevPanel(
   params: DevParams,
   onIntensity: (name: IntensityName) => void,
+  actions: { summonDeer: () => void },
 ): void {
   // Bottom-right, so it never covers the Pause (top left) or Eject (top right) buttons.
   const container = document.createElement("div");
@@ -34,8 +35,13 @@ export function createDevPanel(
     .on("change", (e) => onIntensity(e.value));
   pane.addBinding(params, "brightness", { min: 0.5, max: 2.5, step: 0.05 });
   pane.addBinding(params, "peakDistress", { min: 50, max: 100, step: 1, label: "peak Distress" });
+  pane.addButton({ title: "Summon the deer" }).on("click", actions.summonDeer);
   const r = pane.addFolder({ title: "Readout" });
   r.addBinding(params.readout, "distress", { readonly: true, format: (v: number) => v.toFixed(1) });
   r.addBinding(params.readout, "light", { readonly: true, format: (v: number) => v.toFixed(1) });
   r.addBinding(params.readout, "voices", { readonly: true, format: (v: number) => v.toFixed(0) });
+  r.addBinding(params.readout, "stamina", { readonly: true, format: (v: number) => v.toFixed(2) });
+  r.addBinding(params.readout, "deer", { readonly: true });
+  r.addBinding(params.readout, "fps", { readonly: true, format: (v: number) => v.toFixed(0) });
+  r.addBinding(params.readout, "quality", { readonly: true, format: (v: number) => v.toFixed(0) });
 }

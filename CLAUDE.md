@@ -96,17 +96,18 @@ docs/            GDD and design review
 
 ## Milestone status
 
-Currently: **Milestone 1, audio prototype, built and awaiting a headphone playtest** (the one part that needs people, not code).
+Currently: **Milestone 2, core loop, built**; awaiting a playtest on a real phone. Milestones 0 and 1 are done (first playtest on a phone done; peak Distress set to 80, brightness 0.95).
 
-- Voices: `audio/VoiceDirector.ts` (pure, tested) decides which line plays, where (behind the player, sometimes at the shoulder), how many at once, and how often, all from Distress, capped by intensity and the phone cap of 4. `audio/AudioDirector.ts` plays them as HRTF spatial sounds on a Voices bus.
-- Movement: `player/controller.ts` (pure), `player/input.ts` (keyboard and one-thumb touch: hold to walk, slide to turn). The camera's own keyboard and touch inputs are removed; mouse drag-to-look remains on desktop.
-- World: `world/tiles.ts`, an endless grid of 40 m tiles with trees generated from tile coordinates, and trunk collision that slides the player round trees.
-- Visuals: `visual/VisualDirector.ts` maps Distress to fog, sky and ambient light. A brightness multiplier exists because phones and rooms vary.
-- Phones held upright get a rotate card (`ui/orientation.ts`).
-- Gaze: `player/gaze.ts`. Facing a voice for 0.8 s makes it slide behind you and spikes Distress.
-- Placeholder audio: `audio/whisper.ts` synthesises noise-based whispers (not speech) from `audio/voiceLines.ts`. Real recordings replace them in M5; keep the line ids and themes.
-- Title screen: condensed content note, Gentle/Standard/Full choice (Gentle default) and "Not today". Controls card and silent preview still to come.
-- Safety basics: Pause (Esc, button, tab switch) and Eject (button only) in `ui/hud.ts`; the aftercare screen is a placeholder (UK help only).
-- Tuning panel (`ui/devPanel.ts`, Tweakpane; always in dev builds, and in hosted builds via the "Show tuning panel" checkbox on the title screen): hold Distress by hand to find out what "peak" feels like, switch intensity, read Distress and Light. In dev builds `window.__forest` exposes state for debugging.
+What exists:
 
-Next: **Milestone 2, core loop** (stillness blur, running, the deer guide, one real phone). It is blocked on the playtest: if walking with voices behind you isn't unsettling, fix that first. See the Milestones table in the GDD.
+- State: `state/StateModel.ts` (pure, tested): Distress and Light; walking, stillness, running with floors, voice-chase spikes, the deer easing Distress to a floor and building over time, Light from followed guides, exit rule.
+- Movement and input: `player/controller.ts`, `player/input.ts` (arrows/WASD, Shift to run; one-thumb touch: hold to walk, slide to turn, slide up to run), `player/stamina.ts` (8 s run, 6 s recover). Mouse drag-to-look on desktop. Phones held upright get a rotate card.
+- World: `world/tiles.ts`, endless 40 m tiles, trunk collision with sliding.
+- Voices: `audio/VoiceDirector.ts` (pure) places, paces and picks lines from Distress; capped by intensity and the phone cap of 4; the deer reduces them. `audio/AudioDirector.ts` plays them as HRTF sounds; voices drop to half volume while running; a spatial chime lets players find the guide by ear. Gaze: `player/gaze.ts`. Placeholder audio is synthesised (`audio/whisper.ts`, `audio/chime.ts`); real recordings come in M5.
+- Guides: `guides/GuideBehaviour.ts` (pure): appears at the edge of vision, waits, leads, looks back, pauses if you fall back, fades if you stray, returns later; never approaches the player. `guides/DeerModel.ts` is a grey-box glowing deer. The rabbit and third guide reuse the behaviour in M3.
+- Visuals: `visual/VisualDirector.ts` (fog, sky, ambient), `visual/blur.ts` and `visual/PostFX.ts` (stillness blur and tunnel vision, smoothed, capped by intensity), `visual/quality.ts` (automatic step-down on slow devices).
+- UI: title screen with the condensed content note and intensity choice; Pause (Esc, button, tab switch) and Eject (button only); placeholder aftercare (UK only).
+- Tuning panel (`ui/devPanel.ts`; tick "Show tuning panel" on the title screen): hold Distress, intensity, brightness, peak, summon the deer, and readouts for Distress, Light, voices, stamina, deer, fps and quality. `window.__forest` exposes internals for debugging.
+- Packaging for hosting: `npm run build`, then `node tools/package-artifact.mjs <dir>`.
+
+Not yet: heartbeat, music, ambience, grain and static, the rabbit and third guide, the field ending, full aftercare, controls card. Next is **Milestone 3, all guides and the ending** (see the GDD Milestones table).

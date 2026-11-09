@@ -33,12 +33,25 @@ export class StateModel {
   exitHoldSeconds = 0;
   /** Seconds Distress has been at peak (drives check-in and auto-ease). */
   peakSeconds = 0;
+  /** Seconds the deer has been followed (decays when not). Drives its build-up and voice reduction. */
+  deerFollowSeconds = 0;
   readonly everFollowed = new Set<GuideId>();
 
   constructor(
     public intensity: IntensitySettings,
     readonly tuning: Tuning = tuningJson,
   ) {}
+
+  /** 0.3 → 1 over 30 s of following: the effect builds the longer you stay. */
+  get deerFactor(): number {
+    const d = this.tuning.guides.deer;
+    return Math.min(1, d.startFactor + ((1 - d.startFactor) * this.deerFollowSeconds) / d.buildSeconds);
+  }
+
+  /** How many voices the deer has quietened: one fewer every 20 s of following. */
+  get voiceReduction(): number {
+    return Math.floor(this.deerFollowSeconds / this.tuning.guides.deer.voiceDropEverySeconds);
+  }
 
   get exitUnlocked(): boolean {
     const t = this.tuning.exit;
@@ -65,14 +78,21 @@ export class StateModel {
     } else {
       delta += d.walkRise * speed;
     }
-    if (input.following.has("deer")) delta -= g.deer.distressFall;
 
     let next = this.distress + delta * dt + input.chases * d.chaseSpike * speed;
 
     // Running only helps down to a floor; the support guide lowers that floor.
-    if (input.running && delta < 0) {
+    if (input.running && this.distress >= (input.following.has("support") ? g.support.distressFloor : d.runFloor)) {
       const floor = input.following.has("support") ? g.support.distressFloor : d.runFloor;
-      if (this.distress >= floor) next = Math.max(next, floor);
+      next = Math.max(next, floor);
+    }
+
+    // The deer's effect builds the longer it is followed, and eases Distress
+    // down to a floor rather than erasing it.
+    const deer = input.following.has("deer");
+    this.deerFollowSeconds = deer ? this.deerFollowSeconds + dt : Math.max(0, this.deerFollowSeconds - 2 * dt);
+    if (deer && next > g.deer.distressFloor) {
+      next = Math.max(g.deer.distressFloor, next - g.deer.distressFall * this.deerFactor * dt);
     }
     this.distress = clamp(next, 0, 100);
 

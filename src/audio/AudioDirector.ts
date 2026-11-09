@@ -12,12 +12,28 @@ import type { Camera } from "@babylonjs/core/Cameras/camera";
 
 import { VoiceDirector, emitterPosition, type Emitter, type Listener } from "./VoiceDirector";
 import { synthWhisper } from "./whisper";
+import { synthChime } from "./chime";
 import { createRng } from "./rng";
 import { VOICE_LINES, type VoiceLine } from "./voiceLines";
 import type { IntensitySettings } from "../state/intensity";
 import type { Tuning } from "../state/StateModel";
 
 const dbToGain = (db: number) => 10 ** (db / 20);
+
+export interface GuideAudio {
+  x: number;
+  y: number;
+  z: number;
+  alpha: number;
+}
+
+/** Per-frame inputs from the rest of the game. */
+export interface AudioFrame {
+  running?: boolean;
+  /** Voices the deer has quietened. */
+  voiceReduction?: number;
+  guide?: GuideAudio | null;
+}
 
 export class AudioDirector {
   readonly voices: VoiceDirector;
@@ -28,6 +44,10 @@ export class AudioDirector {
   private readonly durations = new Map<string, number>();
   private readonly playing = new Map<number, StaticSound>();
   private paused = false;
+  private chime!: StaticSound;
+  private chimeTimer = 0;
+  private busGain = 1;
+  private ceilingGain = 1;
 
   constructor(
     private intensity: IntensitySettings,
@@ -51,8 +71,23 @@ export class AudioDirector {
     await this.engine.unlockAsync();
     this.engine.listener.attach(camera);
 
-    this.voicesBus = await this.engine.createBusAsync("voices", { volume: dbToGain(this.intensity.voiceCeilingDb) });
+    this.ceilingGain = dbToGain(this.intensity.voiceCeilingDb);
+    this.busGain = this.ceilingGain;
+    this.voicesBus = await this.engine.createBusAsync("voices", { volume: this.busGain });
     const ctx = this.ctx;
+    const guidesBus = await this.engine.createBusAsync("guides", { volume: this.tuning.audio.chimeVolume });
+    const chimeSamples = synthChime(ctx.sampleRate);
+    const chimeBuffer = ctx.createBuffer(1, chimeSamples.length, ctx.sampleRate);
+    chimeBuffer.copyToChannel(chimeSamples as Float32Array<ArrayBuffer>, 0);
+    this.chime = await this.engine.createSoundAsync("guide-chime", chimeBuffer, {
+      spatialEnabled: true,
+      spatialPanningModel: "HRTF",
+      spatialDistanceModel: "inverse",
+      spatialMinDistance: 2,
+      spatialRolloffFactor: 0.5,
+      maxInstances: 2,
+      outBus: guidesBus,
+    });
     const rng = createRng(12345);
     for (const line of VOICE_LINES) {
       for (const wet of [false, true]) {
@@ -76,7 +111,8 @@ export class AudioDirector {
   setIntensity(settings: IntensitySettings): void {
     this.intensity = settings;
     this.voices.setIntensity(settings);
-    this.voicesBus.setVolume(dbToGain(settings.voiceCeilingDb), { duration: 2 });
+    // update() glides the bus to the new ceiling within a second or so (GDD: within 2 s).
+    this.ceilingGain = dbToGain(settings.voiceCeilingDb);
   }
 
   /** Pause fades everything out within 300 ms, not a hard cut (GDD: Safety features). */
@@ -93,9 +129,15 @@ export class AudioDirector {
     this.playing.clear();
   }
 
-  update(dt: number, listener: Listener, distress: number): void {
+  update(dt: number, listener: Listener, distress: number, extras: AudioFrame = {}): void {
     if (this.paused) return;
-    const { spawned, ended } = this.voices.update(dt, listener, distress);
+    // Voices drop to about half volume while running, and glide rather than jump.
+    const target = this.ceilingGain * (extras.running ? this.tuning.audio.runVoiceFactor : 1);
+    this.busGain += (target - this.busGain) * (1 - Math.exp(-dt / this.tuning.audio.busSmoothSeconds));
+    this.voicesBus.volume = this.busGain;
+
+    this.updateGuideChime(dt, extras.guide ?? null);
+    const { spawned, ended } = this.voices.update(dt, listener, distress, extras.voiceReduction ?? 0);
     for (const e of ended) this.playing.delete(e.id);
     for (const e of spawned) this.start(e, listener);
     for (const e of this.voices.emitters) {
@@ -103,6 +145,21 @@ export class AudioDirector {
       if (!sound) continue;
       const p = emitterPosition(e, listener);
       sound.spatial.position.set(p.x, p.y, p.z);
+    }
+  }
+
+  /** A soft chime from the guide, so players can find it by ear (spatial). */
+  private updateGuideChime(dt: number, guide: GuideAudio | null): void {
+    if (!guide || guide.alpha < 0.3) {
+      this.chimeTimer = 0;
+      return;
+    }
+    this.chime.spatial.position.set(guide.x, guide.y, guide.z);
+    this.chimeTimer -= dt;
+    if (this.chimeTimer <= 0) {
+      this.chime.volume = guide.alpha;
+      this.chime.play();
+      this.chimeTimer = this.tuning.audio.chimeEverySeconds;
     }
   }
 

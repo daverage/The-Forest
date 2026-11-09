@@ -13,7 +13,7 @@ const RIGHT = ["ArrowRight", "d", "D"];
 
 export class InputSources {
   private readonly keys = new Set<string>();
-  private touch: { id: number; startX: number; x: number } | null = null;
+  private touch: { id: number; startX: number; startY: number; x: number; y: number } | null = null;
 
   constructor(
     canvas: HTMLCanvasElement,
@@ -36,10 +36,13 @@ export class InputSources {
       } catch {
         /* capture is a nicety; the touch still works without it */
       }
-      this.touch = { id: e.pointerId, startX: e.clientX, x: e.clientX };
+      this.touch = { id: e.pointerId, startX: e.clientX, startY: e.clientY, x: e.clientX, y: e.clientY };
     });
     canvas.addEventListener("pointermove", (e) => {
-      if (this.touch && e.pointerId === this.touch.id) this.touch.x = e.clientX;
+      if (this.touch && e.pointerId === this.touch.id) {
+        this.touch.x = e.clientX;
+        this.touch.y = e.clientY;
+      }
     });
     const end = (e: PointerEvent) => {
       if (this.touch && e.pointerId === this.touch.id) this.touch = null;
@@ -63,7 +66,9 @@ export class InputSources {
     const any = (names: string[]) => names.some((n) => this.keys.has(n));
     if (this.touch) {
       const turn = touchTurn(this.touch.x - this.touch.startX, window.innerWidth, this.tuning);
-      return { input: { forward: 1, turn }, turnDegPerSecond: c.touchTurnMaxDegPerSecond };
+      // Slide up (towards the top of the screen) to run.
+      const run = this.touch.startY - this.touch.y > window.innerHeight * c.touchRunFraction;
+      return { input: { forward: 1, turn, run }, turnDegPerSecond: c.touchTurnMaxDegPerSecond };
     }
     return {
       input: {

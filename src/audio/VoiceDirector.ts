@@ -78,9 +78,9 @@ export class VoiceDirector {
   }
 
   /** How many voices may be active at this Distress (1 → intensity cap). */
-  targetVoices(distress: number): number {
+  targetVoices(distress: number, reduction = 0): number {
     const t = clamp01(distress / 100);
-    return Math.max(1, Math.round(lerp(1, this.intensity.maxVoices, t)));
+    return Math.max(1, Math.round(lerp(1, this.intensity.maxVoices, t)) - reduction);
   }
 
   /** Seconds between new lines (8 s calm → 1 s at peak). */
@@ -89,7 +89,11 @@ export class VoiceDirector {
     return lerp(v.gapMaxSeconds, v.gapMinSeconds, clamp01(distress / 100));
   }
 
-  update(dt: number, listener: Listener, distress: number): DirectorUpdate {
+  /**
+   * `reduction` is how many voices the deer has quietened: fewer at once, and
+   * the rest quieter and further away (GDD: The guides → Deer).
+   */
+  update(dt: number, listener: Listener, distress: number, reduction = 0): DirectorUpdate {
     this.clock += dt;
     const spawned: Emitter[] = [];
     const ended: Emitter[] = [];
@@ -116,9 +120,9 @@ export class VoiceDirector {
     if (
       distress >= this.tuning.voices.startDistress &&
       this.spawnTimer <= 0 &&
-      this.emitters.length < this.targetVoices(distress)
+      this.emitters.length < this.targetVoices(distress, reduction)
     ) {
-      const e = this.spawn(listener, distress);
+      const e = this.spawn(listener, distress, reduction);
       if (e) {
         spawned.push(e);
         this.spawnTimer = this.gapSeconds(distress) * (0.7 + 0.6 * this.rng());
@@ -141,7 +145,7 @@ export class VoiceDirector {
     e.slide = { from: e.angle, to: listener.yaw + rel, t: 0, duration: g.slideSeconds };
   }
 
-  private spawn(listener: Listener, distress: number): Emitter | null {
+  private spawn(listener: Listener, distress: number, reduction: number): Emitter | null {
     const line = this.pickLine(distress);
     if (!line) return null;
     const v = this.tuning.voices;
@@ -155,7 +159,7 @@ export class VoiceDirector {
       distance = lerp(v.shoulderDistanceMin, v.shoulderDistanceMax, this.rng());
     } else {
       rel = lerp(v.behindMinDeg, v.behindMaxDeg, this.rng()) * DEG;
-      distance = lerp(v.distanceFar, v.distanceNear, t) * (0.8 + 0.4 * this.rng());
+      distance = lerp(v.distanceFar, v.distanceNear, t) * (0.8 + 0.4 * this.rng()) * 1.12 ** reduction;
     }
     const wet = !shoulder && (distance > v.wetDistance || this.rng() < 0.2);
     const drift = lerp(v.driftMinDegPerSec, v.driftMaxDegPerSec, this.rng()) * DEG * (this.rng() < 0.5 ? -1 : 1);
@@ -167,7 +171,7 @@ export class VoiceDirector {
       angle: listener.yaw + rel,
       distance,
       height: shoulder ? v.shoulderHeight : 1.7,
-      volume: lerp(v.volumeAtCalm, v.volumeAtPeak, t) * (0.85 + 0.15 * this.rng()),
+      volume: lerp(v.volumeAtCalm, v.volumeAtPeak, t) * (0.85 + 0.15 * this.rng()) * 0.85 ** reduction,
       age: 0,
       duration: this.lineDuration(line, wet),
       driftRate: drift,
