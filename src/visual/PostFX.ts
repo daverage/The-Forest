@@ -69,6 +69,19 @@ export class PostFX {
     this.pipeline.grainEnabled = quality < 2 && !this.reduceMotion && grade.grain > 0.05;
   }
 
+  /**
+   * Colour fringing at the edges of the picture (chromatic aberration), from Distress: a still, soft smear of the colours, not
+   * a flicker. `amount` is 0–1 of the intensity's cap; it is off for reduce motion's calmer picture and on slow devices.
+   */
+  fringe(amount: number, allowed: boolean): void {
+    const on = allowed && !this.reduceMotion && amount > 0.02;
+    this.pipeline.chromaticAberrationEnabled = on;
+    if (on) {
+      this.pipeline.chromaticAberration.aberrationAmount = amount * this.tuning.visual.fringeMax;
+      this.pipeline.chromaticAberration.radialIntensity = 1;
+    }
+  }
+
   /** `blur` 0–0.6, `vignette` 0–0.6 (both already smoothed). `allowBlur` is off on slow devices. */
   apply(blur: number, vignette: number, allowBlur: boolean): void {
     this.pipeline.imageProcessing.vignetteWeight = vignette * this.tuning.visual.vignetteWeightScale;

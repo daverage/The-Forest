@@ -168,6 +168,9 @@ async function start(options: BeginOptions): Promise<void> {
   let edge: EdgeLine | null = null;
   let phase: "forest" | "edge" | "field" = "forest";
   let autoEased = false;
+  const eyeHeight = camera.position.y;
+  let bobSteps = 0;
+  let bobAmount = 0;
   let fieldSeconds = 0;
   let saveTimer = 5;
   let previewSeconds = 0;
@@ -368,7 +371,16 @@ async function start(options: BeginOptions): Promise<void> {
       camera.rotation.y = pose.yaw;
       refreshTiles(pose.x, pose.z);
       // Footsteps: one each stride of actual walking (not when pushing against a trunk), on leaves in the forest and grass in the meadow.
-      walked += Math.hypot(pose.x - before.x, pose.z - before.z);
+      const movedNow = Math.hypot(pose.x - before.x, pose.z - before.z);
+      walked += movedNow;
+      // Head bob: the eyes dip with each step and the view rocks a little from side to side, easing in and out with walking.
+      // Only height and roll change (never the position the player steers by); off for people who ask to reduce motion.
+      const bob = tuning.controls.headBob;
+      bobSteps += movedNow / strideMetres(tuning.scenery.footsteps.strideMetres, running);
+      bobAmount += ((movedNow > 0.003 && !reducedNow() ? 1 : 0) - bobAmount) * Math.min(1, dt * 6);
+      const bobScale = bobAmount * (running ? bob.runFactor : 1);
+      camera.position.y = eyeHeight - bob.vertical * bobScale * (0.5 + 0.5 * Math.cos(2 * Math.PI * bobSteps));
+      camera.rotation.z = ((bob.rollDegrees * Math.PI) / 180) * bobScale * Math.sin(Math.PI * bobSteps);
       const stride = strideMetres(tuning.scenery.footsteps.strideMetres, running);
       if (walked >= stride) {
         walked = 0;
@@ -526,6 +538,14 @@ async function start(options: BeginOptions): Promise<void> {
         if (level >= 2) engine.setHardwareScalingLevel(tuning.quality.lowResolutionScale);
       }
       postFx.apply(blurAmount, vignetteAmount, qualityLevel < 1);
+      // Disturbances that follow Distress, all capped by the intensity (a share of the Full cap) and smoothed over seconds:
+      // colour fringing at the edges, tunnel vision (the picture narrows), and a slow, faint swaying of the view (dizziness).
+      const share = Math.min(1, state.intensity.maxBlur / tuning.visual.blurMax);
+      const felt = (visDistress / 100) * share * (1 - fieldAmount);
+      postFx.fringe(felt, qualityLevel < 2);
+      const calm = reducedNow();
+      camera.fov = ((settings.fieldOfView * Math.PI) / 180) * (1 - (calm ? 0 : tuning.visual.fovNarrow * felt));
+      camera.rotation.z += calm ? 0 : ((tuning.visual.dizzyRollDegrees * Math.PI) / 180) * felt * Math.sin((2 * Math.PI * elapsed) / tuning.visual.dizzySeconds);
       postFx.grade(vis.grade, qualityLevel);
       // Static at the screen edges: capped by the intensity, smoothed over seconds, never in the meadow, off on the slowest phones.
       staticLevel = smooth(staticLevel, qualityLevel >= 2 ? 0 : staticAmount(visDistress, state.intensity.maxStatic, tuning) * (1 - fieldAmount), dt, 2.5);

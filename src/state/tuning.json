@@ -296,7 +296,12 @@
     "staticFromDistress": 55,
     "staticFullDistress": 90,
     "staticClearInner": 0.62,
-    "staticBlockPixels": 3
+    "staticBlockPixels": 3,
+    "blurWhileMoving": 0.35,
+    "fringeMax": 55,
+    "fovNarrow": 0.1,
+    "dizzyRollDegrees": 1.4,
+    "dizzySeconds": 7
   },
   "controls": {
     "$comment": "Defaults assume the player has never played a video game (Simple controls).",
@@ -310,7 +315,12 @@
     "touchTurnMaxDegPerSecond": 150,
     "touchFullDeflectionFraction": 0.18,
     "touchDeadzonePx": 10,
-    "touchRunFraction": 0.15
+    "touchRunFraction": 0.15,
+    "headBob": {
+      "vertical": 0.045,
+      "rollDegrees": 0.55,
+      "runFactor": 1.5
+    }
   },
   "quality": {
     "$comment": "If average fps stays below lowFps for lowSeconds, drop one quality level (0 full, 1 no blur, 2 also lower resolution).",
@@ -359,8 +369,8 @@
     "padWithLight": 0.55,
     "padWithHarmony": 0.25,
     "padField": 0.6,
-    "windForest": 0.35,
-    "windField": 0.15,
+    "windForest": 0.12,
+    "windField": 0.1,
     "heartbeatCalm": 0.25,
     "heartbeatPeak": 0.95,
     "heartbeatMuffleFrom": 30,
@@ -385,7 +395,7 @@
     "musicVolume": 0.8,
     "heartbeatVolume": 0.9,
     "synthRate": 24000,
-    "nightLevel": 0.45,
+    "nightLevel": 0.3,
     "droneRelief": 0.92,
     "stringsRelief": 1.0,
     "heartbeatRelief": 0.85,
@@ -570,10 +580,11 @@
       "heightVariation": 0.18
     },
     "wind": {
-      "treeAmount": 0.011,
+      "treeAmount": 0.0022,
       "grassAmount": 0.5,
       "speed": 0.9,
-      "reducedMotionFactor": 0.15
+      "reducedMotionFactor": 0.15,
+      "treeSpeed": 0.75
     },
     "shadow": {
       "alpha": 0.5,

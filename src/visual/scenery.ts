@@ -296,11 +296,13 @@ export class Scenery {
     // Trunks (tapered) and conifer crowns (stacked cones, merged into one mesh).
     const trunkMesh = CreateCylinder("trunk", { height: w.trunkHeight, diameterBottom: w.trunkRadius * 2, diameterTop: w.trunkRadius * 2 * sc.trunkTopRatio, tessellation: 8 }, scene);
     this.barkMat = litMaterial(scene, "bark");
+    new WindPlugin(this.barkMat, sc.wind.treeAmount, sc.wind.treeSpeed, true);
     trunkMesh.material = this.barkMat;
     this.trunks = new Instanced(trunkMesh);
     // A separate mesh, not a clone: clones share geometry, and thin-instance colours then get mixed up.
     const birchMesh = CreateCylinder("birchTrunk", { height: w.trunkHeight, diameterBottom: w.trunkRadius * 2, diameterTop: w.trunkRadius * 2 * sc.trunkTopRatio, tessellation: 8 }, scene);
     this.birchMat = litMaterial(scene, "birchBark");
+    new WindPlugin(this.birchMat, sc.wind.treeAmount, sc.wind.treeSpeed, true);
     birchMesh.material = this.birchMat;
     this.birchTrunks = new Instanced(birchMesh);
 
@@ -412,7 +414,7 @@ export class Scenery {
     // Crowns: one mesh per kind of tree (never clones, so each keeps its own instance colours).
     const crownMat = (name: string) => {
       const m = litMaterial(scene, name);
-      new WindPlugin(m, sc.wind.treeAmount, sc.wind.speed);
+      new WindPlugin(m, sc.wind.treeAmount, sc.wind.treeSpeed, true);
       return m;
     };
     const fir = coneStack(scene, "firCrown", { start: sc.crownStartHeight, tiers: sc.crownTiers, tierHeight: sc.crownTierHeight, step: sc.crownTierStep, radius: sc.crownRadius, taper: sc.crownRadiusTaper });

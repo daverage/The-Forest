@@ -12,7 +12,10 @@ const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
 export function blurTarget(distress: number, stillSeconds: number, intensity: IntensitySettings, tuning: Tuning): number {
   const delay = tuning.distress.stillDelaySeconds;
   const stillness = clamp01((stillSeconds - delay) / 2); // eases in over 2 s after the delay
-  return Math.min(intensity.maxBlur, tuning.visual.blurMax * clamp01(distress / 100) * stillness);
+  // Standing still blurs the picture fully; a little of the blur is there even while walking, so a rising Distress is seen
+  // as well as heard (it was only ever seen when standing still). Always capped by the intensity.
+  const felt = tuning.visual.blurWhileMoving + (1 - tuning.visual.blurWhileMoving) * stillness;
+  return Math.min(intensity.maxBlur, tuning.visual.blurMax * clamp01(distress / 100) * felt);
 }
 
 /** Tunnel vision strength from Distress alone. */

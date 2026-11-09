@@ -14,14 +14,19 @@ export const windState = { time: 0, strength: 1 };
 export class WindPlugin extends MaterialPluginBase {
   private on = true;
 
-  /** `amount` is metres of sway per metre of height at full strength; `speed` scales the gusts. */
-  constructor(material: StandardMaterial, private readonly amount: number, private readonly speed: number) {
-    super(material, "Wind", 200, { WIND: false });
+  /**
+   * `amount` is metres of sway per metre of height at full strength (grass, ferns, flowers). With `tree` it is metres per
+   * square metre of height instead: the whole tree, trunk and crown alike, bends from its foot, ever more towards the top,
+   * and neighbours sway together as the gusts roll through, so the trunk never parts from its crown.
+   */
+  constructor(material: StandardMaterial, private readonly amount: number, private readonly speed: number, private readonly tree = false) {
+    super(material, "Wind", 200, { WIND: false, WIND_TREE: false });
     this._enable(true);
   }
 
   prepareDefines(defines: Record<string, unknown>): void {
     defines.WIND = this.on;
+    defines.WIND_TREE = this.tree;
   }
 
   getUniforms() {
@@ -40,10 +45,20 @@ export class WindPlugin extends MaterialPluginBase {
     return {
       CUSTOM_VERTEX_UPDATE_WORLDPOS: `
         #ifdef WIND
+        #ifdef WIND_TREE
+        float treeHeight = max(worldPos.y, 0.0);
+        float treeBend = treeHeight * treeHeight * windParams.y;
+        vec2 treeFoot = finalWorld[3].xz;
+        float treePhase = windParams.x + treeFoot.x * 0.035 + treeFoot.y * 0.025;
+        float treeGust = sin(treePhase) + 0.5 * sin(treePhase * 2.3 + 1.7) + 0.2 * sin(windParams.x * 3.3 + treeFoot.x * 0.4);
+        worldPos.x += treeGust * treeBend;
+        worldPos.z += (cos(treePhase * 0.8 + 0.6) + 0.4 * sin(treePhase * 1.9)) * treeBend * 0.7;
+        #else
         float windHeight = max(positionUpdated.y, 0.0);
         float windPhase = windParams.x + worldPos.x * 0.11 + worldPos.z * 0.07;
         worldPos.x += (sin(windPhase) + 0.5 * sin(windPhase * 2.3 + 1.7)) * windHeight * windParams.y;
         worldPos.z += (cos(windPhase * 0.8 + 0.6) + 0.4 * sin(windPhase * 1.9)) * windHeight * windParams.y * 0.7;
+        #endif
         #endif
       `,
     };
