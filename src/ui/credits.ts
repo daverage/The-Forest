@@ -13,6 +13,7 @@ export function showCredits(root: HTMLElement, onClose: () => void): void {
     <p>It comes from lived experience of anxiety and intrusive thoughts, and from the people who helped along the way.</p>
     <h3>Thank you to</h3>
     <ul>
+      <li><strong>Gobkit</strong> for the meadow hills and clouds (CC0).</li>
       <li><strong>reodesuxz</strong> for the Low Poly Nature Pack, the source of the meadow flowers.</li>
       <li><strong>PixelMannen</strong> for the fox model (CC0), and <strong>tomkranis</strong> for its rigging and animation (CC BY 4.0).</li>
       <li><strong>Čestmír Dammer</strong> (kelgar.org) for the rabbit (CC0).</li>

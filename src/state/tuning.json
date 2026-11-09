@@ -612,14 +612,19 @@
         0.28
       ]
     },
+    "clouds": {
+      "count": 6,
+      "radius": [140, 175],
+      "width": [40, 75],
+      "height": [60, 95]
+    },
     "hills": {
       "radius": 150,
       "height": 26,
-      "segments": 72,
-      "color": [
-        0.28,
-        0.5,
-        0.34
+      "count": 14,
+      "width": [170, 280],
+      "heightScale": 0.45,
+      "color": [0.18, 0.36, 0.24
       ]
     },
     "motes": {
