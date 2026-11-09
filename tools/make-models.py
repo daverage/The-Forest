@@ -25,10 +25,46 @@ MODELS = [
     (ROOT / "raw-assets/models/KFox.glb", "fox", {"Walk": "Walk", "Survey": "Idle"}, []),
     (ROOT / "raw-assets/models/Rabbit.glb", "rabbit", {"|Running": "Walk", "|Sitting.000": "Idle"}, ["Fur"]),
     # The deer: CDmir's "Old Deer Male" (OpenGameArt, CC0); its Run clip is the walk, Idle.000 the idle.
-    (ROOT / "raw-assets/models/Deer.blend", "deer", {"Run": "Walk", "Idle.000": "Idle"}, ["Plane"]),
+    (ROOT / "raw-assets/models/Deer.blend", "deer", {"Walk": "Walk", "Idle.000": "Idle"}, ["Plane"]),
     # The Quaternius deer and fox were tried (QDeer.glb, QFox.glb, after tools/decode-meshopt.mjs): their quantised, meshopt-compressed
     # skinning came out stretched in Babylon and in Blender, so they are not used until a clean copy of the files is available.
 ]
+
+
+def make_deer_walk():
+    """The deer's own clips are a gallop and idles, nothing at walking pace, so build a four-beat walk by keyframing its IK foot
+    controllers (left hind, left fore, right hind, right fore, a quarter of a cycle apart). Forward is -Y in this rig."""
+    import math
+    arm = next(o for o in bpy.data.objects if o.type == "ARMATURE")
+    bpy.context.view_layer.objects.active = arm
+    bpy.ops.object.mode_set(mode="POSE")
+    feet = {"IK-Backleg_L": 0.0, "IK-Fronleg_L": 0.25, "IK-Backleg_R": 0.5, "IK-Frontleg_R": 0.75}
+    stride, lift, frames, stance = 3.0, 0.9, 36, 0.6
+    act = bpy.data.actions.new("Walk")
+    if arm.animation_data is None:
+        arm.animation_data_create()
+    arm.animation_data.action = act
+    rest = {n: arm.pose.bones[n].matrix.copy() for n in feet}
+    for frame in range(frames + 1):
+        bpy.context.scene.frame_set(frame)
+        for name, offset in feet.items():
+            ph = ((frame / frames) + offset) % 1.0
+            if ph < stance:
+                along = 0.5 - ph / stance  # the foot slides back under the body (the body moves forward)
+                up = 0.0
+            else:
+                t = (ph - stance) / (1 - stance)
+                along = -0.5 + t
+                up = lift * math.sin(math.pi * t)
+            m = rest[name].copy()
+            m.translation = m.translation + __import__("mathutils").Vector((0, -stride * along, up))
+            pb = arm.pose.bones[name]
+            pb.matrix = m
+            bpy.context.view_layer.update()
+            pb.keyframe_insert("location", frame=frame)
+    bpy.ops.object.mode_set(mode="OBJECT")
+    arm.animation_data.action = None
+    bpy.context.scene.frame_start, bpy.context.scene.frame_end = 0, frames
 
 
 def pick_actions(keep):
@@ -56,6 +92,8 @@ for src, name, keep, drop in MODELS:
     for obj in list(bpy.data.objects):
         if obj.type == "MESH" and any(obj.name.startswith(d) for d in drop):
             bpy.data.objects.remove(obj, do_unlink=True)
+    if name == "deer":
+        make_deer_walk()
     meshes = [o for o in bpy.data.objects if o.type == "MESH"]
     for o in meshes:
         o.data.materials.clear()

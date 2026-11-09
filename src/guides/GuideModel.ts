@@ -20,10 +20,10 @@ import type { GuideId } from "../state/StateModel";
 const MAX_ALPHA = 0.8;
 
 /** Premade, animated models (the Khronos fox, kelgar.org's rabbit and CDmir's deer: see CREDITS.md). Any guide without one, or whose file fails to load, keeps its built animal. */
-const MODELS: Partial<Record<GuideId, { file: string; walk: string; idle: string; faceBack: boolean }>> = {
+const MODELS: Partial<Record<GuideId, { file: string; walk: string; idle: string; faceBack: boolean; /** How fast the walk clip carries the body, in model units a second (so the pace in metres follows the scale). */ unitsPerSecond?: number }>> = {
   support: { file: "models/fox.glb", walk: "Walk", idle: "Idle", faceBack: false },
   rabbit: { file: "models/rabbit.glb", walk: "Walk", idle: "Idle", faceBack: false },
-  deer: { file: "models/deer.glb", walk: "Walk", idle: "Idle", faceBack: false },
+  deer: { file: "models/deer.glb", walk: "Walk", idle: "Idle", faceBack: false, unitsPerSecond: 3.33 }, // tools/make-models.py: a 3 unit stride, stance 60% of a 1.5 s cycle
 };
 
 /** What a shape hands back so the model can animate it: legs swing, the tail sways, the ears flick, the head nods. */
@@ -287,9 +287,12 @@ export class GuideModel {
 
   /** The walk cycle's speed so that its feet match the speed over the ground (the model's own pace is in tuning.guides.premadeWalkSpeed). */
   private walkRatio(): number {
-    const pace = this.beaconCfgWalk[this.id] ?? 1.2;
+    const pace = this.pace ?? this.beaconCfgWalk[this.id] ?? 1.2;
     return Math.min(2.5, Math.max(0.3, this.speed / pace));
   }
+
+  /** The walk clip's pace over the ground in metres a second, once a premade model with a known stride is scaled. */
+  private pace: number | null = null;
 
   /** True once the premade animal has replaced the built one (the tuning panel shows this, so a phone can be checked). */
   get usingPremade(): boolean {
@@ -334,6 +337,7 @@ export class GuideModel {
         holder.scaling.setAll(height / size);
         holder.position.y = -box.min.y * (height / size);
       }
+      if (model.unitsPerSecond) this.pace = model.unitsPerSecond * holder.scaling.x;
       if (model.faceBack) holder.rotation.y = Math.PI;
       const groups = result.animationGroups;
       for (const g of groups) g.stop();

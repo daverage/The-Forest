@@ -164,6 +164,57 @@ function skyTexture(scene: Scene, horizon: Rgb, zenithTint: Rgb): DynamicTexture
   return tex;
 }
 
+/** A small flock drawn as one thin-instanced mesh whose matrices are rewritten every frame (one draw call however many there are). */
+class Flock {
+  readonly mesh: Mesh;
+  readonly matrices: Float32Array;
+  constructor(mesh: Mesh, readonly count: number, colors: Rgb[]) {
+    this.mesh = mesh;
+    this.matrices = new Float32Array(count * 16);
+    const col = new Float32Array(count * 4);
+    for (let i = 0; i < count; i++) col.set([...colors[i % colors.length], 1], i * 4);
+    for (let i = 0; i < count; i++) Matrix.Scaling(0, 0, 0).copyToArray(this.matrices, i * 16);
+    mesh.thinInstanceSetBuffer("matrix", this.matrices, 16, false);
+    mesh.thinInstanceSetBuffer("color", col, 4, true);
+    mesh.alwaysSelectAsActiveMesh = true;
+    mesh.isPickable = false;
+    mesh.setEnabled(false);
+  }
+  put(i: number, m: Matrix): void {
+    m.copyToArray(this.matrices, i * 16);
+  }
+  commit(): void {
+    this.mesh.thinInstanceBufferUpdated("matrix");
+  }
+}
+
+/** A flat mesh from polygons given in the XZ plane (y up), both faces drawn. */
+function flatShape(scene: Scene, name: string, quads: number[][]): Mesh {
+  const pos: number[] = [];
+  const idx: number[] = [];
+  const nrm: number[] = [];
+  for (const q of quads) {
+    const o = pos.length / 3;
+    for (let i = 0; i < q.length; i += 2) {
+      pos.push(q[i], 0, q[i + 1]);
+      nrm.push(0, 1, 0);
+    }
+    for (let i = 1; i < q.length / 2 - 1; i++) idx.push(o, o + i, o + i + 1);
+  }
+  const vd = new VertexData();
+  vd.positions = pos;
+  vd.indices = idx;
+  vd.normals = nrm;
+  const mesh = new Mesh(name, scene);
+  vd.applyToMesh(mesh);
+  const mat = new StandardMaterial(`${name}Mat`, scene);
+  mat.disableLighting = true;
+  mat.emissiveColor = Color3.White();
+  mat.backFaceCulling = false;
+  mesh.material = mat;
+  return mesh;
+}
+
 export class Scenery {
   readonly sun: DirectionalLight;
   private readonly ground: Mesh;
@@ -182,6 +233,9 @@ export class Scenery {
   private readonly crownShadowMat: StandardMaterial;
   private readonly shafts: Instanced;
   private playerX = 0;
+  private butterflies!: Flock;
+  private birds!: Flock;
+  private butterflyState: Array<{ ax: number; az: number; h: number; phase: number; speed: number; vis: number; here: boolean }> = [];
   private playerZ = 0;
   private readonly shaftMat: StandardMaterial;
   /** Set from the player's setting: weak wind. */
@@ -507,6 +561,18 @@ export class Scenery {
     this.farHills = far.mesh;
     this.farHillsMat = far.mat;
 
+    // Life in the meadow: butterflies near the player and birds high above, each flock one draw call. Both are drawn flat and
+    // "flap" by narrowing and widening (cheap, and it reads at this distance); they are set up here and moved in animate().
+    const wing = (side: number) => [0, 0.03, side * 0.1, 0.1, side * 0.13, -0.02, side * 0.07, -0.08, 0, -0.03];
+    this.butterflies = new Flock(
+      flatShape(scene, "butterfly", [wing(1), wing(-1)]),
+      sc.life.butterflies,
+      [[1, 0.62, 0.15], [1, 0.9, 0.3], [0.95, 0.95, 1], [0.45, 0.65, 1], [1, 0.5, 0.65]],
+    );
+    const bird = (side: number) => [0, 0.1, side * 0.5, -0.05, side * 0.62, -0.18, side * 0.12, -0.04, 0, -0.1];
+    this.birds = new Flock(flatShape(scene, "birds", [bird(1), bird(-1)]), sc.life.birds, [[0.1, 0.1, 0.13], [0.16, 0.15, 0.17], [0.92, 0.92, 0.95]]);
+    this.butterflyState = Array.from({ length: sc.life.butterflies }, (_, i) => ({ ax: 0, az: 0, h: 0.5 + 1.3 * ((i * 0.37) % 1), phase: i * 1.9, speed: 0.8 + 0.5 * ((i * 0.61) % 1), vis: 0, here: false }));
+
     for (const i of [this.ferns, this.rocks, this.logs, this.grass, ...this.flowers, this.stumps, ...Object.values(this.crownMeshes)]) i.mesh.setEnabled(false);
 
     // Sky dome and sun: invisible in the forest, fading in with the meadow.
@@ -753,6 +819,7 @@ export class Scenery {
     const sc = this.tuning.scenery;
     windState.time += dt;
     windState.strength = this.reducedMotion ? sc.wind.reducedMotionFactor : 1;
+    this.animateLife(dt, field);
     this.shadowMat.alpha = sc.shadow.alpha * (1 - field);
     this.crownShadowMat.alpha = sc.shadow.crownAlpha * (1 - field);
     const lit = Math.min(1, Math.max(0, (light - sc.shafts.fromLight) / (100 - sc.shafts.fromLight)));
@@ -762,6 +829,53 @@ export class Scenery {
     this.shaftMat.alpha = mix(sc.shafts.moonAlpha, sc.shafts.alpha) * (1 - field);
     this.shaftMat.emissiveColor.copyFromFloats(mix(sc.shafts.moonColor[0], sc.shafts.color[0]), mix(sc.shafts.moonColor[1], sc.shafts.color[1]), mix(sc.shafts.moonColor[2], sc.shafts.color[2]));
     this.shafts.mesh.setEnabled(this.shaftMat.alpha > 0.002);
+  }
+
+  /** Butterflies and birds in the meadow: they fade in with it, and each drifts on its own path. */
+  private animateLife(dt: number, field: number): void {
+    const life = this.tuning.scenery.life;
+    const on = field > 0.5;
+    this.butterflies.mesh.setEnabled(on);
+    this.birds.mesh.setEnabled(on);
+    if (!on) return;
+    const calm = this.reducedMotion ? 0.5 : 1;
+    const t = windState.time * calm;
+    const px = this.playerX;
+    const pz = this.playerZ;
+    // Butterflies: each has a spot in the meadow and flutters round it; one that falls far behind fades out and returns ahead of the player.
+    this.butterflyState.forEach((b, i) => {
+      const dist = Math.hypot(b.ax - px, b.az - pz);
+      const wantHere = b.here && dist < life.butterflyRange;
+      b.vis = Math.min(1, Math.max(0, b.vis + (wantHere ? dt : -dt) / 1.2));
+      if (!b.here || (!wantHere && b.vis === 0)) {
+        const a = Math.random() * Math.PI * 2;
+        const r = 4 + Math.random() * (life.butterflyRange - 6);
+        b.ax = px + Math.sin(a) * r;
+        b.az = pz + Math.cos(a) * r;
+        b.here = true;
+      }
+      const wob = t * b.speed + b.phase;
+      const x = b.ax + Math.sin(wob * 0.9) * 1.8 + Math.sin(wob * 2.3) * 0.4;
+      const z = b.az + Math.cos(wob * 0.7) * 1.8 + Math.cos(wob * 2.9) * 0.4;
+      const y = b.h + Math.sin(wob * 1.6) * 0.35;
+      const heading = Math.atan2(Math.cos(wob * 0.9) * 0.9, -Math.sin(wob * 0.7) * 0.7);
+      const flap = this.reducedMotion ? 0.7 : 0.25 + 0.75 * Math.abs(Math.cos(windState.time * (9 + (i % 4)) + b.phase));
+      const size = life.butterflySize * b.vis * field;
+      this.butterflies.put(i, Matrix.Compose(new Vector3(size * flap, size, size), Quaternion.RotationYawPitchRoll(heading, 0.15 * Math.sin(wob * 2), 0), new Vector3(x, y, z)));
+    });
+    this.butterflies.commit();
+    // Birds: slow circles high above the player, gliding most of the time with a few beats of the wings.
+    for (let i = 0; i < this.birds.count; i++) {
+      const spin = (i % 2 === 0 ? 1 : -1) * (0.035 + 0.01 * (i % 3)) * calm;
+      const a = t * spin + i * 2.4;
+      const r = life.birdRadius[0] + (life.birdRadius[1] - life.birdRadius[0]) * ((i * 0.43) % 1);
+      const h = life.birdHeight[0] + (life.birdHeight[1] - life.birdHeight[0]) * ((i * 0.71) % 1) + Math.sin(t * 0.2 + i) * 2;
+      const heading = a + (spin > 0 ? Math.PI / 2 : -Math.PI / 2);
+      const beat = this.reducedMotion ? 0.8 : 0.8 + 0.2 * Math.sin(windState.time * 3.2 + i) * Math.max(0, Math.sin(windState.time * 0.35 + i * 1.7));
+      const size = life.birdSize * field;
+      this.birds.put(i, Matrix.Compose(new Vector3(size * beat, size, size), Quaternion.RotationYawPitchRoll(heading, 0, 0.2 * Math.sin(t * 0.3 + i)), new Vector3(px + Math.sin(a) * r, h, pz + Math.cos(a) * r)));
+    }
+    this.birds.commit();
   }
 
   /** Every frame: keep the ground under the player, and fade the sky, sun and meadow floor in with the meadow (0–1). */

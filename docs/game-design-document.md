@@ -603,6 +603,7 @@ What the code does today against this document. "Open" items need a person or a 
 | Settings: volumes, mono, subtitles with direction, reduce motion, turning speed, field of view, assisted follow | Built |
 | Simple controls (keyboard and mouse, one thumb), landscape card, controls card | Built |
 | Voices (generated), music and ambience (synthesised plus recorded effects), meadow sound | Built; real voice and music recordings are not planned for now |
+| Meadow life: butterflies, birds, and the animals playing once you choose to stay | Built |
 | Forest and meadow look, three premade animals, wind, shadows, light shafts, post-processing | Built |
 | Offline play (service worker and manifest), analytics (counts only), credits | Built |
 | Game-style controls, gamepad, tilt to look, haptics, swap sides | Not built (opt-in extras) |

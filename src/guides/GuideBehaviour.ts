@@ -89,6 +89,8 @@ export class GuideBehaviour {
   private quickFade = false;
   private quickFadeIn = false;
   private restAround: { x: number; z: number } | null = null;
+  /** In the meadow, a spot to wander or hop to (set by the director while the animals play); null: stand and rest. */
+  playGoal: { x: number; z: number; speed: number } | null = null;
   private wait: number;
   private lookTimer = 0;
 
@@ -200,6 +202,27 @@ export class GuideBehaviour {
     switch (this.state) {
       case "resting": {
         this.alpha = Math.min(1, this.alpha + dt / p.fadeSeconds);
+        if (this.playGoal) {
+          // Playing in the meadow: head for the spot at its own pace, facing the way it goes. Never towards the player: it is
+          // pushed away, faster than it can walk, if it strays within 3 m of them (guides never crowd or chase the player).
+          const gx = this.playGoal.x - this.x;
+          const gz = this.playGoal.z - this.z;
+          const gd = Math.hypot(gx, gz);
+          if (gd < 0.4) this.playGoal = null;
+          else {
+            const step = Math.min(gd, this.playGoal.speed * dt);
+            this.x += (gx / gd) * step;
+            this.z += (gz / gd) * step;
+            this.facing += wrapAngle(Math.atan2(gx, gz) - this.facing) * Math.min(1, dt * 5);
+            this.moving = true;
+          }
+          if (dist < g.play.keepFromPlayer && dist > 0.01) {
+            this.x -= (dx / dist) * 3.2 * dt;
+            this.z -= (dz / dist) * 3.2 * dt;
+          }
+          this.following = false;
+          return false;
+        }
         this.facing += wrapAngle(towardPlayer - this.facing) * Math.min(1, dt * 2);
         // Stroll to within resting distance of where the meadow began, if not already close.
         if (this.restAround) {

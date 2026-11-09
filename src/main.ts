@@ -274,6 +274,7 @@ async function start(options: BeginOptions): Promise<void> {
       }
     },
     onGoToLight: () => goToTheLight(),
+    onStay: () => guides.setPlaying(true),
     aftercare: aftercareOptions,
   });
   watchOrientation(ui, {

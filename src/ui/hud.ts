@@ -25,6 +25,8 @@ export interface HudHandlers {
   onCustom: (c: CustomIntensity) => void;
   /** "Go to the light": skip the forest and walk into the meadow. */
   onGoToLight: () => void;
+  /** The player chose to stay a little longer in the meadow (the animals play). */
+  onStay: () => void;
   /** What aftercare should offer (credits) once the experience ends. */
   aftercare: () => AftercareOptions;
 }
@@ -164,6 +166,7 @@ export function createHud(root: HTMLElement, handlers: HudHandlers): Hud {
   endCard.querySelector("#end-stay")!.addEventListener("click", () => {
     endCard.hidden = true;
     finish.hidden = false;
+    handlers.onStay();
   });
   let endShown = false;
   const showFinish = () => {

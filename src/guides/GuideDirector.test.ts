@@ -334,3 +334,37 @@ describe("auto-ease", () => {
     expect(d.summonedCount).toBe(1); // easing never brings a second guide
   });
 });
+
+describe("play in the meadow", () => {
+  it("the animals move about, keep clear of the player, and stay near", () => {
+    const d = make();
+    const me: Pose = { x: 0, z: 0, yaw: 0 };
+    d.restAll(me);
+    for (let t = 0; t < 20; t += 0.1) d.update(0.1, 2000 + t, 5, me, still, 1); // they settle first
+    const start = GUIDE_ORDER.map((id) => ({ x: d.guides[id].x, z: d.guides[id].z }));
+    d.setPlaying(true);
+    let closest = Infinity;
+    let farthest = 0;
+    let moved = 0;
+    for (let t = 0; t < 90; t += 0.1) {
+      d.update(0.1, 2020 + t, 5, me, still, 1);
+      for (const id of GUIDE_ORDER) {
+        const dist = Math.hypot(d.guides[id].x - me.x, d.guides[id].z - me.z);
+        if (t > 5) closest = Math.min(closest, dist);
+        farthest = Math.max(farthest, dist);
+      }
+    }
+    GUIDE_ORDER.forEach((id, i) => (moved += Math.hypot(d.guides[id].x - start[i].x, d.guides[id].z - start[i].z)));
+    expect(moved).toBeGreaterThan(5);
+    expect(closest).toBeGreaterThan(2.4); // never crowding the player (they are pushed back inside 3 m)
+    expect(farthest).toBeLessThan(40);
+  });
+  it("stops playing when told to", () => {
+    const d = make();
+    d.restAll(player);
+    d.setPlaying(true);
+    d.update(0.1, 3000, 5, player, still, 1);
+    d.setPlaying(false);
+    expect(GUIDE_ORDER.every((id) => d.guides[id].playGoal === null)).toBe(true);
+  });
+});

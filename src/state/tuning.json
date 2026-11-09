@@ -56,7 +56,7 @@
       "spawnDistanceMax": 16,
       "spawnConeDeg": 30,
       "fadeSeconds": 2,
-      "height": 1.2
+      "height": 1.9
     },
     "support": {
       "distressFloor": 10,
@@ -112,6 +112,20 @@
       "support": 1.0,
       "rabbit": 1.6,
       "deer": 1.2
+    },
+    "play": {
+      "radiusMin": 4,
+      "radiusMax": 12,
+      "keepFromPlayer": 3.5,
+      "rabbitSpeed": 2.8,
+      "rabbitPauseMin": 1.5,
+      "rabbitPauseMax": 3.5,
+      "foxSpeed": 2.4,
+      "catchDistance": 1.6,
+      "foxPauseSeconds": 1.5,
+      "deerSpeed": 1.1,
+      "deerPauseMin": 4,
+      "deerPauseMax": 8
     }
   },
   "exit": {
@@ -648,7 +662,22 @@
       0.1,
       0.27,
       0.2
-    ]
+    ],
+    "life": {
+      "butterflies": 16,
+      "butterflySize": 2.6,
+      "butterflyRange": 22,
+      "birds": 7,
+      "birdSize": 5.0,
+      "birdRadius": [
+        22,
+        55
+      ],
+      "birdHeight": [
+        12,
+        26
+      ]
+    }
   },
   "preview": {
     "seconds": 20

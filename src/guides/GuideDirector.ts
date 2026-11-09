@@ -165,6 +165,7 @@ export class GuideDirector {
     }
 
     this.respawnLost(dt, player);
+    if (this.playing) this.playStep(dt, player);
 
     const active = GUIDE_ORDER.filter((id) => this.active(id));
     const dirX = Math.sin(this.pathHeading);
@@ -236,6 +237,58 @@ export class GuideDirector {
       }
     }
     return following;
+  }
+
+  private playing = false;
+  private readonly playTimer: Record<GuideId, number> = { rabbit: 0, deer: 0, support: 0 };
+
+  /** In the meadow, once the player chooses to stay a little longer: the animals play (the rabbit hops about, the fox chases it, the deer wanders). */
+  setPlaying(on: boolean): void {
+    this.playing = on;
+    if (!on) for (const id of GUIDE_ORDER) this.guides[id].playGoal = null;
+  }
+
+  /** A random spot for play near the player, never close to them. */
+  private playSpot(player: Pose): { x: number; z: number } {
+    const pl = this.tuning.guides.play;
+    for (let tries = 0; tries < 6; tries++) {
+      const a = this.rng() * Math.PI * 2;
+      const r = lerp(pl.radiusMin, pl.radiusMax, this.rng());
+      const spot = { x: player.x + Math.sin(a) * r, z: player.z + Math.cos(a) * r };
+      if (Math.hypot(spot.x - player.x, spot.z - player.z) >= pl.keepFromPlayer) return spot;
+    }
+    return { x: player.x + pl.radiusMax, z: player.z };
+  }
+
+  private playStep(dt: number, player: Pose): void {
+    const pl = this.tuning.guides.play;
+    const rabbit = this.guides.rabbit;
+    const fox = this.guides.support;
+    const deer = this.guides.deer;
+    for (const id of GUIDE_ORDER) this.playTimer[id] -= dt;
+    // The rabbit hops from spot to spot, with pauses.
+    if (this.playTimer.rabbit <= 0 && !rabbit.playGoal) {
+      const spot = this.playSpot(player);
+      rabbit.playGoal = { ...spot, speed: pl.rabbitSpeed };
+      this.playTimer.rabbit = lerp(pl.rabbitPauseMin, pl.rabbitPauseMax, this.rng());
+    }
+    // The fox chases the rabbit; caught, the rabbit bounds away and the fox waits a moment before the next chase.
+    const gap = Math.hypot(rabbit.x - fox.x, rabbit.z - fox.z);
+    if (gap < pl.catchDistance) {
+      const spot = this.playSpot(player);
+      rabbit.playGoal = { x: spot.x, z: spot.z, speed: pl.rabbitSpeed * 1.4 };
+      this.playTimer.rabbit = lerp(pl.rabbitPauseMin, pl.rabbitPauseMax, this.rng());
+      fox.playGoal = null;
+      this.playTimer.support = pl.foxPauseSeconds;
+    } else if (this.playTimer.support <= 0) {
+      fox.playGoal = { x: rabbit.x, z: rabbit.z, speed: pl.foxSpeed };
+    }
+    // The deer wanders slowly, with long pauses.
+    if (this.playTimer.deer <= 0 && !deer.playGoal) {
+      const spot = this.playSpot(player);
+      deer.playGoal = { ...spot, speed: pl.deerSpeed };
+      this.playTimer.deer = lerp(pl.deerPauseMin, pl.deerPauseMax, this.rng());
+    }
   }
 
   /** A guide that faded away because the player strayed comes back 20–40 s later. */
