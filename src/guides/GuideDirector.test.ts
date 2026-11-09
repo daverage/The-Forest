@@ -92,9 +92,9 @@ describe("guide arrival", () => {
     }
   });
 
-  it("the first guide (the fox, reaching out) comes after a minute (40 s at Gentle), or once Distress passes 60", () => {
+  it("the first guide (the fox, reaching out) comes after 45 s, or once Distress passes 60", () => {
     const gentle = make(INTENSITY_PRESETS.gentle);
-    gentle.update(0.5, 40, 10, player, still, 0);
+    gentle.update(0.5, INTENSITY_PRESETS.gentle.guideFirstAppearSeconds, 10, player, still, 0);
     expect(gentle.guides.support.visible).toBe(true);
     const stressed = make();
     stressed.update(0.5, 10, 61, player, still, 0);

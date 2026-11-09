@@ -186,3 +186,7 @@ The owner could not hear the whispers, found the wind far too strong, saw no mov
 ### Eighteenth round: the guides' help (from the owner's phone)
 
 At Light 50 the owner's Distress was still 80 and the screen static "for ages". The help was a flat 0.4 a second per guide with a floor of 20, while standing still added 3 a second even next to a guide. Replaced by a floor per number of guides followed (one: 38, two: 16, three: 0), 0.7 a second per guide, a 6 s grace so spread-out guides can all be kept, a relapse towards the floor for any guide lost, and a gentler stillness rise when a guide is near. The simulated steady follower is out in about 1:30 to 1:45.
+
+### Nineteenth round: pacing
+
+The owner wanted the fastest run to take about three minutes and to carry real anxiety, not "fast relief". The first guide now comes at 45 s (the dread has had time to build to about 60), the next guides need longer following (20 s, 25 s), and the relief is 0.5 a second per guide. Steady-follower unlock is about 2:10 (was about 1:30); about 3:00 with the walk into the meadow.

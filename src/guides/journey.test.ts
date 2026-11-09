@@ -13,7 +13,7 @@ describe("the whole journey (a bot walks it against the real rules)", () => {
       const r = simulate("steady", { seed });
       expect(r.unlockedAt, `seed ${seed}`).not.toBeNull();
       const minutes = r.unlockedAt! / 60;
-      expect(minutes, `seed ${seed}`).toBeGreaterThan(1.25); // short on purpose: phase one is a simulation of panic, and playtesters found four minutes long
+      expect(minutes, `seed ${seed}`).toBeGreaterThan(1.9); // short on purpose: phase one is a simulation of panic, and playtesters found four minutes long
       expect(minutes, `seed ${seed}`).toBeLessThanOrEqual(5);
     }
   });
@@ -22,7 +22,7 @@ describe("the whole journey (a bot walks it against the real rules)", () => {
     const r = simulate("steady", { seed: 2 });
     expect(Object.keys(r.guideAt)).toEqual(["support", "rabbit", "deer"]);
     const { support, rabbit, deer } = r.guideAt;
-    expect(support!).toBeLessThan(45); // the first one is there within about half a minute
+    expect(support!).toBeLessThan(55); // the first one is there at 45 s, after the dread has had time to build
     expect(rabbit! - support!).toBeGreaterThanOrEqual(tuning.guides.intro.secondAfterFollowSeconds);
     expect(deer! - rabbit!).toBeGreaterThanOrEqual(tuning.guides.intro.thirdAfterFollowSeconds - 0.1);
   });

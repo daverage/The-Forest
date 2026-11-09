@@ -79,8 +79,8 @@
     },
     "intro": {
       "$comment": "The next guide arrives only after the player has followed the guide before it (the one that arrived last) for this long. Only time spent walking after it (at least minAdvanceSpeed m/s along the way) counts; time not following it at all drains the count at lapseDrainPerSecond. Guides never force.",
-      "secondAfterFollowSeconds": 12,
-      "thirdAfterFollowSeconds": 15,
+      "secondAfterFollowSeconds": 20,
+      "thirdAfterFollowSeconds": 25,
       "lapseDrainPerSecond": 2,
       "minAdvanceSpeed": 0.5,
       "newcomerWaitSeconds": 2
@@ -134,7 +134,7 @@
     },
     "relief": {
       "$comment": "How the guides ease Distress (the one measure). Each guide followed (or followed within graceSeconds, so you can move between spread-out guides) takes perGuide off Distress each second, but no one guide can cure it: with one the lowest it can get is floorByCount[1], with two floorByCount[2], and only all three bring it to nothing. If you follow fewer guides than have arrived it creeps back up (relapsePerSecond) to what the ones you still follow can hold; with none it climbs at the walking rate. Standing still with a guide near is less alarming (stillWithGuideFactor).",
-      "perGuide": 0.7,
+      "perGuide": 0.5,
       "graceSeconds": 6,
       "floorByCount": [
         100,
