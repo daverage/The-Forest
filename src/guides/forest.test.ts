@@ -6,7 +6,7 @@ import tuning from "../state/tuning.json";
 import { resolveTrunks, steerAround, treesAround, type TileConfig } from "../world/tiles";
 import type { Pose } from "./GuideBehaviour";
 
-const cfg: TileConfig = { tileSize: tuning.world.tileSize, treesPerTile: tuning.world.treesPerTile, clearingRadius: 3 };
+const cfg: TileConfig = { tileSize: tuning.world.tileSize, treesPerTile: tuning.world.treesPerTile, clearingRadius: 3, minSpacing: tuning.world.treeSpacing };
 
 /** Walk a steady follower through the real, dense forest and watch whether any guide gets stuck. */
 function walkThroughForest(seed: number, seconds: number) {

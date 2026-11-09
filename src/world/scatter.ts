@@ -5,7 +5,7 @@
  */
 import { createRng } from "../audio/rng";
 
-export type CoverKind = "fern" | "rock" | "log";
+export type CoverKind = "fern" | "rock" | "log" | "stump";
 
 export interface Cover {
   x: number;
@@ -24,6 +24,8 @@ export interface CoverCounts {
   ferns: number;
   rocks: number;
   logs: number;
+  /** Broken stumps (optional so older callers still work). */
+  stumps?: number;
 }
 
 function hash(cx: number, cz: number, seed: number): number {
@@ -49,7 +51,8 @@ export function coverForTile(cx: number, cz: number, counts: CoverCounts, tileSi
   };
   add("fern", counts.ferns, 0.7, 1.4);
   add("rock", counts.rocks, 0.6, 1.5);
-  add("log", counts.logs, 0.8, 1.4);
+  add("log", counts.logs, 0.8, 1.6);
+  add("stump", counts.stumps ?? 0, 0.8, 1.4);
   return out;
 }
 

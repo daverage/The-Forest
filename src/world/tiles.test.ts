@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { resolveTrunks, tileOf, treesAround, treesForTile, type TileConfig } from "./tiles";
+import tuning from "../state/tuning.json";
 
 const cfg: TileConfig = { tileSize: 40, treesPerTile: 45, clearingRadius: 3 };
 
@@ -30,6 +31,26 @@ describe("endless forest tiles", () => {
   it("tileOf handles negative coordinates", () => {
     expect(tileOf(-0.1, 40)).toBe(-1);
     expect(tileOf(39.9, 40)).toBe(0);
+  });
+});
+
+describe("tree spacing", () => {
+  const spaced: TileConfig = { ...cfg, treesPerTile: tuning.world.treesPerTile, minSpacing: tuning.world.treeSpacing };
+
+  it("keeps trunks apart, even across tile borders, so crowns do not pass through each other", () => {
+    for (const [x, z] of [[0, 0], [41, -39], [4000, 7000]]) {
+      const trees = treesAround(x, z, spaced);
+      for (let i = 0; i < trees.length; i++)
+        for (let j = i + 1; j < trees.length; j++) {
+          expect(Math.hypot(trees[i].x - trees[j].x, trees[i].z - trees[j].z)).toBeGreaterThanOrEqual(spaced.minSpacing! * 0.8 - 1e-9);
+        }
+    }
+  });
+
+  it("still leaves a dense forest, the same one every time", () => {
+    const a = treesAround(10, 10, spaced);
+    expect(a.length).toBeGreaterThan(260);
+    expect(treesAround(10, 10, spaced)).toEqual(a);
   });
 });
 

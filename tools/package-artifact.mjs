@@ -40,7 +40,7 @@ const walk = (dir) =>
     if (name.startsWith(".")) return [];
     return statSync(join(dist, rel)).isDirectory() ? walk(rel) : [rel];
   });
-for (const rel of [...walk("audio"), ...walk("textures")]) {
+for (const rel of [...walk("audio"), ...walk("textures"), ...walk("models")]) {
   mkdirSync(join(out, rel, ".."), { recursive: true });
   copyFileSync(join(dist, rel), join(out, rel));
   files.push({ path: rel.split("\\").join("/") });

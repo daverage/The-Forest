@@ -46,6 +46,7 @@ const tileCfg: TileConfig = {
   tileSize: tuning.world.tileSize,
   treesPerTile: tuning.world.treesPerTile,
   clearingRadius: 3,
+  minSpacing: tuning.world.treeSpacing,
 };
 
 function createForest() {

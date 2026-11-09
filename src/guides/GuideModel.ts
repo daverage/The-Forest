@@ -19,6 +19,11 @@ import type { GuideId } from "../state/StateModel";
 
 const MAX_ALPHA = 0.8;
 
+/** Premade, animated models (CC0 and CC-BY: see CREDITS.md). Any guide without one, or whose file fails to load, keeps its built animal. */
+const MODELS: Partial<Record<GuideId, { file: string; walk: string; idle: string; faceBack: boolean }>> = {
+  support: { file: "models/fox.glb", walk: "Walk", idle: "Survey", faceBack: true },
+};
+
 /** What a shape hands back so the model can animate it: legs swing, the tail sways, the ears flick, the head nods. */
 interface Rig {
   legs: Array<{ node: TransformNode; phase: number }>;
@@ -171,6 +176,9 @@ export class GuideModel {
   private readonly rig: Rig;
   private swing = 0;
   private readonly id: GuideId;
+  private readonly figure: TransformNode;
+  private premade: { walk: import("@babylonjs/core/Animations/animationGroup").AnimationGroup | null; idle: import("@babylonjs/core/Animations/animationGroup").AnimationGroup | null; playing: string } | null = null;
+  private readonly scene: Scene;
 
   constructor(
     scene: Scene,
@@ -180,6 +188,7 @@ export class GuideModel {
   ) {
     const look = LOOKS[id];
     this.id = id;
+    this.scene = scene;
     this.root = new TransformNode(`guide-${id}`, scene);
     this.body = new StandardMaterial(`${id}-glow`, scene);
     this.body.disableLighting = true;
@@ -193,6 +202,7 @@ export class GuideModel {
     const s = height / 1.2;
     const root = new TransformNode(`${id}-figure`, scene); // the animal, scaled; the halo and beam stay unscaled on this.root
     root.parent = this.root;
+    this.figure = root;
     const body = this.body;
     const builder: Builder = {
       add(m, x, y, z, parent) {
@@ -265,6 +275,41 @@ export class GuideModel {
     this.beam = beam;
 
     this.root.setEnabled(false);
+    const model = MODELS[id];
+    if (model) void this.loadPremade(model, height);
+  }
+
+  /** Swap the built animal for a premade, animated one, drawn with the same glowing material. */
+  private async loadPremade(model: NonNullable<(typeof MODELS)[GuideId]>, height: number): Promise<void> {
+    try {
+      const [{ ImportMeshAsync }] = await Promise.all([import("@babylonjs/core/Loading/sceneLoader"), import("@babylonjs/loaders/glTF")]);
+      const result = await ImportMeshAsync(new URL(model.file, document.baseURI).href, this.scene);
+      const holder = new TransformNode(`${this.id}-premade`, this.scene);
+      holder.parent = this.root;
+      const top = result.meshes[0];
+      top.parent = holder;
+      for (const mesh of result.meshes) {
+        mesh.material = this.body;
+        mesh.isPickable = false;
+        mesh.alwaysSelectAsActiveMesh = true; // a skinned mesh's bounds are those of its rest pose
+      }
+      // Scale to the guide's height and stand it on the ground.
+      holder.computeWorldMatrix(true);
+      const box = holder.getHierarchyBoundingVectors(true);
+      const size = box.max.y - box.min.y;
+      if (size > 0) {
+        holder.scaling.setAll(height / size);
+        holder.position.y = -box.min.y * (height / size);
+      }
+      if (model.faceBack) holder.rotation.y = Math.PI;
+      const groups = result.animationGroups;
+      for (const g of groups) g.stop();
+      const find = (name: string) => groups.find((g) => g.name.toLowerCase() === name.toLowerCase()) ?? null;
+      this.premade = { walk: find(model.walk), idle: find(model.idle), playing: "" };
+      this.figure.setEnabled(false); // the built animal gives way
+    } catch {
+      /* the built animal stays */
+    }
   }
 
   /** Follow the behaviour's position, facing and fade. */
@@ -280,6 +325,16 @@ export class GuideModel {
     const bob = rabbitHop ? Math.abs(Math.sin(stride)) * 0.1 * this.swing : Math.abs(Math.sin(stride * 2)) * 0.025 * this.swing;
     this.root.position.set(g.x, bob, g.z);
     this.root.rotation.y = g.facing;
+    if (this.premade) {
+      const want = g.moving ? "walk" : "idle";
+      if (this.premade.playing !== want) {
+        this.premade.walk?.stop();
+        this.premade.idle?.stop();
+        (want === "walk" ? this.premade.walk : this.premade.idle)?.start(true, want === "walk" ? 1.1 : 0.7);
+        this.premade.playing = want;
+      }
+      this.root.position.y = 0; // the premade animal does its own bobbing
+    }
     for (const leg of this.rig.legs) leg.node.rotation.x = Math.sin(stride + leg.phase) * (rabbitHop ? 0.7 : 0.5) * this.swing;
     if (this.rig.tail) this.rig.tail.rotation.z = Math.sin(this.clock * 2.2) * (0.25 + 0.2 * this.swing);
     this.rig.ears.forEach((ear, i) => {

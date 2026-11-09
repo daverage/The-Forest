@@ -21,6 +21,8 @@ export interface TileConfig {
   treesPerTile: number;
   /** Keep this radius around the world origin clear at the start. */
   clearingRadius: number;
+  /** No two trunks closer than this many metres (so crowns do not pass through each other); 0 or missing for none. */
+  minSpacing?: number;
 }
 
 export function tileOf(v: number, tileSize: number): number {
@@ -47,14 +49,44 @@ export function treesForTile(cx: number, cz: number, cfg: TileConfig, seed = 1):
   return trees;
 }
 
-/** Trees in the (2r+1)² block of tiles centred on the player's tile. */
+/**
+ * Trees in the (2r+1)² block of tiles centred on the player's tile. With `minSpacing`, trees too close to a
+ * better-placed one are dropped (the ones thinned out first at the forest edge go first), so neighbouring
+ * crowns do not pass through each other, even across tile borders. The same trees win every time.
+ */
 export function treesAround(px: number, pz: number, cfg: TileConfig, radiusTiles = 1, seed = 1): Tree[] {
   const cx = tileOf(px, cfg.tileSize);
   const cz = tileOf(pz, cfg.tileSize);
-  const out: Tree[] = [];
+  const all: Tree[] = [];
   for (let dx = -radiusTiles; dx <= radiusTiles; dx++)
-    for (let dz = -radiusTiles; dz <= radiusTiles; dz++) out.push(...treesForTile(cx + dx, cz + dz, cfg, seed));
-  return out;
+    for (let dz = -radiusTiles; dz <= radiusTiles; dz++) all.push(...treesForTile(cx + dx, cz + dz, cfg, seed));
+  const gap = cfg.minSpacing ?? 0;
+  if (gap <= 0) return all;
+  all.sort((a, b) => a.r - b.r || a.x - b.x || a.z - b.z);
+  const kept: Tree[] = [];
+  const cell = gap;
+  const grid = new Map<string, Tree[]>();
+  const key = (x: number, z: number) => `${Math.floor(x / cell)},${Math.floor(z / cell)}`;
+  for (const t of all) {
+    const gx = Math.floor(t.x / cell);
+    const gz = Math.floor(t.z / cell);
+    let clear = true;
+    for (let i = -1; i <= 1 && clear; i++)
+      for (let j = -1; j <= 1 && clear; j++) {
+        for (const o of grid.get(`${gx + i},${gz + j}`) ?? []) {
+          // Closer than the gap, allowing for how thick the two trunks are.
+          if (Math.hypot(o.x - t.x, o.z - t.z) < gap * (0.8 + 0.2 * (o.scale + t.scale) / 2)) {
+            clear = false;
+            break;
+          }
+        }
+      }
+    if (!clear) continue;
+    kept.push(t);
+    const k = key(t.x, t.z);
+    (grid.get(k) ?? grid.set(k, []).get(k)!).push(t);
+  }
+  return kept;
 }
 
 /**

@@ -55,6 +55,17 @@ const Q = Quaternion.Identity();
 const at = (x: number, y: number, z: number, sx = 1, sy = 1, sz = 1, rotY = 0, leanX = 0, leanZ = 0): Matrix =>
   Matrix.Compose(new Vector3(sx, sy, sz), rotY === 0 && leanX === 0 && leanZ === 0 ? Q : Quaternion.RotationYawPitchRoll(rotY, leanX, leanZ), new Vector3(x, y, z));
 
+/**
+ * A tree's matrix, anchored at its base: scale, lift the (centred) mesh up, lean about the base, turn, then stand it
+ * where it grows. (Leaning about the middle of the trunk, as an earlier version did, left the foot floating or
+ * sunk and the crown in the wrong place.)
+ */
+const treeAt = (x: number, z: number, sx: number, sy: number, sz: number, spin: number, leanX: number, leanZ: number, lift = 0): Matrix =>
+  Matrix.Scaling(sx, sy, sz)
+    .multiply(Matrix.Translation(0, lift, 0))
+    .multiply(Matrix.RotationYawPitchRoll(spin, leanX, leanZ))
+    .multiply(Matrix.Translation(x, 0, z));
+
 /** Stacked cones from `start` upwards, merged into one mesh (a conifer's crown). */
 function coneStack(scene: Scene, name: string, o: { start: number; tiers: number; tierHeight: number; step: number; radius: number; taper: number; tess?: number }): Mesh {
   const parts: Mesh[] = [];
@@ -154,6 +165,8 @@ export class Scenery {
   private readonly trunks: Instanced;
   private readonly birchTrunks: Instanced;
   private readonly shadows: Instanced;
+  private readonly roots: Instanced;
+  private readonly stumps: Instanced;
   private readonly crownShadows: Instanced;
   private readonly shadowMat: StandardMaterial;
   private readonly crownShadowMat: StandardMaterial;
@@ -287,6 +300,36 @@ export class Scenery {
     this.shafts = new Instanced(shaftMesh);
     shaftMesh.setEnabled(false);
 
+    // Root flares: low, splayed roots at the foot of every trunk, so trees grip the ground instead of poking out of it.
+    const rootParts: Mesh[] = [];
+    for (let i = 0; i < sc.roots.count; i++) {
+      const root = CreateCylinder(`root${i}`, { height: sc.roots.length, diameterBottom: sc.roots.radius, diameterTop: 0.02, tessellation: 5 }, scene);
+      root.bakeTransformIntoVertices(Matrix.Translation(0, sc.roots.length / 2, 0));
+      root.rotation.z = 1.4 - 0.12 * (i % 2); // lying almost flat, rising a little to the trunk
+      root.rotation.y = (i / sc.roots.count) * Math.PI * 2 + i * 0.7;
+      root.scaling.y = 0.8 + 0.4 * ((i * 5) % 3) / 2;
+      root.bakeCurrentTransformIntoVertices();
+      rootParts.push(root);
+    }
+    const flare = CreateCylinder("flare", { height: sc.roots.height, diameterBottom: sc.roots.radius * 3.2, diameterTop: sc.roots.radius * 1.4, tessellation: 7 }, scene);
+    flare.bakeTransformIntoVertices(Matrix.Translation(0, sc.roots.height / 2 - 0.05, 0));
+    rootParts.push(flare);
+    const rootMesh = Mesh.MergeMeshes(rootParts, true, true) as Mesh;
+    rootMesh.name = "roots";
+    rootMesh.material = litMaterial(scene, "roots");
+    this.roots = new Instanced(rootMesh);
+    // Broken stumps: a short, jagged trunk with a splintered top.
+    const stumpMesh = CreateCylinder("stump", { height: 1.1, diameterBottom: 0.95, diameterTop: 0.55, tessellation: 6 }, scene);
+    stumpMesh.bakeTransformIntoVertices(Matrix.Translation(0, 0.55, 0));
+    const splinter = CreateCylinder("splinter", { height: 0.7, diameterBottom: 0.3, diameterTop: 0.02, tessellation: 4 }, scene);
+    splinter.position.set(0.12, 1.4, 0.05);
+    splinter.rotation.z = 0.15;
+    splinter.bakeCurrentTransformIntoVertices();
+    const stumpMerged = Mesh.MergeMeshes([stumpMesh, splinter], true, true) as Mesh;
+    stumpMerged.name = "stump";
+    stumpMerged.material = litMaterial(scene, "stump");
+    this.stumps = new Instanced(stumpMerged);
+
     // Crowns: one mesh per kind of tree (never clones, so each keeps its own instance colours).
     const crownMat = (name: string) => {
       const m = litMaterial(scene, name);
@@ -365,7 +408,7 @@ export class Scenery {
     flowerMat.emissiveColor = new Color3(0.25, 0.25, 0.25);
     flowerMesh.material = flowerMat;
     this.flowers = new Instanced(flowerMesh);
-    for (const i of [this.ferns, this.rocks, this.logs, this.grass, this.flowers, ...Object.values(this.crownMeshes)]) i.mesh.setEnabled(false);
+    for (const i of [this.ferns, this.rocks, this.logs, this.grass, this.flowers, this.stumps, ...Object.values(this.crownMeshes)]) i.mesh.setEnabled(false);
 
     // Sky dome and sun: invisible in the forest, fading in with the meadow.
     this.skyMat = new StandardMaterial("sky", scene);
@@ -475,9 +518,9 @@ export class Scenery {
       const tall = look.height * (kind === "pine" ? sc.pine.trunkHeightScale : 1);
       const spin = t.x * 7.3 + t.z;
       // The trunk and its crown share one lean, so the crown stays on the trunk.
-      const trunk = at(t.x, (h * tall) / 2, t.z, t.scale, tall, t.scale, spin, look.leanX, look.leanZ);
+      const trunk = treeAt(t.x, t.z, t.scale, tall, t.scale, spin, look.leanX, look.leanZ, (h * tall) / 2);
       // The crown sits at the trunk's base and tilts with it, so its height is measured up the leaning trunk.
-      const crown = (sy: number, sw: number) => at(t.x, 0, t.z, t.scale * sw, sy, t.scale * sw, spin, look.leanX, look.leanZ);
+      const crown = (sy: number, sw: number) => treeAt(t.x, t.z, t.scale * sw, sy, t.scale * sw, spin, look.leanX, look.leanZ);
       if (kind === "birch") {
         birchTrunks.push({ m: trunk, c: tint(this.tinted(sc.birchTrunkColor, this.means.birch), k, sc.trunkColorVariation) });
         crowns.birch.push({ m: crown(look.height, 1), c: tint(sc.birchLeaves.color, k, sc.birchLeaves.colorVariation) });
@@ -495,6 +538,7 @@ export class Scenery {
     this.birchTrunks.set(birchTrunks);
     // Shadows under the nearby trees (the far tree line is too distant to matter).
     const flat = (x: number, z: number, r: number) => at(x, 0.04, z, r, 1, r);
+    this.roots.set(near.map((t) => ({ m: treeAt(t.x, t.z, t.scale, 1, t.scale, t.x * 5.1 + t.z, 0, 0), c: tint(sc.roots.color, (t.scale - 0.8) / 0.5, 0.3) })));
     this.shadows.set(near.map((t) => ({ m: flat(t.x, t.z, t.scale), c: [0, 0, 0] })));
     this.crownShadows.set(near.filter((t) => speciesAt(t.x, t.z, sc.species) !== "snag").map((t) => ({ m: flat(t.x, t.z, t.scale), c: [0, 0, 0] })));
     // A shaft in about every fourth gap between the nearby trees: a spot from the tile, leaning one way.
@@ -514,14 +558,17 @@ export class Scenery {
     const ferns: Array<{ m: Matrix; c: Rgb }> = [];
     const rocks: Array<{ m: Matrix; c: Rgb }> = [];
     const logs: Array<{ m: Matrix; c: Rgb }> = [];
+    const stumps: Array<{ m: Matrix; c: Rgb }> = [];
     for (const c of cover) {
       if (c.kind === "fern") ferns.push({ m: at(c.x, 0, c.z, c.scale * 1.3, c.scale * 0.9, c.scale * 1.3, c.rot), c: tint(sc.fernColor, c.shade, 0.45) });
       else if (c.kind === "rock") rocks.push({ m: at(c.x, 0.1 * c.scale, c.z, c.scale * 1.3, c.scale * 0.55, c.scale, c.rot), c: tint(sc.rockColor, c.shade, 0.35) });
+      else if (c.kind === "stump") stumps.push({ m: treeAt(c.x, c.z, c.scale, c.scale, c.scale, c.rot, 0.08 * Math.sin(c.rot * 3), 0.08 * Math.cos(c.rot * 5)), c: tint(sc.stumpColor, c.shade, 0.3) });
       else logs.push({ m: at(c.x, 0.2 * c.scale, c.z, c.scale, c.scale, c.scale, c.rot), c: tint(sc.logColor, c.shade, 0.3) });
     }
     this.ferns.set(ferns);
     this.rocks.set(rocks);
     this.logs.set(logs);
+    this.stumps.set(stumps);
   }
 
   setGrass(tufts: readonly Tuft[]): void {

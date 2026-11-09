@@ -95,6 +95,12 @@ Decisions from the owner: **phase one simulates anxiety and panic, so it must la
 - **Everything else promised in the graphics review** is built: wind, contact shadows, light shafts, edge static, proper guide models, ferns, footsteps. Edge static is the riskiest effect for flicker sensitivity and needs a photosensitivity analyser pass (PEAT) before release; its limits are tested.
 - **Draw calls.** The first version of the new guide models took the scene to 60 draw calls (the budget is under 60). Merged to about eight meshes each, it is 34.
 
+## Found in the tenth playtest ("trees clip over each other, foliage in odd places, not scary; should we use premade animal models?")
+
+- **Clipping.** Two causes. Trees were placed at random, so crowns two or three metres wide passed through each other: trunks are now kept at least 3.8 m apart (scaled a little by thickness), decided the same way every time and across tile borders (`treesAround`, tested; the density rose from 45 to 70 a tile to keep the forest thick). And the lean was applied about the middle of the trunk, which left the foot floating or sunk and the crown in the wrong place ("foliage in odd places"); every tree is now leaned about its base.
+- **Not scary.** Darker bark and crowns, more dead trees (28% snags, each with eight bare branches), sickly olive birch leaves, root flares at every trunk, broken stumps and three fallen logs a tile. Still to try if it is not enough: ground-hugging mist, twisted trunks, things half-seen between the trees (all subtle: this must stay uncomfortable, not horror, and never a villain).
+- **Premade animal models: yes, where they exist.** The fox is now a premade, rigged, animated model (Khronos glTF sample: model CC0, rigging and animation CC-BY 4.0, so the project needs a credits screen before release: task added). It uses the same glowing material, so it matches the others, and costs one draw call instead of about eight. The rabbit and deer stay hand-built for now: OpenGameArt began refusing the build environment mid-session, and Quaternius, Poly Pizza and Kenney are not reachable. Options: allowlist `quaternius.com`/`poly.pizza` hosts, or download Quaternius's animated animal pack (CC0) and send the files.
+
 ## Found while building M3
 
 - **Light would have drained in the meadow.** The guides rest there, so nobody is "followed" and Light falls by 0.5 / s, which would dim the sky just when it should be brightest. From the moment the exit unlocks Light is locked at full (`StateModel.lightLocked`).

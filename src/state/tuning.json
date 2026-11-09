@@ -113,13 +113,14 @@
   "world": {
     "tileSize": 40,
     "tilesPerSide": 3,
-    "treesPerTile": 45,
+    "treesPerTile": 70,
     "trunkRadius": 0.25,
     "playerRadius": 0.4,
     "trunkHeight": 12,
     "guideBodyRadius": 0.25,
     "avoidLookAhead": 3,
-    "avoidMargin": 0.2
+    "avoidMargin": 0.2,
+    "treeSpacing": 3.8
   },
   "voices": {
     "$comment": "Echo (GDD: Voice character): every voice plays its dry take with an echo-and-reverb take underneath. How much echo comes from how far the voice is (far voices are mostly echo, close ones nearly dry) and how distressed the player is (the space gets bigger and emptier). dryDuck lowers the dry take a little as echo rises; wetGain scales the echo return.",
@@ -397,20 +398,20 @@
     "crownRadius": 2.0,
     "crownRadiusTaper": 0.18,
     "crownColor": [
-      0.05,
-      0.12,
-      0.1
+      0.04,
+      0.09,
+      0.08
     ],
     "crownColorVariation": 0.35,
     "conifertrunkColor": [
-      0.3,
-      0.24,
-      0.2
+      0.17,
+      0.135,
+      0.11
     ],
     "birchTrunkColor": [
-      0.5,
-      0.5,
-      0.47
+      0.34,
+      0.34,
+      0.32
     ],
     "trunkColorVariation": 0.25,
     "groundTexturePeriod": 8,
@@ -418,7 +419,8 @@
     "cover": {
       "ferns": 12,
       "rocks": 5,
-      "logs": 1
+      "logs": 3,
+      "stumps": 2
     },
     "fernColor": [
       0.1,
@@ -482,16 +484,16 @@
       0.72,
       0.9
     ],
-    "moonIntensity": 0.45,
+    "moonIntensity": 0.38,
     "normalStrength": 0.8,
     "meadowTexturePeriod": 5,
     "barkRepeatsAlong": 6,
     "species": {
       "spruce": 0.3,
-      "fir": 0.22,
-      "pine": 0.15,
-      "birch": 0.2,
-      "snag": 0.13
+      "fir": 0.2,
+      "pine": 0.1,
+      "birch": 0.12,
+      "snag": 0.28
     },
     "spruce": {
       "start": 2.0,
@@ -501,9 +503,9 @@
       "radius": 1.5,
       "taper": 0.12,
       "color": [
-        0.035,
-        0.1,
-        0.1
+        0.03,
+        0.08,
+        0.08
       ]
     },
     "pine": {
@@ -521,27 +523,27 @@
       "trunkHeightScale": 1.25
     },
     "birchLeaves": {
-      "clusters": 4,
+      "clusters": 3,
       "radius": 1.6,
       "height": 6.5,
       "color": [
-        0.3,
-        0.46,
-        0.12
+        0.2,
+        0.24,
+        0.09
       ],
       "colorVariation": 0.3
     },
     "snag": {
-      "branches": 5,
+      "branches": 8,
       "color": [
-        0.24,
-        0.21,
-        0.19
+        0.2,
+        0.18,
+        0.16
       ],
       "trunkColor": [
-        0.5,
-        0.47,
-        0.44
+        0.26,
+        0.24,
+        0.22
       ]
     },
     "lean": {
@@ -582,6 +584,22 @@
     },
     "footsteps": {
       "strideMetres": 1.1
-    }
+    },
+    "roots": {
+      "count": 5,
+      "length": 0.75,
+      "radius": 0.42,
+      "height": 0.35,
+      "color": [
+        0.17,
+        0.14,
+        0.12
+      ]
+    },
+    "stumpColor": [
+      0.2,
+      0.16,
+      0.13
+    ]
   }
 }
