@@ -30,6 +30,68 @@ function followWell(d: GuideDirector, seconds: number, harmony: number, back = 5
 }
 
 describe("guide arrival", () => {
+  it("standing near the first guide earns nothing: it takes walking after it", () => {
+    const d = make();
+    d.summonNext(player);
+    for (let t = 0; t < 300; t += 0.1) {
+      d.update(0.1, 1000 + t, 10, { x: 0, z: -4, yaw: 0 }, still, 0.3); // right behind the fox, not moving
+    }
+    expect(d.summonedCount).toBe(1);
+    expect(d.followProgress).toBeLessThan(1);
+  });
+
+  it("the second guide never comes to a player who turns their back and stays put", () => {
+    const d = make();
+    d.summonNext(player); // the fox appears ahead of the player
+    for (let t = 0; t < 600; t += 0.1) {
+      d.update(0.1, 1000 + t, 70, { x: 0, z: 0, yaw: Math.PI }, still, 0);
+    }
+    expect(d.summonedCount).toBe(1);
+  });
+
+  it("a lapse drains the count: following for a while then turning away never adds up to the next guide", () => {
+    const d = make();
+    d.summonNext(player);
+    const need = tuning.guides.intro.secondAfterFollowSeconds;
+    let clock = 0;
+    for (let cycle = 0; cycle < 12; cycle++) {
+      // Follow for most of what is needed, then turn away for long enough to drain it all.
+      let p: Pose = player;
+      for (let t = 0; t < need * 0.6; t += 0.1) {
+        const h = d.pathHeading;
+        p = { x: d.anchor.x - 5 * Math.sin(h), z: d.anchor.z - 5 * Math.cos(h), yaw: h };
+        d.update(0.1, 1000 + (clock += 0.1), 10, p, { vx: Math.sin(h) * 1.5, vz: Math.cos(h) * 1.5 }, 0.3);
+      }
+      const before = d.followProgress;
+      if (cycle === 0) expect(before).toBeGreaterThan(0);
+      // Walks back the way they came, out of reach.
+      const h = d.pathHeading;
+      for (let t = 0; t < need * 0.8; t += 0.1) {
+        p = { x: p.x - 1.5 * 0.1 * Math.sin(h), z: p.z - 1.5 * 0.1 * Math.cos(h), yaw: h + Math.PI };
+        d.update(0.1, 1000 + (clock += 0.1), 10, p, { vx: -1.5 * Math.sin(h), vz: -1.5 * Math.cos(h) }, 0.3);
+      }
+      expect(d.followProgress).toBeLessThanOrEqual(before / 2);
+    }
+    expect(d.summonedCount).toBe(1);
+  });
+
+  it("following only the first guide does not bring the third: it takes following the second", () => {
+    const d = make();
+    d.summonNext(player);
+    d.summonNext(player); // the second is here...
+    // ...but the player only ever stays with the first.
+    d.followProgress = 0;
+    for (let t = 0; t < 120; t += 0.1) {
+      const h = d.pathHeading;
+      const p = { x: d.anchor.x - 5 * Math.sin(h), z: d.anchor.z - 5 * Math.cos(h), yaw: h };
+      const f = d.update(0.1, 1000 + t, 10, p, { vx: Math.sin(h) * 1.5, vz: Math.cos(h) * 1.5 }, 0.5);
+      if (!f.has("rabbit")) {
+        // not following the latest: the count must not rise
+        expect(d.followProgress).toBe(0);
+      }
+    }
+  });
+
   it("the first guide (the fox, reaching out) comes after a minute (40 s at Gentle), or once Distress passes 60", () => {
     const gentle = make(INTENSITY_PRESETS.gentle);
     gentle.update(0.5, 40, 10, player, still, 0);

@@ -61,8 +61,11 @@ export function simulate(style: BotStyle, opts: { seed?: number; maxSeconds?: nu
       // Head for the nearest guide; if the others are close to it too, aim for the middle of the
       // group. Aim a few metres behind, along the way, and hold forward all the time.
       const dist = (g: { x: number; z: number }) => Math.hypot(g.x - pose.x, g.z - pose.z);
-      const nearest = visible.reduce((a, b) => (dist(a) <= dist(b) ? a : b));
-      const group = visible.filter((g) => Math.hypot(g.x - nearest.x, g.z - nearest.z) <= 14);
+      // Until the last guide has come, go to the newest one: the next guide only arrives for someone
+      // who follows the one before it, and a person sees the new light appear and walks to it.
+      const newest = guides.allSummoned ? undefined : visible.find((g) => g === guides.guides[GUIDE_ORDER[guides.summonedCount - 1]]);
+      const nearest = newest ?? visible.reduce((a, b) => (dist(a) <= dist(b) ? a : b));
+      const group = newest ? [newest] : visible.filter((g) => Math.hypot(g.x - nearest.x, g.z - nearest.z) <= 14);
       const cx = group.reduce((s, g) => s + g.x, 0) / group.length - 4 * Math.sin(guides.pathHeading);
       const cz = group.reduce((s, g) => s + g.z, 0) / group.length - 4 * Math.cos(guides.pathHeading);
       goalYaw = Math.hypot(cx - pose.x, cz - pose.z) > 2.5 ? Math.atan2(cx - pose.x, cz - pose.z) : guides.pathHeading;

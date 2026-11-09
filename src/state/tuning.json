@@ -74,9 +74,11 @@
     "followKeepBehindMinDeg": 60,
     "followKeepExtraRadius": 2,
     "intro": {
-      "$comment": "The next guide arrives only after the player has followed (any guide) for this long since the previous one appeared. Guides never force.",
+      "$comment": "The next guide arrives only after the player has followed the guide before it (the one that arrived last) for this long. Only time spent walking after it (at least minAdvanceSpeed m/s along the way) counts; time not following it at all drains the count at lapseDrainPerSecond. Guides never force.",
       "secondAfterFollowSeconds": 20,
       "thirdAfterFollowSeconds": 25,
+      "lapseDrainPerSecond": 2,
+      "minAdvanceSpeed": 0.5,
       "newcomerWaitSeconds": 2
     },
     "formation": {

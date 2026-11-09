@@ -77,6 +77,10 @@ Decisions from the owner: **phase one simulates anxiety and panic, so it must la
 - **Pacing.** Simulated first-time player: way out opens at about 10 minutes (Standard) and 8 (Gentle). Half-hearted following takes longer; ignoring the guides never gets there. Full intensity does not currently make the journey longer (harmony does not depend on intensity); the GDD suggests about 15 minutes, so that is an open tuning choice.
 - **Not yet checked by a person.** All of this is tested with a simulated player and a scripted browser run, not by someone playing it. The numbers (`harmony.*`, `guides.formation.*`, `guides.intro.*`) are first guesses for the next playtest.
 
+## Found in the seventh playtest ("the helpers should only appear if you have been following the previous one correctly")
+
+- **Guides 2 and 3 came from any following, or none that mattered.** The count towards the next guide added up time spent following *any* guide, never went down, and counted a player who simply stood near the fox. The helpers stand for prescribed help, so the next one now arrives only after the player has **walked after the guide before it**: the rabbit after 20 s behind the fox, the deer after 25 s behind the rabbit. Standing near a guide earns nothing, time spent not following it at all drains the count at twice the rate it builds (`guides.intro` in `tuning.json`), and following an earlier guide does not count towards a later one. Tests: a player who stands near, turns their back, or alternates following with walking away never gets the next guide. The whole-journey bot now walks to the newest guide, as a person does when a new light appears; a steady follower still reaches the way out in about 4.3 minutes (under five).
+
 ## Found while building M3
 
 - **Light would have drained in the meadow.** The guides rest there, so nobody is "followed" and Light falls by 0.5 / s, which would dim the sky just when it should be brightest. From the moment the exit unlocks Light is locked at full (`StateModel.lightLocked`).

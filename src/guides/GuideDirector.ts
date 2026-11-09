@@ -10,8 +10,8 @@
  * rises and they close ranks until they walk as one. So the guides "know" what
  * the others are doing, and getting in step is something the player earns.
  *
- * The next guide arrives only after the player has followed for a while since
- * the last one appeared (20 s, then 25 s); it never arrives on a timer alone.
+ * The next guide arrives only after the player has followed the guide before it for a
+ * while (20 s, then 25 s; time spent not following it drains the count); it never arrives on a timer alone.
  * Pure TypeScript (no Babylon), tested in Node.
  */
 import type { Rng } from "../audio/rng";
@@ -42,7 +42,7 @@ export class GuideDirector {
   pathHeading = 0;
   /** Current sideways spread between the outer guides, in metres. */
   separation = 0;
-  /** Seconds the player has followed (any guide) since the last guide appeared. */
+  /** Seconds the player has followed the most recently arrived guide (lapses drain it); the next guide comes at the tuning's threshold. */
   followProgress = 0;
 
   private summoned = 0;
@@ -200,7 +200,18 @@ export class GuideDirector {
       const ctx: GuideContext = { target, pathHeading: this.pathHeading, chaseSpeed, groupNear, collide, avoid };
       if (this.guides[id].update(dt, player, ctx)) following.add(id);
     }
-    if (following.size > 0) this.followProgress += dt;
+    // Only following the guide who arrived last counts (it stands for the help you were just given), and
+    // only while you are actually walking after it: standing near it earns nothing. A lapse costs: the
+    // count drains while you are not following it at all.
+    if (this.summoned > 0 && this.summoned < GUIDE_ORDER.length) {
+      const latest = GUIDE_ORDER[this.summoned - 1];
+      const advancing = velocity.vx * dirX + velocity.vz * dirZ >= g.intro.minAdvanceSpeed;
+      if (following.has(latest)) {
+        if (advancing) this.followProgress += dt;
+      } else {
+        this.followProgress = Math.max(0, this.followProgress - g.intro.lapseDrainPerSecond * dt);
+      }
+    }
     return following;
   }
 
