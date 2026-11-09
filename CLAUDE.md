@@ -96,7 +96,7 @@ docs/            GDD and design review
 
 ## Milestone status
 
-Currently: **Milestone 3, all guides and the ending, reworked twice after playtests**: the experience is playable start to finish with placeholder art and audio. A simulated player is led to the way out in about 4.3 minutes (phase one must stay under five) and to the meadow about 40 seconds later. Awaiting the next playtest on a phone. Milestones 0 to 2 are done (peak Distress 80, starting brightness now 0.65, never applied below 1 in the meadow).
+Currently: **Milestone 4 (art and music pass) largely done, Milestone 5 (voices and safety) next.** The experience is playable start to finish: premade animated guides (fox, deer, rabbit), five tree kinds, photographic textures, a rendering pipeline, wind, shadows, edge static, a calm meadow with varied music and birdsong, generated whispers, premade-model pipeline. A simulated player is led to the way out in about 4.3 minutes (phase one must stay under five) and to the meadow about 40 seconds later. Awaiting the next playtest on a phone. Milestones 0 to 3 are done (peak Distress 80, starting brightness now 0.65, never applied below 1 in the meadow). What is still missing before anyone outside the team plays is the M5 safety and settings block: full content note, silent preview, controls card, country-based help, settings (volumes, mono, subtitles, reduce motion, turning speed, field of view, assisted follow), pause-menu intensity change, auto-save and Continue.
 
 What exists:
 

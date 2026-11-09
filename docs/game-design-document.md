@@ -90,7 +90,7 @@ Chosen before starting, changeable from the pause menu at any time, and the chan
 | Nursery-rhyme distortion | Mild | Moderate | Full |
 | "Imagine your worst fear" card | Off | On | On |
 | Escalation speed | 0.5× | 1× | 1.25× |
-| First guide appears | 2 min, waits 10 s | 4 min, waits 5 s | 4 min, waits 5 s |
+| First guide appears | 40 s (the first draft said 2 min; shortened so the forest stays about five minutes), waits 10 s | 60 s (first draft: 4 min), waits 5 s | 60 s (first draft: 4 min), waits 5 s |
 | Time to the meadow (following) | ~4 min | ~4.5 min | ~4.5 min |
 
 A **Custom** option exposes each row as its own slider, so someone can, for example, keep the voices but turn the heartbeat right down.
