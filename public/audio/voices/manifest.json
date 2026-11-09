@@ -1,5 +1,5 @@
 {
-  "note": "Placeholder whispers made with eSpeak NG (tools/make-whispers.py). Replace with real recordings.",
+  "note": "Placeholder whispers made with Kokoro (tools/make-whispers.py). Replace with real recordings.",
   "speaker": "t",
   "formats": [
     "ogg",

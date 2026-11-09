@@ -28,6 +28,7 @@ LINES = ROOT / "src/audio/voiceLines.json"
 OUT = ROOT / "public/audio/voices"
 SR = 44100
 PEAK = 0.5  # peak level of every file: several layer at once, so leave headroom
+ENGINE = "espeak"  # set by --engine
 SPEAKER = "t"  # "t" for text-to-speech; real speakers get letters a, b, c ... (GDD naming)
 
 # Three different whisper voices, so the stack sounds like several people, not one.
@@ -71,6 +72,26 @@ def speak(text: str, voice: str, wpm: int) -> np.ndarray:
     return signal.resample_poly(pcm, SR, ES_RATE)
 
 
+# --- Kokoro (82M-parameter neural voice, Apache-2.0) through ONNX Runtime ------------------------
+KOKORO_DIR = Path(__import__("os").environ.get("KOKORO_DIR", "/tmp/tts/models"))
+KOKORO_VOICES = [("af_nicole", 0.82, 1.00), ("bf_emma", 0.80, 0.85), ("am_puck", 0.84, 0.75)]  # (voice, speed, gain)
+_kokoro: dict = {}
+
+
+def kokoro_speak(text: str, voice: str, speed: float) -> np.ndarray:
+    if not _kokoro:
+        import onnxruntime as ort
+        from kokoro_onnx.tokenizer import Tokenizer
+
+        _kokoro["sess"] = ort.InferenceSession(str(KOKORO_DIR / "model_quantized.onnx"))
+        _kokoro["tok"] = Tokenizer()
+    tok = _kokoro["tok"]
+    ids = tok.tokenize(tok.phonemize(text, "en-us"))[:509]
+    style = np.fromfile(KOKORO_DIR / f"{voice}.bin", dtype=np.float32).reshape(-1, 1, 256)[len(ids)]
+    out = _kokoro["sess"].run(None, {"input_ids": np.array([[0, *ids, 0]], dtype=np.int64), "style": style, "speed": np.array([speed], dtype=np.float32)})[0]
+    return signal.resample_poly(out.reshape(-1).astype(np.float64), SR, 24000)
+
+
 def trim(x: np.ndarray, floor: float = 0.01) -> np.ndarray:
     idx = np.flatnonzero(np.abs(x) > floor * np.abs(x).max())
     return x[idx[0] : idx[-1] + 1]
@@ -102,10 +123,15 @@ def fit(x: np.ndarray, length: int) -> np.ndarray:
 
 
 def whisper_stack(text: str, rng: np.random.Generator) -> np.ndarray:
-    takes = [devoice(trim(speak(text, v, wpm)), rng) for v, wpm, _ in VOICES]
+    if ENGINE == "kokoro":
+        voices = KOKORO_VOICES
+        takes = [devoice(trim(kokoro_speak(text, v, sp)), rng) for v, sp, _ in voices]
+    else:
+        voices = VOICES
+        takes = [devoice(trim(speak(text, v, wpm)), rng) for v, wpm, _ in voices]
     target = int(np.median([len(t) for t in takes]))
     mix = np.zeros(target + int(0.06 * SR))
-    for (_, _, gain), t in zip(VOICES, takes):
+    for (_, _, gain), t in zip(voices, takes):
         t = fit(t, int(target * rng.uniform(0.95, 1.05)))
         offset = int(rng.uniform(0.0, 0.025) * SR)  # tens of ms apart: near-unison
         n = min(len(t), len(mix) - offset)
@@ -202,12 +228,15 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--spectrogram", help="line id to also write a spectrogram PNG for (into the temp dir)")
     ap.add_argument("--only", help="only this line id")
+    ap.add_argument("--engine", choices=["espeak", "kokoro"], default="kokoro")
     args = ap.parse_args()
+    global ENGINE
+    ENGINE = args.engine
 
     lines = json.loads(LINES.read_text())
     OUT.mkdir(parents=True, exist_ok=True)
     manifest = {
-        "note": "Placeholder whispers made with eSpeak NG (tools/make-whispers.py). Replace with real recordings.",
+        "note": f"Placeholder whispers made with {'Kokoro' if ENGINE == 'kokoro' else 'eSpeak NG'} (tools/make-whispers.py). Replace with real recordings.",
         "speaker": SPEAKER,
         "formats": ["ogg", "mp4"],
         "lines": {},
