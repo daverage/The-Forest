@@ -283,7 +283,17 @@ export class GuideModel {
   private async loadPremade(model: NonNullable<(typeof MODELS)[GuideId]>, height: number): Promise<void> {
     try {
       const [{ ImportMeshAsync }] = await Promise.all([import("@babylonjs/core/Loading/sceneLoader"), import("@babylonjs/loaders/glTF/glTFFileLoader")]);
-      const result = await ImportMeshAsync(new URL(model.file, document.baseURI).href, this.scene);
+      // Some static hosts (including the preview host) do not serve .glb, so a copy named .glb.txt is tried as well.
+      let result: Awaited<ReturnType<typeof ImportMeshAsync>> | null = null;
+      for (const name of [model.file, `${model.file}.txt`]) {
+        try {
+          result = await ImportMeshAsync(new URL(name, document.baseURI).href, this.scene, { pluginExtension: ".glb" });
+          break;
+        } catch {
+          /* try the next name */
+        }
+      }
+      if (!result) return;
       const holder = new TransformNode(`${this.id}-premade`, this.scene);
       holder.parent = this.root;
       const top = result.meshes[0];

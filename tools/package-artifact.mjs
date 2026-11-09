@@ -44,5 +44,10 @@ for (const rel of [...walk("audio"), ...walk("textures"), ...walk("models")]) {
   mkdirSync(join(out, rel, ".."), { recursive: true });
   copyFileSync(join(dist, rel), join(out, rel));
   files.push({ path: rel.split("\\").join("/") });
+  // The preview host does not serve .glb: also publish each model as .glb.txt (the game tries both names).
+  if (rel.endsWith(".glb")) {
+    copyFileSync(join(dist, rel), join(out, `${rel}.txt`));
+    files.push({ path: `${rel.split("\\").join("/")}.txt` });
+  }
 }
 console.log(JSON.stringify(files));
