@@ -79,3 +79,19 @@ export function customIntensity(
 ): IntensitySettings {
   return { ...INTENSITY_PRESETS[base], ...overrides };
 }
+
+export type Platform = "mobile" | "desktop";
+
+/**
+ * Device limits on top of the chosen intensity. Phones cap simultaneous voices
+ * (tuning `audio.maxVoicesMobile`) so the heartbeat, guides and rhymes keep room
+ * in the mix and the HRTF budget. Never raises a value, only lowers it.
+ */
+export function capForPlatform(
+  settings: IntensitySettings,
+  platform: Platform,
+  maxVoicesMobile: number,
+): IntensitySettings {
+  if (platform === "desktop") return settings;
+  return { ...settings, maxVoices: Math.min(settings.maxVoices, maxVoicesMobile) };
+}

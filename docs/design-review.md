@@ -10,7 +10,7 @@ Issues found while reviewing `docs/game-design-document.md` and setting up the p
 | 2 | Only the rabbit raised Light (+1.2 / s, full in about 70 s), so the deer and third guide alone never helped Light. | Every guide adds +0.15 / s; all three together add a +0.05 / s bonus. 0 → 85 takes about 3 min with all three, about 9 min with one. The rabbit keeps its own effect (fog and light). | GDD Mechanics, The guides; `light.*` |
 | 3 | Unclear when Light drains. | Drains at −0.5 / s only while no guide at all is followed. | GDD Mechanics; `light.lostGuideDrain` |
 | 4 | Exit defined two ways. | Both required: Light ≥ 85 for 60 s, and each guide followed at least once (not necessarily at the same time). | GDD Core loop, Mechanics, The guides; `exit.*` |
-| 5 | "Peak Distress" undefined. | Peak means Distress 90 or above. | GDD Get-outs; `safety.peakDistress` |
+| 5 | "Peak Distress" undefined. | Made a single tunable value, provisionally 90. **Final value to be set by playtesting.** | GDD Get-outs; `safety.peakDistress` |
 | 6 | Esc meant both Eject and Pause, and browsers use the first Esc to release pointer lock. | Esc, and anything that releases pointer lock, opens Pause. Eject is the on-screen button and an item in Pause. | GDD Get-outs, Controls |
 | 7 | Two-finger tap to Eject would fire during normal two-thumb phone play. | Gesture removed. Eject is an always-visible button of at least 44 px, separate from Pause. No keyboard shortcut either. | GDD Get-outs, Controls |
 | 8 | "Closing the tab lands on aftercare" vs "auto-save so players can return". | Aftercare always comes first; after an unfinished session it offers a secondary "Continue where you left off". | GDD Aftercare |
@@ -18,9 +18,12 @@ Issues found while reviewing `docs/game-design-document.md` and setting up the p
 | 10 | Content note mentioned static, which Gentle doesn't have. | Note now says "at higher intensities, fill with static at the edges". | GDD Content note |
 | 11 | Kids Help Phone had no number. | 1-800-668-6868; text CONNECT to 686868 (24/7), from [kidshelpphone.ca](https://kidshelpphone.ca/need-help-now-text-us), checked 9 Nov 2026. | GDD helplines table; `helplines.json` |
 | 12 | "Guides appear early, wait longer" on Gentle not quantified. | Gentle: first guide at 2 min, waits 10 s. Standard and Full: 4 min, waits 5 s. | GDD Intensity, The guides; `IntensitySettings.guideFirstAppearSeconds`, `guideWaitSeconds` |
-| 13 | The mobile cap of 6 HRTF sources was shared with everything spatial, and Full allows 6 voices. | Priority: nearest voices, then guides, then rhymes, then ambience. One mobile slot is always reserved for a guide. | GDD Audio: Mobile limits; `audio.*` |
+| 13 | The mobile cap of 6 HRTF sources was shared with everything spatial, and Full allows 6 voices. | Phones cap voices at 4 at any intensity, leaving room in the mix and 2 HRTF slots for guides and rhymes (one always reserved for a guide). Priority: nearest voices, guides, rhymes, ambience. | GDD Intensity, Audio: Mobile limits; `audio.*`; `capForPlatform()` |
 | 14 | Bundle size. | No design change. Import Babylon from deep paths only (in CLAUDE.md). | CLAUDE.md |
 
 ## Still open
 
-These are decisions for the authors, listed in the GDD's Open questions: third guide animal, final name, voice actors, the "go kill yourself" line (this review agrees with leaving it out), clinical and lived-experience reviewers, licence for the code and assets, and analytics.
+- **Peak Distress:** decide by playing; provisional value 90.
+- **Mobile controls and orientation:** recommendation written into the GDD (Controls): landscape, floating two-thumb controls by default, one-thumb "Simple controls" option, optional gyro. Awaiting sign-off.
+
+Also decisions for the authors, listed in the GDD's Open questions: third guide animal, final name, voice actors, the "go kill yourself" line (this review agrees with leaving it out), clinical and lived-experience reviewers, licence for the code and assets, and analytics.

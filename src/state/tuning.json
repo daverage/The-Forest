@@ -72,7 +72,7 @@
     "irregularAbove": 80
   },
   "safety": {
-    "$comment": "peakDistress is the threshold for the gentle check-in and auto-ease.",
+    "$comment": "peakDistress is the threshold for the gentle check-in and auto-ease. PROVISIONAL: set it by playtesting.",
     "pauseFadeMs": 300,
     "checkInAfterPeakSeconds": 90,
     "autoEaseAfterPeakSeconds": 120,
@@ -88,7 +88,8 @@
       "rhyme",
       "ambience"
     ],
-    "guideReservedMobile": 1
+    "guideReservedMobile": 1,
+    "maxVoicesMobile": 4
   },
   "visual": {
     "$comment": "Photosensitivity: static only at the edges, slow and low contrast. Verify with PEAT before release.",

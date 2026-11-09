@@ -81,7 +81,7 @@ Chosen before starting, changeable from the pause menu at any time, and the chan
 | --- | --- | --- | --- |
 | Who it's for | First-timers, classrooms, people with lived experience | Most adults | People who want the closest picture of a bad day |
 | Voice lines | Mildest only (doubt, "what if") | Adds worth, rejection, guilt | All, including hopelessness |
-| Voices at once (max) | 2 | 4 | 6 |
+| Voices at once (max) | 2 | 4 | 6 (4 on phones) |
 | Voice volume ceiling | −12 dB | −6 dB | 0 dB |
 | Heartbeat (max) | 100 bpm | 120 bpm | 140 bpm |
 | Blur / static (max) | 20% / none | 40% / 20% | 60% / 40% |
@@ -97,8 +97,10 @@ A **Custom** option exposes each row as its own slider, so someone can, for exam
 
 - **Eject** (an always-visible on-screen button, at least 44 px, and also in the Pause menu): instant fade to a calm meadow, then aftercare. No confirmation, no "are you sure". There is deliberately no keyboard shortcut or touch gesture for it: on phones, two-thumb play is already a two-finger touch, so a gesture would eject people by accident.
 - **Pause** (Esc, the on-screen button, or anything that releases the mouse, such as switching tab): stops all sound within 300 ms. Browsers use the first Esc to release pointer lock, so releasing the lock always opens Pause. From here you can lower intensity, resume, eject, or **go to the light**, which skips the forest and walks you into the field.
-- **Gentle check-in**: if Distress has been at its peak (90 or above) for 90 s, a small, quiet line appears at the edge of the screen: "You can stop whenever you like. Eject is top right." It shows once only and doesn't pause play.
-- **Auto-ease** (on by default at Gentle, optional otherwise): after 2 minutes at peak Distress (90 or above), a guide appears close by.
+- **Gentle check-in**: if Distress has been at its peak for 90 s, a small, quiet line appears at the edge of the screen: "You can stop whenever you like. Eject is top right." It shows once only and doesn't pause play.
+- **Auto-ease** (on by default at Gentle, optional otherwise): after 2 minutes at peak Distress, a guide appears close by.
+
+**What counts as "peak"** is still to be set by playtesting. It is one value, `safety.peakDistress` in `tuning.json`, provisionally 90, and is exposed in the dev tuning panel so it can be adjusted while playing.
 
 **Afterwards: aftercare screen**
 
@@ -357,7 +359,7 @@ At the ending, the same Mulberry Bush or Ring a Ring o' Roses tune returns on a 
 
 **Delivery formats.** Encode to Opus in OGG with an AAC (.m4a) fallback for older iOS Safari; the audio engine accepts a list of sources and picks the first the browser can play. Voices are short, so load them fully; music stems and ambience stream.
 
-**Mobile limits.** HRTF panning costs CPU. Cap simultaneous HRTF sources at 6 on mobile (12 on desktop) and drop any extra to cheaper equal-power panning. The cap is shared by everything spatial, so sources get HRTF in priority order: nearest voices, then guides, then nursery rhymes, then ambience. On mobile one slot is always reserved for a guide, because players must be able to find guides by ear; at Full intensity that leaves 5 HRTF voices, and the sixth uses equal-power panning. Audio can only start after a tap, so the start button doubles as the audio unlock.
+**Mobile limits.** HRTF panning costs CPU. Cap simultaneous HRTF sources at 6 on mobile (12 on desktop) and drop any extra to cheaper equal-power panning. The cap is shared by everything spatial, so sources get HRTF in priority order: nearest voices, then guides, then nursery rhymes, then ambience. Phones also cap voices at **4 at once**, whatever the intensity, so the voices never crowd out the heartbeat, guides and rhymes on a small speaker or a slower CPU. That leaves 2 HRTF slots for guides and rhymes, and one of them is always reserved for a guide, because players must be able to find guides by ear. Audio can only start after a tap, so the start button doubles as the audio unlock.
 
 ## Controls, platforms and accessibility
 
@@ -365,13 +367,26 @@ One build runs on desktop and mobile browsers, with input chosen automatically a
 
 | Action | Desktop | Mobile (touch) | Gamepad |
 | --- | --- | --- | --- |
-| Move | WASD / arrows | Left-thumb virtual joystick | Left stick |
-| Look | Mouse (pointer lock) | Drag right half of screen; optional gyro look | Right stick |
-| Run | Hold Shift | Push joystick to the edge | Left stick click or right trigger |
+| Move | WASD / arrows | Floating joystick: touch anywhere on the left half | Left stick |
+| Look | Mouse (pointer lock) | Drag anywhere on the right half; optional gyro look | Right stick |
+| Run | Hold Shift | Push joystick past its edge | Left stick click or right trigger |
 | Pause / support | Esc, on-screen button, or releasing pointer lock | Always-visible button, top corner | Start |
 | Eject | On-screen button, or from Pause | Always-visible button, top corner (separate from Pause) | From Pause |
 
 **Target platforms:** latest two versions of Chrome, Edge, Firefox and Safari on desktop; Safari on iOS 16+; Chrome on Android 10+. WebGL2 is the baseline; WebGPU is used where available. Landscape only on phones, with a rotate prompt.
+
+**Mobile controls (recommended, pending decision)**
+
+The recommendation follows what most first-person mobile games do, adjusted for an audience that is mostly not gamers.
+
+- **Landscape.** Practically every first-person mobile game is landscape. A wide view matters here: guides first appear at the edge of vision, and voices are "beside" and "behind" you, which a narrow portrait view would undermine. Browsers can't reliably lock orientation (iOS Safari can't at all), so the experience pauses and shows a calm "turn your phone sideways" card whenever the phone is upright. Installed as a home-screen app (PWA), the manifest requests landscape and hides the browser bars.
+- **Default: two thumbs.** A *floating* joystick that appears wherever the left thumb lands (no need to find a fixed circle), and drag-to-look anywhere on the right half. This is the standard most phone owners have met. Pushing past the joystick's edge runs; there is no run button.
+- **Option: one thumb ("Simple controls").** Touch and hold anywhere to walk forward; drag left or right while holding to turn. Offered on the controls screen before starting, for people who don't play games. The experience is a slow walk, so nothing is lost.
+- **Optional gyro look**, off by default. iOS needs a permission tap, so it is enabled from settings, never asked for mid-play.
+- **Screen furniture:** only Pause (top left) and Eject (top right), at least 44 px, inside the notch-safe area, and excluded from the look zone so they can't be pressed by a look drag. No other HUD.
+- **Settings:** look sensitivity, invert vertical look, joystick size, swap sides for left-handed players.
+- **A 10-second controls card** after the content note shows the chosen scheme with a silent animation, and the first seconds in the forest are calm, so people can learn by walking.
+- **Haptics** (Android only, off by default): see Heartbeat.
 
 **Accessibility**
 
@@ -512,6 +527,8 @@ Total: about 18 weeks part-time.
 
 ## Open questions
 
+- [ ] Mobile controls and orientation: accept the recommendation in Controls (landscape; two-thumb default with a one-thumb "Simple controls" option)?
+- [ ] What counts as peak Distress? Decide by playing (provisionally 90).
 - [ ] Which animal is which? Current draft: rabbit = medication, deer = therapy, third guide = friends and family.
 - [ ] Final name. Options: The Forest, Undergrowth, Follow the Light, The Way Out.
 - [ ] Third guide animal: robin, fox or owl?
