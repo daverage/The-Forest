@@ -1,0 +1,110 @@
+[
+  {
+    "id": "doubt-1-01",
+    "theme": "doubt",
+    "level": 1,
+    "text": "You're making it all up."
+  },
+  {
+    "id": "doubt-1-02",
+    "theme": "doubt",
+    "level": 1,
+    "text": "Are you sure?"
+  },
+  {
+    "id": "doubt-1-03",
+    "theme": "doubt",
+    "level": 1,
+    "text": "Check again."
+  },
+  {
+    "id": "doubt-1-04",
+    "theme": "doubt",
+    "level": 1,
+    "text": "You're a liar."
+  },
+  {
+    "id": "whatif-1-01",
+    "theme": "whatif",
+    "level": 1,
+    "text": "What if you did it wrong?"
+  },
+  {
+    "id": "whatif-1-02",
+    "theme": "whatif",
+    "level": 1,
+    "text": "What if it happens again?"
+  },
+  {
+    "id": "whatif-1-03",
+    "theme": "whatif",
+    "level": 1,
+    "text": "What if they find out?"
+  },
+  {
+    "id": "worth-2-01",
+    "theme": "worth",
+    "level": 2,
+    "text": "You're worthless."
+  },
+  {
+    "id": "worth-2-02",
+    "theme": "worth",
+    "level": 2,
+    "text": "You don't deserve nice things."
+  },
+  {
+    "id": "worth-2-03",
+    "theme": "worth",
+    "level": 2,
+    "text": "You can't do anything right."
+  },
+  {
+    "id": "rejection-2-01",
+    "theme": "rejection",
+    "level": 2,
+    "text": "Everyone hates you."
+  },
+  {
+    "id": "rejection-2-02",
+    "theme": "rejection",
+    "level": 2,
+    "text": "Nobody wants you here."
+  },
+  {
+    "id": "rejection-2-03",
+    "theme": "rejection",
+    "level": 2,
+    "text": "They're only pretending to like you."
+  },
+  {
+    "id": "guilt-2-01",
+    "theme": "guilt",
+    "level": 2,
+    "text": "You are a terrible person."
+  },
+  {
+    "id": "guilt-2-02",
+    "theme": "guilt",
+    "level": 2,
+    "text": "It's your fault."
+  },
+  {
+    "id": "guilt-2-03",
+    "theme": "guilt",
+    "level": 2,
+    "text": "You ruin everything."
+  },
+  {
+    "id": "hopelessness-3-01",
+    "theme": "hopelessness",
+    "level": 3,
+    "text": "You'll never get out."
+  },
+  {
+    "id": "hopelessness-3-02",
+    "theme": "hopelessness",
+    "level": 3,
+    "text": "It will always be like this."
+  }
+]

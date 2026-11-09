@@ -214,7 +214,7 @@ async function start(options: BeginOptions): Promise<void> {
     peakDistress: tuning.safety.peakDistress,
     brightness: tuning.visual.brightness,
     mix: { master: 1, whispers: 1, drone: 1, strings: 1, pad: 1, wind: 1, heartbeat: 1, rhymes: 1, creaks: 1 },
-    readout: { distress: 0, light: 0, voices: 0, stamina: 1, guides: "none yet", phase: "forest", harmony: 0, spread: 0, next: "", beacon: 0, bpm: 0, fps: 0, quality: 0 },
+    readout: { distress: 0, light: 0, voices: 0, stamina: 1, guides: "none yet", phase: "forest", harmony: 0, spread: 0, next: "", beacon: 0, bpm: 0, voiceFiles: 0, fps: 0, quality: 0 },
   };
   if (import.meta.env.DEV || options.devPanel) {
     const { createDevPanel } = await import("./ui/devPanel");
@@ -392,6 +392,7 @@ async function start(options: BeginOptions): Promise<void> {
       dev.readout.next = guides.firstGuideIn !== null ? `first guide in ${Math.ceil(guides.firstGuideIn)} s` : guides.allSummoned ? "all here" : `after ${Math.max(0, Math.ceil((guides.summonedCount === 1 ? tuning.guides.intro.secondAfterFollowSeconds : tuning.guides.intro.thirdAfterFollowSeconds) - guides.followProgress))} s following`;
       dev.readout.beacon = help;
       dev.readout.bpm = audio.music.last?.bpm ?? 0;
+      dev.readout.voiceFiles = audio.realVoiceFiles;
       dev.readout.spread = guides.separation;
       dev.readout.fps = engine.getFps();
       dev.readout.quality = qualityLevel;

@@ -15,6 +15,7 @@ import { synthWhisper } from "./whisper";
 import { synthChime } from "./chime";
 import { synthChirp } from "./birdsong";
 import { MusicDirector, DEFAULT_GAINS, type MixGains } from "./MusicDirector";
+import { loadRealVoices } from "./realVoices";
 import type { MixInput } from "./mix";
 import { createRng } from "./rng";
 import { VOICE_LINES, type VoiceLine } from "./voiceLines";
@@ -54,6 +55,8 @@ export class AudioDirector {
   private engine!: AudioEngineV2;
   private ctx!: AudioContext;
   private voicesBus!: AudioBus;
+  /** How many voice files were loaded (the rest are synthesised). For the tuning panel. */
+  realVoiceFiles = 0;
   private readonly sounds = new Map<string, StaticSound>();
   private readonly durations = new Map<string, number>();
   private readonly playing = new Map<number, StaticSound>();
@@ -136,12 +139,18 @@ export class AudioDirector {
         }),
       );
     }
+    // Recorded or generated voice files where there are any; the synthesised whisper otherwise.
+    const real = await loadRealVoices(this.ctx, new URL("audio/voices/", document.baseURI).href);
+    this.realVoiceFiles = real.size;
     const rng = createRng(12345);
     for (const line of VOICE_LINES) {
       for (const wet of [false, true]) {
-        const samples = synthWhisper(line.text, ctx.sampleRate, rng, wet);
-        const buffer = ctx.createBuffer(1, samples.length, ctx.sampleRate);
-        buffer.copyToChannel(samples as Float32Array<ArrayBuffer>, 0);
+        let buffer = real.get(`${line.id}:${wet ? "wet" : "dry"}`);
+        if (!buffer) {
+          const samples = synthWhisper(line.text, ctx.sampleRate, rng, wet);
+          buffer = ctx.createBuffer(1, samples.length, ctx.sampleRate);
+          buffer.copyToChannel(samples as Float32Array<ArrayBuffer>, 0);
+        }
         const sound = await this.engine.createSoundAsync(`${line.id}-${wet ? "wet" : "dry"}`, buffer, {
           spatialEnabled: true,
           spatialPanningModel: "HRTF",

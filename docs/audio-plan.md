@@ -23,9 +23,19 @@ All of it follows Distress, Light, harmony and the meadow through one pure funct
 
 Start-up: the beds and one-shots build in about half a second, the six rhyme variants and the guitar tune build in the background, a few notes at a time, so a phone never freezes (the page shows "Preparing the forest…").
 
+## Generated whispers (new)
+
+`tools/make-whispers.py` makes the 18 lines as spoken whispers with **eSpeak NG** (free, offline, no account): each line is spoken by three different eSpeak voices, converted to a true unpitched whisper (only the spectral envelope is kept and re-excited with noise, so the words stay intelligible and the male/female pitch is gone), stacked in near-unison, lightly breathed, and written as a dry and a wet take (slapback echo plus a dark 3.5 s tail), Opus in OGG with an AAC-in-MP4 fallback, 1.8 MB in all, into `public/audio/voices/` with a `manifest.json`. A whitened pitch measure puts the result at the level of noise (0.09, against 0.33 for normal speech), and the spectrogram shows speech formants with no harmonics, which is what a whisper looks like. The game loads these files, and falls back to the synthesised whisper for any line without a file (the tuning panel's "voices from" readout says how many files loaded). Re-run the tool whenever `src/audio/voiceLines.json` changes.
+
+Limits: eSpeak is a formant synthesiser, so timing and stress are stiff. Whispering hides most of the robot, but it is not a person. **Licence note:** eSpeak NG is GPL-3.0-or-later software; the audio it produced is our own output, and the usual reading is that the output carries no obligation. Confirm before a public release (it is recorded in `CREDITS.md`).
+
+### Better: a hosted voice generator
+
+A hosted text-to-speech service can whisper much more naturally than eSpeak (for example OpenAI's speech API with a "whisper, eerie, close to the ear" instruction, ElevenLabs, or Azure/Amazon voices with a whispering style). It needs an account and an API key, costs a few pence for this many short lines, and each service has terms to read (most want synthetic voices disclosed, and none may be used to clone a real person's voice, which the GDD already rules out). If you pick one I can add a second generator to `tools/` that writes the same files and manifest, so nothing else changes.
+
 ## What the placeholders can't do (so what needs people)
 
-1. **Voices: by far the biggest gap.** Noise bursts are not cruel words in a human whisper. This is where most of the dread will come from. It needs recordings (see `docs/voice-recording-kit.md`): 4 to 6 speakers, whispered, dry. I can't produce real whispered speech here (no speech engine is available in this environment, and a synthetic voice would not carry it anyway).
+1. **Voices: by far the biggest gap.** Noise bursts are not cruel words in a human whisper, so the 18 lines now also exist as **generated whispers** (see below) that are actually intelligible. They are a stand-in: robotic in rhythm, and the best source of dread will still be real recordings (see `docs/voice-recording-kit.md`): 4 to 6 speakers, whispered, dry. A better hosted generator (see below) is a middle step.
 2. **Music.** Synthesised drones are a bed, not music. The GDD's plan is the right one: sustained, heavily processed ambient guitar (e-bow, reverse delay, long reverb) for the drone, strings and melodic layers, a real music box (a DIY paper-strip box, punched and recorded) for the rhymes, and an acoustic guitar for the meadow.
 3. **Ambience.** Real wind, creaks, leaf footsteps, distant birds: CC0 from Freesound or Sonniss (every file goes in `CREDITS.md`).
 4. **Heartbeat.** A real recorded beat (or a CC0 one) will sound less like a synth.
@@ -34,9 +44,9 @@ Start-up: the beds and one-shots build in about half a second, the six rhyme var
 
 The mix rules, the scheduling and the names stay; only the audio source changes.
 
-- Voices: `public/audio/voices/voice-<speaker>-<theme>-<intensity>-<nn>.ogg` and `.m4a`, tagged as in the GDD. The loader tries the file and falls back to the synthesised whisper, so recordings can be added a few at a time and the experience always works.
+- Voices: `public/audio/voices/voice-<speaker>-<theme>-<intensity>-<nn>.ogg` (and `-wet`), plus an AAC fallback in an audio-only `.mp4`, listed in `manifest.json`. **Built:** `audio/realVoices.ts` loads whatever the manifest lists, picks OGG or the AAC fallback by what the browser can play, and falls back to the synthesised whisper per line. Real recordings use the same names and manifest (speaker letters a, b, c; the generated set is speaker `t`).
 - Beds, heartbeat, rhymes, guitar: `public/audio/music/stem-<n>-<name>.ogg`, `public/audio/amb/…`, with the same fallback.
-- `tools/encode-audio.sh` (to write) turns WAV masters into Opus in OGG with an AAC fallback.
+- `tools/make-whispers.py` already shows the encode step (ffmpeg: Opus 40 kbps, AAC 56 kbps); a `tools/encode-audio.sh` for real WAV masters is still to write.
 
 ## More atmosphere that needs no recordings (candidates, in order of expected effect)
 

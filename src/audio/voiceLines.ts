@@ -8,6 +8,7 @@
  * through clinical and lived-experience review before release.
  */
 import type { VoiceTheme } from "../state/intensity";
+import lines from "./voiceLines.json";
 
 export interface VoiceLine {
   id: string;
@@ -17,15 +18,5 @@ export interface VoiceLine {
   text: string;
 }
 
-const bank: Array<[VoiceTheme, 1 | 2 | 3, string[]]> = [
-  ["doubt", 1, ["You're making it all up.", "Are you sure?", "Check again.", "You're a liar."]],
-  ["whatif", 1, ["What if you did it wrong?", "What if it happens again?", "What if they find out?"]],
-  ["worth", 2, ["You're worthless.", "You don't deserve nice things.", "You can't do anything right."]],
-  ["rejection", 2, ["Everyone hates you.", "Nobody wants you here.", "They're only pretending to like you."]],
-  ["guilt", 2, ["You are a terrible person.", "It's your fault.", "You ruin everything."]],
-  ["hopelessness", 3, ["You'll never get out.", "It will always be like this."]],
-];
-
-export const VOICE_LINES: readonly VoiceLine[] = bank.flatMap(([theme, level, texts]) =>
-  texts.map((text, i) => ({ id: `${theme}-${level}-${String(i + 1).padStart(2, "0")}`, theme, level, text })),
-);
+/** The line bank lives in voiceLines.json so the code and tools/make-whispers.py share one source of truth. */
+export const VOICE_LINES: readonly VoiceLine[] = lines as VoiceLine[];

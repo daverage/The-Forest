@@ -1,0 +1,82 @@
+{
+  "note": "Placeholder whispers made with eSpeak NG (tools/make-whispers.py). Replace with real recordings.",
+  "speaker": "t",
+  "formats": [
+    "ogg",
+    "mp4"
+  ],
+  "lines": {
+    "doubt-1-01": {
+      "dry": "voice-t-doubt-1-01",
+      "wet": "voice-t-doubt-1-01-wet"
+    },
+    "doubt-1-02": {
+      "dry": "voice-t-doubt-1-02",
+      "wet": "voice-t-doubt-1-02-wet"
+    },
+    "doubt-1-03": {
+      "dry": "voice-t-doubt-1-03",
+      "wet": "voice-t-doubt-1-03-wet"
+    },
+    "doubt-1-04": {
+      "dry": "voice-t-doubt-1-04",
+      "wet": "voice-t-doubt-1-04-wet"
+    },
+    "whatif-1-01": {
+      "dry": "voice-t-whatif-1-01",
+      "wet": "voice-t-whatif-1-01-wet"
+    },
+    "whatif-1-02": {
+      "dry": "voice-t-whatif-1-02",
+      "wet": "voice-t-whatif-1-02-wet"
+    },
+    "whatif-1-03": {
+      "dry": "voice-t-whatif-1-03",
+      "wet": "voice-t-whatif-1-03-wet"
+    },
+    "worth-2-01": {
+      "dry": "voice-t-worth-2-01",
+      "wet": "voice-t-worth-2-01-wet"
+    },
+    "worth-2-02": {
+      "dry": "voice-t-worth-2-02",
+      "wet": "voice-t-worth-2-02-wet"
+    },
+    "worth-2-03": {
+      "dry": "voice-t-worth-2-03",
+      "wet": "voice-t-worth-2-03-wet"
+    },
+    "rejection-2-01": {
+      "dry": "voice-t-rejection-2-01",
+      "wet": "voice-t-rejection-2-01-wet"
+    },
+    "rejection-2-02": {
+      "dry": "voice-t-rejection-2-02",
+      "wet": "voice-t-rejection-2-02-wet"
+    },
+    "rejection-2-03": {
+      "dry": "voice-t-rejection-2-03",
+      "wet": "voice-t-rejection-2-03-wet"
+    },
+    "guilt-2-01": {
+      "dry": "voice-t-guilt-2-01",
+      "wet": "voice-t-guilt-2-01-wet"
+    },
+    "guilt-2-02": {
+      "dry": "voice-t-guilt-2-02",
+      "wet": "voice-t-guilt-2-02-wet"
+    },
+    "guilt-2-03": {
+      "dry": "voice-t-guilt-2-03",
+      "wet": "voice-t-guilt-2-03-wet"
+    },
+    "hopelessness-3-01": {
+      "dry": "voice-t-hopelessness-3-01",
+      "wet": "voice-t-hopelessness-3-01-wet"
+    },
+    "hopelessness-3-02": {
+      "dry": "voice-t-hopelessness-3-02",
+      "wet": "voice-t-hopelessness-3-02-wet"
+    }
+  }
+}

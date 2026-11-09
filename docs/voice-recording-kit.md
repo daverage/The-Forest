@@ -1,5 +1,7 @@
 # Voice recording kit
 
+> **Stand-in in place:** the 18 current lines already exist as generated whispers (`tools/make-whispers.py`, speaker `t`), so the experience has intelligible whispered words now. Real recordings still beat them; add them with the same names and they take over line by line (see `docs/audio-plan.md`).
+
 Everything needed to start recording the whispers. Real voices are the biggest single thing missing from the experience (see `docs/audio-plan.md`).
 
 ## What to record

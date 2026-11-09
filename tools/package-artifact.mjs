@@ -2,8 +2,9 @@
 //   npm run build && node tools/package-artifact.mjs <output-dir>
 // Writes <output-dir>/index.html (body markup + inlined CSS + script tags, no
 // <html>/<head>), copies the JS chunks without source maps, and prints the
-// `files` list to pass to the Artifact tool.
-import { cpSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+// `files` list to pass to the Artifact tool. Audio files (dist/audio/**, e.g. the voice
+// recordings and their manifest) are copied too, so the page can fetch them.
+import { copyFileSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 const out = process.argv[2];
@@ -31,5 +32,17 @@ for (const f of assets.filter((f) => f.endsWith(".js"))) {
   const src = readFileSync(join(dist, "assets", f), "utf8").replace(/^\/\/# sourceMappingURL=.*$/gm, "");
   writeFileSync(join(out, "assets", f), src);
   files.push({ path: `assets/${f}` });
+}
+// Binary audio files published beside the page (skipping dotfiles such as .gitkeep).
+const walk = (dir) =>
+  readdirSync(join(dist, dir)).flatMap((name) => {
+    const rel = join(dir, name);
+    if (name.startsWith(".")) return [];
+    return statSync(join(dist, rel)).isDirectory() ? walk(rel) : [rel];
+  });
+for (const rel of walk("audio")) {
+  mkdirSync(join(out, rel, ".."), { recursive: true });
+  copyFileSync(join(dist, rel), join(out, rel));
+  files.push({ path: rel.split("\\").join("/") });
 }
 console.log(JSON.stringify(files));
