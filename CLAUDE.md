@@ -99,6 +99,10 @@ docs/            GDD and design review
 Currently: **Milestone 1, audio prototype, built and awaiting a headphone playtest** (the one part that needs people, not code).
 
 - Voices: `audio/VoiceDirector.ts` (pure, tested) decides which line plays, where (behind the player, sometimes at the shoulder), how many at once, and how often, all from Distress, capped by intensity and the phone cap of 4. `audio/AudioDirector.ts` plays them as HRTF spatial sounds on a Voices bus.
+- Movement: `player/controller.ts` (pure), `player/input.ts` (keyboard and one-thumb touch: hold to walk, slide to turn). The camera's own keyboard and touch inputs are removed; mouse drag-to-look remains on desktop.
+- World: `world/tiles.ts`, an endless grid of 40 m tiles with trees generated from tile coordinates, and trunk collision that slides the player round trees.
+- Visuals: `visual/VisualDirector.ts` maps Distress to fog, sky and ambient light. A brightness multiplier exists because phones and rooms vary.
+- Phones held upright get a rotate card (`ui/orientation.ts`).
 - Gaze: `player/gaze.ts`. Facing a voice for 0.8 s makes it slide behind you and spikes Distress.
 - Placeholder audio: `audio/whisper.ts` synthesises noise-based whispers (not speech) from `audio/voiceLines.ts`. Real recordings replace them in M5; keep the line ids and themes.
 - Title screen: condensed content note, Gentle/Standard/Full choice (Gentle default) and "Not today". Controls card and silent preview still to come.

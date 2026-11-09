@@ -12,6 +12,8 @@ export interface DevParams {
   distress: number;
   intensity: IntensityName;
   peakDistress: number;
+  /** Screen brightness multiplier (also a future accessibility setting). */
+  brightness: number;
   readout: { distress: number; light: number; voices: number };
 }
 
@@ -23,12 +25,14 @@ export function createDevPanel(
   const container = document.createElement("div");
   container.style.cssText = "position:fixed;right:8px;bottom:8px;width:260px;z-index:5;";
   document.body.appendChild(container);
-  const pane = new Pane({ title: "Tuning panel (for testing)", container });
+  // Start collapsed on small screens so it never covers the game or its buttons.
+  const pane = new Pane({ title: "Tuning panel (for testing)", container, expanded: window.innerWidth >= 900 });
   pane.addBinding(params, "override", { label: "hold Distress" });
   pane.addBinding(params, "distress", { min: 0, max: 100, step: 1 });
   pane
     .addBinding(params, "intensity", { options: { gentle: "gentle", standard: "standard", full: "full" } })
     .on("change", (e) => onIntensity(e.value));
+  pane.addBinding(params, "brightness", { min: 0.5, max: 2.5, step: 0.05 });
   pane.addBinding(params, "peakDistress", { min: 50, max: 100, step: 1, label: "peak Distress" });
   const r = pane.addFolder({ title: "Readout" });
   r.addBinding(params.readout, "distress", { readonly: true, format: (v: number) => v.toFixed(1) });

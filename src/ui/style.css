@@ -117,3 +117,7 @@ button:focus-visible {
 }
 .button:hover, .button:focus-visible { background: var(--muted); color: var(--bg); }
 .dev { display: block; margin-top: 0.5rem; }
+
+.rotate-card { position: fixed; inset: auto; text-align: center; z-index: 20; }
+.rotate-card[hidden] { display: none; }
+.rotate-icon { font-size: 3rem; }

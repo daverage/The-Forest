@@ -246,6 +246,8 @@ The look is stylised low-poly with heavy fog, not photoreal. This is cheaper to 
 
 **The field (ending).** Open meadow under a high sun, long green grass moving in wind, scattered wildflowers, a few trees on the horizon, the guides resting nearby. Saturation and warmth are the highest in the game. The dark tree line stays visible behind the player.
 
+**Brightness.** Playtesting on a phone showed the first palette was much too dark. Calm dusk is now a readable blue-grey; darkness at high Distress is capped so trunks stay visible. A **Brightness** slider (0.5–2.5×) is part of settings, since screens and rooms vary; it's in the tuning panel now.
+
 **Motion comfort.** No camera bob by default (optional toggle), no forced camera moves, field of view 70° default (60–90° slider), and blur never exceeds the cap set in Intensity.
 
 ## Audio design
@@ -383,7 +385,7 @@ One build runs on desktop and mobile browsers, with input chosen automatically a
 - **Turning, not side-stepping.** Non-gamers expect left and right to turn, like steering. Side-stepping plus a separate look control is the main thing that makes first-person games feel impossible to newcomers.
 - **No pointer lock by default.** A disappearing mouse cursor confuses people and makes them feel trapped, which is the wrong kind of discomfort. Mouse drag-to-look keeps the cursor visible.
 - **The view levels itself.** Newcomers often end up staring at the ground or the sky without knowing why. When the player isn't looking up or down, the view drifts back to the horizon over about 2 s. On mobile Simple controls there is no vertical look at all.
-- **One thumb on phones.** Hold to walk, slide sideways to turn, slide up to run. It works one-handed, needs no aiming of thumbs at on-screen circles, and nothing is lost in a slow walk.
+- **One thumb on phones.** Hold to walk, slide sideways to turn (the further the slide from where the thumb landed, the faster the turn, reaching full speed after a slide of about 18% of the screen width), slide up to run. Playtest note: Babylon's default touch look was far too slow for this, so turning is a slide-to-steer control with a top speed of 150° a second. It works one-handed, needs no aiming of thumbs at on-screen circles, and nothing is lost in a slow walk.
 - **No getting stuck.** Players slide smoothly around tree trunks instead of stopping dead, and trees are spaced so the player is never boxed in.
 - **Generous guides.** Assisted follow is on by default: guides wait longer and stay closer. Guides still never come to the player or call them; following remains a choice.
 - **No gaming words on screen.** "Turning speed", not "sensitivity"; "field of view" spelled out with a picture; no "HUD", "FOV", "respawn" or "level".

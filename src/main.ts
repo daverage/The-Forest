@@ -1,90 +1,91 @@
 /**
- * Engine boot, scene creation and audio unlock (GDD: Architecture).
- *
- * Milestone-0 skeleton: a grey-box foggy clearing with a WASD/mouse camera,
- * driven by the StateModel so fog already responds to Distress. Systems will
- * move into their own folders (player/, audio/, visual/, world/) as they grow.
+ * Engine boot, scene creation and the game loop (GDD: Architecture).
+ * Systems live in their own folders (player/, audio/, visual/, world/); this
+ * file only wires them together.
  */
 import { Engine } from "@babylonjs/core/Engines/engine";
 import { Scene } from "@babylonjs/core/scene";
 import { UniversalCamera } from "@babylonjs/core/Cameras/universalCamera";
 import { HemisphericLight } from "@babylonjs/core/Lights/hemisphericLight";
-import { Vector3 } from "@babylonjs/core/Maths/math.vector";
+import { Matrix, Quaternion, Vector3 } from "@babylonjs/core/Maths/math.vector";
 import { Color3, Color4 } from "@babylonjs/core/Maths/math.color";
 import { CreateGround } from "@babylonjs/core/Meshes/Builders/groundBuilder";
 import { CreateCylinder } from "@babylonjs/core/Meshes/Builders/cylinderBuilder";
 import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial";
-import { Matrix } from "@babylonjs/core/Maths/math.vector";
+import type { FreeCameraMouseInput } from "@babylonjs/core/Cameras/Inputs/freeCameraMouseInput";
 import "@babylonjs/core/Meshes/thinInstanceMesh";
-import "@babylonjs/core/Collisions/collisionCoordinator";
 
-import type { FreeCameraKeyboardMoveInput } from "@babylonjs/core/Cameras/Inputs/freeCameraKeyboardMoveInput";
 import { StateModel, type GuideId } from "./state/StateModel";
 import tuning from "./state/tuning.json";
 import { INTENSITY_PRESETS, capForPlatform, type IntensityName, type Platform } from "./state/intensity";
 import { AudioDirector } from "./audio/AudioDirector";
 import type { Listener } from "./audio/VoiceDirector";
 import { GazeChecker } from "./player/gaze";
+import { InputSources } from "./player/input";
+import { stepPlayer } from "./player/controller";
+import { treesAround, resolveTrunks, tileOf, type Tree, type TileConfig } from "./world/tiles";
+import { visualParams } from "./visual/VisualDirector";
 import { createHud } from "./ui/hud";
+import { watchOrientation } from "./ui/orientation";
 import type { DevParams } from "./ui/devPanel";
 import { showTitle, type BeginOptions } from "./ui/title";
 
 const canvas = document.getElementById("scene") as HTMLCanvasElement;
 const engine = new Engine(canvas, true, { stencil: false, audioEngine: false });
 
-function createForest(): { scene: Scene; camera: UniversalCamera } {
+const tileCfg: TileConfig = {
+  tileSize: tuning.world.tileSize,
+  treesPerTile: tuning.world.treesPerTile,
+  clearingRadius: 3,
+};
+
+function createForest() {
   const scene = new Scene(engine);
-  const dusk = new Color3(0.08, 0.11, 0.12);
-  scene.clearColor = Color4.FromColor3(dusk, 1);
+  const v = tuning.visual;
   scene.fogMode = Scene.FOGMODE_EXP2;
-  scene.fogColor = dusk;
-  scene.collisionsEnabled = true;
 
   const camera = new UniversalCamera("player", new Vector3(0, 1.7, 0), scene);
   camera.fov = (70 * Math.PI) / 180;
   camera.minZ = 0.1;
-  // Simple controls (default; GDD: Controls): up/down walk, left/right TURN
-  // (no side-stepping), mouse drag to look with the cursor visible.
-  const c = tuning.controls;
-  camera.speed = 0.12;
-  camera.angularSensibility = 3000;
-  camera.keysUp = [38, 87]; // Up, W
-  camera.keysDown = [40, 83]; // Down, S
-  camera.keysLeft = [];
-  camera.keysRight = [];
-  const kb = camera.inputs.attached.keyboard as FreeCameraKeyboardMoveInput;
-  kb.keysRotateLeft = [37, 65]; // Left, A
-  kb.keysRotateRight = [39, 68]; // Right, D
-  kb.rotationSpeed = (c.turnDegreesPerSecond * Math.PI) / 180;
-  camera.checkCollisions = true;
-  camera.applyGravity = false;
-  camera.ellipsoid = new Vector3(0.4, 0.85, 0.4);
+  camera.maxZ = 200;
+  // We do movement ourselves (player/controller.ts): remove the camera's own
+  // keyboard and touch inputs. Mouse drag-to-look stays for desktop, cursor visible.
+  camera.inputs.removeByType("FreeCameraKeyboardMoveInput");
+  camera.inputs.removeByType("FreeCameraTouchInput");
+  camera.inputs.removeByType("FreeCameraGamepadInput");
+  const mouse = camera.inputs.attached.mouse as FreeCameraMouseInput;
+  mouse.touchEnabled = false;
+  mouse.angularSensibility = 2500;
   camera.attachControl(canvas, true);
 
-  new HemisphericLight("sky", new Vector3(0, 1, 0), scene).intensity = 0.6;
+  const light = new HemisphericLight("sky", new Vector3(0, 1, 0), scene);
+  light.groundColor = new Color3(0.5, 0.55, 0.6);
 
   const groundMat = new StandardMaterial("ground", scene);
-  groundMat.diffuseColor = new Color3(0.12, 0.1, 0.08);
+  groundMat.diffuseColor = Color3.FromArray(v.groundColor);
   groundMat.specularColor = Color3.Black();
-  const ground = CreateGround("ground", { width: 120, height: 120 }, scene);
+  // Flat colour, so the plane can follow the player without any visible sliding.
+  const ground = CreateGround("ground", { width: 400, height: 400 }, scene);
   ground.material = groundMat;
 
   // Grey-box trunks as thin instances: one draw call (GDD: Performance budget).
   const barkMat = new StandardMaterial("bark", scene);
-  barkMat.diffuseColor = new Color3(0.18, 0.17, 0.16);
+  barkMat.diffuseColor = Color3.FromArray(v.trunkColor);
   barkMat.specularColor = Color3.Black();
-  const trunk = CreateCylinder("trunk", { height: 12, diameter: 0.5, tessellation: 8 }, scene);
+  const trunk = CreateCylinder("trunk", { height: tuning.world.trunkHeight, diameter: tuning.world.trunkRadius * 2, tessellation: 8 }, scene);
   trunk.material = barkMat;
-  const matrices: number[] = [];
-  for (let i = 0; i < 400; i++) {
-    const x = (Math.random() - 0.5) * 110;
-    const z = (Math.random() - 0.5) * 110;
-    if (Math.hypot(x, z) < 3) continue;
-    Matrix.Translation(x, 6, z).copyToArray(matrices, matrices.length);
-  }
-  trunk.thinInstanceSetBuffer("matrix", new Float32Array(matrices), 16);
+  trunk.alwaysSelectAsActiveMesh = true; // instances are spread far from the base mesh
 
-  return { scene, camera };
+  const setTrees = (trees: readonly Tree[]) => {
+    const matrices = new Float32Array(trees.length * 16);
+    const q = Quaternion.Identity();
+    trees.forEach((t, i) => {
+      Matrix.Compose(new Vector3(t.scale, 1, t.scale), q, new Vector3(t.x, tuning.world.trunkHeight / 2, t.z)).copyToArray(matrices, i * 16);
+    });
+    trunk.thinInstanceSetBuffer("matrix", matrices, 16, true);
+  };
+
+  return { scene, camera, light, ground, setTrees };
 }
 
 async function start(options: BeginOptions): Promise<void> {
@@ -94,43 +95,60 @@ async function start(options: BeginOptions): Promise<void> {
   const intensityFor = (name: IntensityName) =>
     capForPlatform(INTENSITY_PRESETS[name], platform, tuning.audio.maxVoicesMobile);
 
-  const { scene, camera } = createForest();
+  const { scene, camera, light, ground, setTrees } = createForest();
   const state = new StateModel(intensityFor(options.intensity));
   const audio = new AudioDirector(state.intensity, tuning);
   // The start button is the user gesture that unlocks Web Audio (GDD: Mobile limits).
   await audio.init(camera);
   const gaze = new GazeChecker(tuning);
+  const inputs = new InputSources(canvas, tuning);
 
   const none = new Set<GuideId>();
-  let last = camera.position.clone();
   let dragging = false;
-  let paused = false;
+  let menuPaused = false;
+  let rotatePaused = false;
+  const applyPause = () => {
+    const paused = menuPaused || rotatePaused;
+    audio.setPaused(paused);
+    if (paused) inputs.reset();
+  };
   canvas.addEventListener("pointerdown", () => (dragging = true));
   window.addEventListener("pointerup", () => (dragging = false));
   const pitchLimit = (tuning.controls.pitchLimitDegrees * Math.PI) / 180;
 
   createHud(ui, {
     onPause: () => {
-      paused = true;
-      audio.setPaused(true);
+      menuPaused = true;
+      applyPause();
     },
     onResume: () => {
-      paused = false;
-      audio.setPaused(false);
+      menuPaused = false;
+      applyPause();
     },
     onEject: () => {
-      paused = true;
+      menuPaused = true;
       audio.stopAll();
       engine.stopRenderLoop();
     },
   });
+  watchOrientation(ui, {
+    onPortrait: () => {
+      rotatePaused = true;
+      applyPause();
+    },
+    onLandscape: () => {
+      rotatePaused = false;
+      applyPause();
+    },
+  });
 
-  // Dev tuning panel (not included in production builds).
+  // Tuning panel (loaded on demand).
   const dev: DevParams = {
     override: false,
     distress: 50,
     intensity: options.intensity,
     peakDistress: tuning.safety.peakDistress,
+    brightness: tuning.visual.brightness,
     readout: { distress: 0, light: 0, voices: 0 },
   };
   if (import.meta.env.DEV || options.devPanel) {
@@ -139,21 +157,45 @@ async function start(options: BeginOptions): Promise<void> {
       state.intensity = intensityFor(name);
       audio.setIntensity(state.intensity);
     });
-    (window as unknown as { __forest: unknown }).__forest = { state, audio, dev };
+    (window as unknown as { __forest: unknown }).__forest = { state, audio, dev, camera };
   }
 
+  // Endless forest: the block of tiles around the player is rebuilt when they cross a tile edge.
+  let trees: Tree[] = [];
+  let tileKey = "";
+  const refreshTiles = (x: number, z: number) => {
+    const key = `${tileOf(x, tileCfg.tileSize)},${tileOf(z, tileCfg.tileSize)}`;
+    if (key === tileKey) return;
+    tileKey = key;
+    trees = treesAround(x, z, tileCfg);
+    setTrees(trees);
+  };
+  refreshTiles(camera.position.x, camera.position.z);
+
   engine.runRenderLoop(() => {
-    if (!paused) {
+    if (!(menuPaused || rotatePaused)) {
       const dt = Math.min(engine.getDeltaTime() / 1000, 0.1);
-      const moving = Vector3.DistanceSquared(camera.position, last) > 1e-6;
-      last = camera.position.clone();
+
+      // Move: arrows/WASD or one-thumb touch, then slide around any trunks.
+      const pose = { x: camera.position.x, z: camera.position.z, yaw: camera.rotation.y };
+      const before = { x: pose.x, z: pose.z };
+      const { input, turnDegPerSecond } = inputs.read();
+      stepPlayer(pose, input, dt, turnDegPerSecond, tuning);
+      resolveTrunks(pose, trees, tuning.world.trunkRadius, tuning.world.playerRadius);
+      camera.position.x = pose.x;
+      camera.position.z = pose.z;
+      camera.rotation.y = pose.yaw;
+      refreshTiles(pose.x, pose.z);
+      ground.position.x = pose.x;
+      ground.position.z = pose.z;
+      const moving = Math.hypot(pose.x - before.x, pose.z - before.z) > 1e-4;
 
       // Keep the view near the horizon: clamp pitch, and drift back to level
       // when the player isn't dragging, so newcomers never end up staring at the ground.
       camera.rotation.x = Math.max(-pitchLimit, Math.min(pitchLimit, camera.rotation.x));
       if (!dragging) camera.rotation.x *= Math.exp(-dt * (3 / tuning.controls.pitchLevelSeconds));
 
-      const listener: Listener = { x: camera.position.x, z: camera.position.z, yaw: camera.rotation.y };
+      const listener: Listener = { x: pose.x, z: pose.z, yaw: pose.yaw };
 
       // Gaze check: facing a voice makes it jump behind you and spikes Distress.
       const chased = gaze.update(dt, listener, audio.voices.emitters);
@@ -163,9 +205,12 @@ async function start(options: BeginOptions): Promise<void> {
       if (dev.override) state.distress = dev.distress;
       audio.update(dt, listener, state.distress);
 
-      // Placeholder VisualDirector: visibility 30 m at calm → 12 m at peak.
-      const visibility = 30 - (18 * state.distress) / 100;
-      scene.fogDensity = 2 / visibility;
+      // VisualDirector (placeholder): fog, sky and ambient light follow Distress.
+      const vis = visualParams(state.distress, tuning, dev.brightness);
+      scene.fogDensity = vis.fogDensity;
+      scene.fogColor = new Color3(...vis.sky);
+      scene.clearColor = new Color4(...vis.sky, 1);
+      light.intensity = vis.ambient;
 
       dev.readout.distress = state.distress;
       dev.readout.light = state.light;

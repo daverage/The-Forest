@@ -55,7 +55,11 @@
   },
   "world": {
     "tileSize": 40,
-    "tilesPerSide": 3
+    "tilesPerSide": 3,
+    "treesPerTile": 45,
+    "trunkRadius": 0.25,
+    "playerRadius": 0.4,
+    "trunkHeight": 12
   },
   "voices": {
     "gapMaxSeconds": 8,
@@ -111,16 +115,44 @@
     "staticMaxScreenFraction": 0.4,
     "staticUpdateHz": 8,
     "staticMaxContrast": 0.15,
-    "minRampSeconds": 1
+    "minRampSeconds": 1,
+    "brightness": 1,
+    "skyCalm": [
+      0.22,
+      0.29,
+      0.33
+    ],
+    "skyPeak": [
+      0.09,
+      0.11,
+      0.14
+    ],
+    "ambientCalm": 1.0,
+    "ambientPeak": 0.6,
+    "visibilityCalm": 38,
+    "visibilityPeak": 16,
+    "groundColor": [
+      0.22,
+      0.2,
+      0.17
+    ],
+    "trunkColor": [
+      0.3,
+      0.28,
+      0.26
+    ]
   },
   "controls": {
     "$comment": "Defaults assume the player has never played a video game (Simple controls).",
-    "walkSpeed": 1.4,
-    "runSpeed": 2.8,
+    "walkSpeed": 1.8,
+    "runSpeed": 3.2,
     "turnDegreesPerSecond": 90,
     "pitchLimitDegrees": 35,
     "pitchLevelSeconds": 2,
     "idleHintSeconds": 10,
-    "assistedFollowDefault": true
+    "assistedFollowDefault": true,
+    "touchTurnMaxDegPerSecond": 150,
+    "touchFullDeflectionFraction": 0.18,
+    "touchDeadzonePx": 10
   }
 }

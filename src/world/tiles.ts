@@ -1,0 +1,80 @@
+/**
+ * Endless forest (GDD: Mechanics → Endless forest). The world is a grid of
+ * 40 m tiles; only a block around the player exists, and trees for each tile
+ * are generated deterministically from the tile's coordinates, so tiles that
+ * scroll out of view simply vanish and new ones appear ahead. There is no edge.
+ * Pure TypeScript (no Babylon), tested in Node.
+ */
+import { createRng } from "../audio/rng";
+
+export interface Tree {
+  x: number;
+  z: number;
+  /** Trunk scale multiplier (thickness), 0.8–1.3. */
+  scale: number;
+}
+
+export interface TileConfig {
+  tileSize: number;
+  treesPerTile: number;
+  /** Keep this radius around the world origin clear at the start. */
+  clearingRadius: number;
+}
+
+export function tileOf(v: number, tileSize: number): number {
+  return Math.floor(v / tileSize);
+}
+
+function hashTile(cx: number, cz: number, seed: number): number {
+  let h = (Math.imul(cx, 374761393) + Math.imul(cz, 668265263) + Math.imul(seed, 2147483647)) | 0;
+  h = Math.imul(h ^ (h >>> 13), 1274126177);
+  return (h ^ (h >>> 16)) >>> 0;
+}
+
+export function treesForTile(cx: number, cz: number, cfg: TileConfig, seed = 1): Tree[] {
+  const rng = createRng(hashTile(cx, cz, seed));
+  const trees: Tree[] = [];
+  for (let i = 0; i < cfg.treesPerTile; i++) {
+    const x = (cx + rng()) * cfg.tileSize;
+    const z = (cz + rng()) * cfg.tileSize;
+    const scale = 0.8 + rng() * 0.5;
+    if (Math.hypot(x, z) < cfg.clearingRadius) continue;
+    trees.push({ x, z, scale });
+  }
+  return trees;
+}
+
+/** Trees in the (2r+1)² block of tiles centred on the player's tile. */
+export function treesAround(px: number, pz: number, cfg: TileConfig, radiusTiles = 1, seed = 1): Tree[] {
+  const cx = tileOf(px, cfg.tileSize);
+  const cz = tileOf(pz, cfg.tileSize);
+  const out: Tree[] = [];
+  for (let dx = -radiusTiles; dx <= radiusTiles; dx++)
+    for (let dz = -radiusTiles; dz <= radiusTiles; dz++) out.push(...treesForTile(cx + dx, cz + dz, cfg, seed));
+  return out;
+}
+
+/**
+ * Push the player out of any trunk they overlap. Because it only removes the
+ * part of the movement that goes into the trunk, the player slides around trees
+ * instead of stopping dead (GDD: Accessibility, "no getting stuck").
+ */
+export function resolveTrunks(
+  pos: { x: number; z: number },
+  trees: readonly Tree[],
+  trunkRadius: number,
+  playerRadius: number,
+): void {
+  for (let pass = 0; pass < 2; pass++) {
+    for (const t of trees) {
+      const r = trunkRadius * t.scale + playerRadius;
+      const dx = pos.x - t.x;
+      const dz = pos.z - t.z;
+      const d2 = dx * dx + dz * dz;
+      if (d2 >= r * r) continue;
+      const d = Math.sqrt(d2) || 1e-6;
+      pos.x = t.x + (dx / d) * r;
+      pos.z = t.z + (dz / d) * r;
+    }
+  }
+}

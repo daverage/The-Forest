@@ -1,0 +1,35 @@
+// Packages dist/ for hosting as a single-page Claude artifact:
+//   npm run build && node tools/package-artifact.mjs <output-dir>
+// Writes <output-dir>/index.html (body markup + inlined CSS + script tags, no
+// <html>/<head>), copies the JS chunks without source maps, and prints the
+// `files` list to pass to the Artifact tool.
+import { cpSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+
+const out = process.argv[2];
+if (!out) throw new Error("usage: node tools/package-artifact.mjs <output-dir>");
+
+const dist = "dist";
+const html = readFileSync(join(dist, "index.html"), "utf8");
+const assets = readdirSync(join(dist, "assets"));
+const cssFile = assets.find((f) => f.endsWith(".css"));
+const css = readFileSync(join(dist, "assets", cssFile), "utf8");
+if (css.includes("url(")) throw new Error("CSS references files; inline them first");
+
+const head = html.match(/<head>([\s\S]*?)<\/head>/)[1];
+const tags = [...head.matchAll(/<script type="module"[^>]*><\/script>|<link rel="modulepreload"[^>]*>/g)].map((m) => m[0]);
+
+rmSync(out, { recursive: true, force: true });
+mkdirSync(join(out, "assets"), { recursive: true });
+writeFileSync(
+  join(out, "index.html"),
+  `<title>The Forest</title>\n<style>\n${css}\n</style>\n<canvas id="scene" aria-hidden="true"></canvas>\n<div id="ui" role="application"></div>\n${tags.join("\n")}\n`,
+);
+
+const files = [];
+for (const f of assets.filter((f) => f.endsWith(".js"))) {
+  const src = readFileSync(join(dist, "assets", f), "utf8").replace(/^\/\/# sourceMappingURL=.*$/gm, "");
+  writeFileSync(join(out, "assets", f), src);
+  files.push({ path: `assets/${f}` });
+}
+console.log(JSON.stringify(files));
