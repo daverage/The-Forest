@@ -1,7 +1,7 @@
 /**
- * Dev-only tuning panel (Tweakpane). Imported dynamically behind
- * import.meta.env.DEV so it never ships in production builds.
- * Use it to drive Distress by hand and to decide what "peak" really is.
+ * Tuning panel (Tweakpane) for testing. Loaded on demand: always in dev
+ * builds, and in production only when the player ticks "Show tuning panel" on
+ * the title screen. Use it to drive Distress by hand and to decide what "peak" really is.
  */
 import { Pane } from "tweakpane";
 import type { IntensityName } from "../state/intensity";
@@ -23,7 +23,7 @@ export function createDevPanel(
   const container = document.createElement("div");
   container.style.cssText = "position:fixed;right:8px;bottom:8px;width:260px;z-index:5;";
   document.body.appendChild(container);
-  const pane = new Pane({ title: "Dev tuning (dev builds only)", container });
+  const pane = new Pane({ title: "Tuning panel (for testing)", container });
   pane.addBinding(params, "override", { label: "hold Distress" });
   pane.addBinding(params, "distress", { min: 0, max: 100, step: 1 });
   pane

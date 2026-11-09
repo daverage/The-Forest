@@ -106,3 +106,14 @@ button:focus-visible {
 }
 .aftercare .panel { background: rgba(255, 255, 255, 0.7); }
 .aftercare a { color: #2b3a2a; }
+
+.panel.title { max-height: calc(100% - 2rem); overflow-y: auto; }
+.intensity { border: 1px solid var(--muted); border-radius: 8px; margin: 1rem 0; padding: 0.75rem 1rem; }
+.intensity legend { padding: 0 0.4rem; }
+.intensity label { display: flex; gap: 0.6rem; align-items: flex-start; padding: 0.35rem 0; min-height: 44px; cursor: pointer; }
+.button {
+  display: inline-flex; align-items: center; padding: 0.75rem 1.25rem; min-height: 44px; box-sizing: border-box;
+  border: 1px solid var(--muted); border-radius: 8px; color: var(--fg); text-decoration: none;
+}
+.button:hover, .button:focus-visible { background: var(--muted); color: var(--bg); }
+.dev { display: block; margin-top: 0.5rem; }

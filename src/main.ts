@@ -27,7 +27,7 @@ import type { Listener } from "./audio/VoiceDirector";
 import { GazeChecker } from "./player/gaze";
 import { createHud } from "./ui/hud";
 import type { DevParams } from "./ui/devPanel";
-import { showTitle } from "./ui/title";
+import { showTitle, type BeginOptions } from "./ui/title";
 
 const canvas = document.getElementById("scene") as HTMLCanvasElement;
 const engine = new Engine(canvas, true, { stencil: false, audioEngine: false });
@@ -87,7 +87,7 @@ function createForest(): { scene: Scene; camera: UniversalCamera } {
   return { scene, camera };
 }
 
-async function start(): Promise<void> {
+async function start(options: BeginOptions): Promise<void> {
   const ui = document.getElementById("ui")!;
   // Phones cap voices at 4 whatever the intensity (GDD: Audio, Mobile limits).
   const platform: Platform = window.matchMedia("(pointer: coarse)").matches ? "mobile" : "desktop";
@@ -95,7 +95,7 @@ async function start(): Promise<void> {
     capForPlatform(INTENSITY_PRESETS[name], platform, tuning.audio.maxVoicesMobile);
 
   const { scene, camera } = createForest();
-  const state = new StateModel(intensityFor("standard"));
+  const state = new StateModel(intensityFor(options.intensity));
   const audio = new AudioDirector(state.intensity, tuning);
   // The start button is the user gesture that unlocks Web Audio (GDD: Mobile limits).
   await audio.init(camera);
@@ -129,11 +129,11 @@ async function start(): Promise<void> {
   const dev: DevParams = {
     override: false,
     distress: 50,
-    intensity: "standard",
+    intensity: options.intensity,
     peakDistress: tuning.safety.peakDistress,
     readout: { distress: 0, light: 0, voices: 0 },
   };
-  if (import.meta.env.DEV) {
+  if (import.meta.env.DEV || options.devPanel) {
     const { createDevPanel } = await import("./ui/devPanel");
     createDevPanel(dev, (name) => {
       state.intensity = intensityFor(name);
@@ -176,4 +176,4 @@ async function start(): Promise<void> {
 }
 
 window.addEventListener("resize", () => engine.resize());
-showTitle(document.getElementById("ui")!, { onBegin: () => void start() });
+showTitle(document.getElementById("ui")!, { onBegin: (options) => void start(options) });
