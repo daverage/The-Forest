@@ -283,14 +283,18 @@ export class GuideModel {
   private async loadPremade(model: NonNullable<(typeof MODELS)[GuideId]>, height: number): Promise<void> {
     try {
       const [{ ImportMeshAsync }] = await Promise.all([import("@babylonjs/core/Loading/sceneLoader"), import("@babylonjs/loaders/glTF/glTFFileLoader")]);
-      // Some static hosts (including the preview host) do not serve .glb, so a copy named .glb.txt is tried as well.
+      // Some static hosts (including the preview host) do not serve .glb, so a base64 copy (.glb.b64.txt) is tried too.
       let result: Awaited<ReturnType<typeof ImportMeshAsync>> | null = null;
-      for (const name of [model.file, `${model.file}.txt`]) {
+      const url = new URL(model.file, document.baseURI).href;
+      try {
+        result = await ImportMeshAsync(url, this.scene, { pluginExtension: ".glb" });
+      } catch {
         try {
-          result = await ImportMeshAsync(new URL(name, document.baseURI).href, this.scene, { pluginExtension: ".glb" });
-          break;
+          const text = await (await fetch(`${url}.b64.txt`)).text();
+          const bytes = Uint8Array.from(atob(text.trim()), (c) => c.charCodeAt(0));
+          result = await ImportMeshAsync(bytes, this.scene, { pluginExtension: ".glb" });
         } catch {
-          /* try the next name */
+          /* the built animal stays */
         }
       }
       if (!result) return;

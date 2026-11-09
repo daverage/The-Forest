@@ -44,10 +44,10 @@ for (const rel of [...walk("audio"), ...walk("textures"), ...walk("models")]) {
   mkdirSync(join(out, rel, ".."), { recursive: true });
   copyFileSync(join(dist, rel), join(out, rel));
   files.push({ path: rel.split("\\").join("/") });
-  // The preview host does not serve .glb: also publish each model as .glb.txt (the game tries both names).
+  // The preview host does not serve .glb: also publish each model as base64 text, .glb.b64.txt (the game tries both).
   if (rel.endsWith(".glb")) {
-    copyFileSync(join(dist, rel), join(out, `${rel}.txt`));
-    files.push({ path: `${rel.split("\\").join("/")}.txt` });
+    writeFileSync(join(out, `${rel}.b64.txt`), readFileSync(join(dist, rel)).toString("base64"));
+    files.push({ path: `${rel.split("\\").join("/")}.b64.txt` });
   }
 }
 console.log(JSON.stringify(files));
