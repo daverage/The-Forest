@@ -5,6 +5,8 @@
  * instanced mesh, so the whole world is a handful of draw calls. All of it is decoration: only trunks collide.
  */
 import { CreateCylinder } from "@babylonjs/core/Meshes/Builders/cylinderBuilder";
+import { ParticleSystem } from "@babylonjs/core/Particles/particleSystem";
+import { VertexData } from "@babylonjs/core/Meshes/mesh.vertexData";
 import { CreateDisc } from "@babylonjs/core/Meshes/Builders/discBuilder";
 import { CreatePlane } from "@babylonjs/core/Meshes/Builders/planeBuilder";
 import { CreateGround } from "@babylonjs/core/Meshes/Builders/groundBuilder";
@@ -15,7 +17,7 @@ import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial";
 import { DynamicTexture } from "@babylonjs/core/Materials/Textures/dynamicTexture";
 import { Texture } from "@babylonjs/core/Materials/Textures/texture";
 import { DirectionalLight } from "@babylonjs/core/Lights/directionalLight";
-import { Color3 } from "@babylonjs/core/Maths/math.color";
+import { Color3, Color4 } from "@babylonjs/core/Maths/math.color";
 import { Matrix, Quaternion, Vector3 } from "@babylonjs/core/Maths/math.vector";
 import type { Scene } from "@babylonjs/core/scene";
 import type { Tuning } from "../state/StateModel";
@@ -191,6 +193,13 @@ export class Scenery {
   private readonly logs: Instanced;
   private readonly grass: Instanced;
   private readonly flowers: Instanced;
+  private readonly stems: Instanced;
+  private readonly hills: Mesh;
+  private readonly hillsMat: StandardMaterial;
+  private readonly sunGlow: Mesh;
+  private readonly sunGlowMat: StandardMaterial;
+  private readonly motes: ParticleSystem;
+  private readonly moteAnchor = new Vector3();
   private readonly period: number;
 
   constructor(scene: Scene, private readonly tuning: Tuning) {
@@ -401,19 +410,69 @@ export class Scenery {
     logMesh.material = litMaterial(scene, "log");
     this.logs = new Instanced(logMesh);
 
-    // Meadow: grass tufts (three-sided spikes) and flowers.
-    const grassMesh = CreateCylinder("grass", { height: 0.36, diameterBottom: 0.12, diameterTop: 0, tessellation: 3 }, scene);
+    // Meadow: grass clumps (a fan of five blades each, so the grass reads as grass and not as scattered cones), and flowers on stems.
+    const blades: Mesh[] = [];
+    for (let i = 0; i < 5; i++) {
+      const blade = CreateCylinder(`blade${i}`, { height: 0.7, diameterBottom: 0.09, diameterTop: 0, tessellation: 3 }, scene);
+      blade.bakeTransformIntoVertices(Matrix.Translation(0, 0.35, 0));
+      blade.rotation.x = 0.18 + 0.12 * (i % 3); // each leans out a little, a different way
+      blade.rotation.y = (i / 5) * Math.PI * 2 + i * 0.6;
+      blade.bakeCurrentTransformIntoVertices();
+      blades.push(blade);
+    }
+    const grassMesh = Mesh.MergeMeshes(blades, true, true) as Mesh;
+    grassMesh.name = "grass";
     const grassMat = litMaterial(scene, "grass");
     new WindPlugin(grassMat, sc.wind.grassAmount, sc.wind.speed * 1.4);
-    grassMat.emissiveColor = new Color3(0.06, 0.1, 0.04);
+    grassMat.emissiveColor = new Color3(0.08, 0.12, 0.05);
     grassMesh.material = grassMat;
     this.grass = new Instanced(grassMesh);
-    const flowerMesh = CreateSphere("flower", { diameter: 0.18, segments: 4 }, scene);
+    const stemMesh = CreateCylinder("stem", { height: 0.42, diameterBottom: 0.025, diameterTop: 0.015, tessellation: 4 }, scene);
+    stemMesh.bakeTransformIntoVertices(Matrix.Translation(0, 0.21, 0));
+    const stemMat = litMaterial(scene, "stemMat");
+    new WindPlugin(stemMat, sc.wind.grassAmount * 0.8, sc.wind.speed * 1.3);
+    stemMat.emissiveColor = new Color3(0.05, 0.1, 0.03);
+    stemMesh.material = stemMat;
+    this.stems = new Instanced(stemMesh);
+    const flowerMesh = CreateSphere("flower", { diameter: 0.17, segments: 5 }, scene);
+    flowerMesh.scaling.y = 0.6; // a flat-topped bloom
+    flowerMesh.bakeCurrentTransformIntoVertices();
     const flowerMat = litMaterial(scene, "flowerMat");
-    flowerMat.emissiveColor = new Color3(0.25, 0.25, 0.25);
+    flowerMat.emissiveColor = new Color3(0.3, 0.3, 0.3);
+    new WindPlugin(flowerMat, sc.wind.grassAmount * 0.8, sc.wind.speed * 1.3);
     flowerMesh.material = flowerMat;
     this.flowers = new Instanced(flowerMesh);
-    for (const i of [this.ferns, this.rocks, this.logs, this.grass, this.flowers, this.stumps, ...Object.values(this.crownMeshes)]) i.mesh.setEnabled(false);
+
+    // Rolling hills far away, so the meadow has a horizon with depth in it. They follow the player (they are very far).
+    const ring = sc.hills.segments;
+    const pos: number[] = [];
+    const idx: number[] = [];
+    for (let i = 0; i <= ring; i++) {
+      const a = (i / ring) * Math.PI * 2;
+      const h = sc.hills.height * (0.55 + 0.3 * Math.sin(a * 3 + 0.7) + 0.25 * Math.sin(a * 7 + 2.1) + 0.12 * Math.sin(a * 13));
+      for (const [r, y] of [[sc.hills.radius + 40, -2], [sc.hills.radius, h * 0.6], [sc.hills.radius - 35, 0]] as const) pos.push(Math.sin(a) * r, y, Math.cos(a) * r);
+    }
+    for (let i = 0; i < ring; i++) {
+      const o = i * 3;
+      idx.push(o, o + 3, o + 1, o + 1, o + 3, o + 4, o + 1, o + 4, o + 2, o + 2, o + 4, o + 5);
+    }
+    const vd = new VertexData();
+    vd.positions = pos;
+    vd.indices = idx;
+    vd.normals = [];
+    VertexData.ComputeNormals(pos, idx, vd.normals);
+    this.hills = new Mesh("hills", scene);
+    vd.applyToMesh(this.hills);
+    this.hillsMat = new StandardMaterial("hillsMat", scene);
+    this.hillsMat.diffuseColor = Color3.FromArray(sc.hills.color);
+    this.hillsMat.specularColor = Color3.Black();
+    this.hillsMat.backFaceCulling = false;
+    this.hills.material = this.hillsMat;
+    this.hills.isPickable = false;
+    this.hills.alwaysSelectAsActiveMesh = true;
+    this.hills.setEnabled(false);
+
+    for (const i of [this.ferns, this.rocks, this.logs, this.grass, this.flowers, this.stems, this.stumps, ...Object.values(this.crownMeshes)]) i.mesh.setEnabled(false);
 
     // Sky dome and sun: invisible in the forest, fading in with the meadow.
     this.skyMat = new StandardMaterial("sky", scene);
@@ -432,6 +491,8 @@ export class Scenery {
     this.sky.isPickable = false;
     this.sky.renderingGroupId = 0;
     this.sky.setEnabled(false);
+    // The sky dome and the sun are drawn first among the see-through things, so the meadow floor (also fading in) always sits in front of them.
+    this.sky.alphaIndex = 1;
 
     const el = (sc.sunElevationDegrees * Math.PI) / 180;
     const az = (sc.sunAzimuthDegrees * Math.PI) / 180;
@@ -448,6 +509,63 @@ export class Scenery {
     this.sunDisc.position = dir.scale(sc.skyRadius * 0.9);
     this.sunDisc.isPickable = false;
     this.sunDisc.setEnabled(false);
+    this.sunDisc.alphaIndex = 2;
+    // A soft glow round the sun: a big additive radial gradient that always faces the camera.
+    const glowTex = new DynamicTexture("sunGlowTex", 128, scene, true);
+    const gctx = glowTex.getContext();
+    const gg = gctx.createRadialGradient(64, 64, 0, 64, 64, 64);
+    gg.addColorStop(0, "rgba(255,244,214,1)");
+    gg.addColorStop(0.25, "rgba(255,230,170,0.55)");
+    gg.addColorStop(1, "rgba(255,220,150,0)");
+    gctx.fillStyle = gg;
+    gctx.fillRect(0, 0, 128, 128);
+    glowTex.update();
+    glowTex.hasAlpha = true;
+    this.sunGlowMat = new StandardMaterial("sunGlow", scene);
+    this.sunGlowMat.disableLighting = true;
+    this.sunGlowMat.fogEnabled = false;
+    this.sunGlowMat.emissiveTexture = glowTex;
+    this.sunGlowMat.opacityTexture = glowTex;
+    this.sunGlowMat.alphaMode = 1;
+    this.sunGlowMat.alpha = 0;
+    this.sunGlowMat.backFaceCulling = false;
+    this.sunGlow = CreatePlane("sunGlow", { size: sc.sunSize * 7 }, scene);
+    this.sunGlow.material = this.sunGlowMat;
+    this.sunGlow.billboardMode = Mesh.BILLBOARDMODE_ALL;
+    this.sunGlow.infiniteDistance = true;
+    this.sunGlow.position = dir.scale(sc.skyRadius * 0.88);
+    this.sunGlow.isPickable = false;
+    this.sunGlow.setEnabled(false);
+    this.sunGlow.alphaIndex = 3;
+
+    // Drifting motes of pollen in the sunlight: a few dozen soft specks, only in the meadow.
+    const moteTex = new DynamicTexture("moteTex", 32, scene, true);
+    const mctx = moteTex.getContext();
+    const mg = mctx.createRadialGradient(16, 16, 0, 16, 16, 16);
+    mg.addColorStop(0, "rgba(255,250,225,1)");
+    mg.addColorStop(1, "rgba(255,250,225,0)");
+    mctx.fillStyle = mg;
+    mctx.fillRect(0, 0, 32, 32);
+    moteTex.update();
+    this.motes = new ParticleSystem("motes", sc.motes.count, scene);
+    this.motes.particleTexture = moteTex;
+    this.motes.emitter = this.moteAnchor;
+    this.motes.minEmitBox = new Vector3(-sc.motes.radius, 0.3, -sc.motes.radius);
+    this.motes.maxEmitBox = new Vector3(sc.motes.radius, 4.5, sc.motes.radius);
+    this.motes.direction1 = new Vector3(-0.15, 0.05, -0.15);
+    this.motes.direction2 = new Vector3(0.15, 0.2, 0.15);
+    this.motes.minLifeTime = 7;
+    this.motes.maxLifeTime = 12;
+    this.motes.minSize = 0.04;
+    this.motes.maxSize = 0.11;
+    this.motes.minEmitPower = 0.3;
+    this.motes.maxEmitPower = 0.8;
+    this.motes.emitRate = sc.motes.count / 9;
+    this.motes.blendMode = ParticleSystem.BLENDMODE_ADD;
+    this.motes.color1 = new Color4(1, 0.96, 0.8, 0.7);
+    this.motes.color2 = new Color4(1, 0.9, 0.6, 0.5);
+    this.motes.colorDead = new Color4(1, 0.9, 0.6, 0);
+    this.motes.gravity = new Vector3(0, 0.02, 0);
 
     this.sun = new DirectionalLight("sun", dir.scale(-1), scene);
     this.sun.intensity = 0;
@@ -534,8 +652,10 @@ export class Scenery {
         crowns.snag.push({ m: crown(look.height, 1), c: tint(sc.snag.color, k, 0.3) });
       } else {
         trunks.push({ m: trunk, c: tint(this.tinted(sc.conifertrunkColor, this.means.bark), k, sc.trunkColorVariation) });
-        if (kind === "spruce") crowns.spruce.push({ m: crown(look.height * (0.9 + 0.25 * k), 0.95), c: tint(sc.spruce.color, 1 - k, sc.crownColorVariation) });
-        else if (kind === "fir") crowns.fir.push({ m: crown(look.height * (0.85 + 0.3 * k), 0.95), c: tint(sc.crownColor, 1 - k, sc.crownColorVariation) });
+        // The far tree line is a soft blue-green, so the meadow's horizon is gentle and not a black fence.
+        const far = i >= farFrom;
+        if (kind === "spruce") crowns.spruce.push({ m: crown(look.height * (0.9 + 0.25 * k), 0.95), c: far ? tint(sc.treeLineColor, k, 0.3) : tint(sc.spruce.color, 1 - k, sc.crownColorVariation) });
+        else if (kind === "fir") crowns.fir.push({ m: crown(look.height * (0.85 + 0.3 * k), 0.95), c: far ? tint(sc.treeLineColor, 1 - k, 0.3) : tint(sc.crownColor, 1 - k, sc.crownColorVariation) });
         else crowns.pine.push({ m: crown(look.height * sc.pine.trunkHeightScale, 1), c: tint(sc.pine.color, 1 - k, sc.crownColorVariation) });
       }
     });
@@ -578,12 +698,13 @@ export class Scenery {
 
   setGrass(tufts: readonly Tuft[]): void {
     const colors = this.tuning.scenery.grassColors;
-    this.grass.set(tufts.map((t) => ({ m: at(t.x, 0.18 * t.scale, t.z, t.scale, t.scale * 1.1, t.scale, t.rot), c: colors[Math.floor(t.shade * colors.length) % colors.length] })));
+    this.grass.set(tufts.map((t) => ({ m: at(t.x, 0, t.z, t.scale, t.scale * (0.8 + 0.7 * t.shade), t.scale, t.rot), c: colors[Math.floor(t.shade * colors.length) % colors.length] })));
   }
 
   setFlowers(flowers: readonly Flower[]): void {
-    const palette: Rgb[] = [[1, 0.9, 0.3], [1, 1, 1], [1, 0.6, 0.75], [0.75, 0.65, 1], [1, 0.6, 0.3]];
-    this.flowers.set(flowers.map((f) => ({ m: at(f.x, 0.14 * f.size, f.z, f.size, f.size, f.size), c: palette[Math.floor(f.hue * palette.length) % palette.length] })));
+    const palette: Rgb[] = [[1, 0.85, 0.2], [1, 1, 1], [1, 0.5, 0.7], [0.65, 0.55, 1], [1, 0.5, 0.2], [0.95, 0.3, 0.3]];
+    this.stems.set(flowers.map((f) => ({ m: at(f.x, 0, f.z, f.size, f.size * 1.1, f.size), c: [0.2, 0.5, 0.18] })));
+    this.flowers.set(flowers.map((f) => ({ m: at(f.x, 0.44 * f.size * 1.1, f.z, f.size * 1.5, f.size * 1.5, f.size * 1.5), c: palette[Math.floor(f.hue * palette.length) % palette.length] })));
   }
 
   /** Every frame: the wind's clock, the shadows' fade into the meadow, and the light shafts (Light above the tuning level, desktop only). */
@@ -616,11 +737,21 @@ export class Scenery {
     const on = field > 0.02;
     this.meadow.setEnabled(on);
     this.ground.setEnabled(field < 0.97); // fully in the meadow, the forest floor is hidden under it
-    this.meadowMat.alpha = field;
+    this.meadowMat.alpha = field > 0.995 ? 1 : field; // fully opaque once the meadow is all there
     this.sky.setEnabled(on);
     this.sunDisc.setEnabled(on);
     this.skyMat.alpha = field;
     this.sunDiscMat.alpha = field * field;
+    this.sunGlow.setEnabled(on);
+    this.sunGlowMat.alpha = field * field * 0.9;
+    this.hills.setEnabled(on);
+    this.hills.position.x = x;
+    this.hills.position.z = z;
+    this.hillsMat.diffuseColor.copyFromFloats(this.tuning.scenery.hills.color[0] * (0.5 + 0.5 * field), this.tuning.scenery.hills.color[1] * (0.5 + 0.5 * field), this.tuning.scenery.hills.color[2] * (0.5 + 0.5 * field));
+    this.moteAnchor.set(x, 0, z);
+    const wantMotes = field > 0.4 && !this.reducedMotion;
+    if (wantMotes && !this.motes.isStarted()) this.motes.start();
+    else if (!wantMotes && this.motes.isStarted()) this.motes.stop();
     this.sun.intensity = this.tuning.scenery.sunLightIntensity * field;
     this.moon.intensity = this.tuning.scenery.moonIntensity * (1 - field);
   }

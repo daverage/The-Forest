@@ -16,14 +16,14 @@ Every third-party file used in The Forest gets a row here, added in the same com
 | `public/textures/knotted_pine_bark_*.jpg` | https://polyhaven.com/a/knotted_pine_bark | Dimitrios Savva, Poly Haven | CC0 | 2026-11-09 | Shrunk to 256 px, JPEG; diffuse and normal map; conifer trunks |
 | `public/textures/bark_platanus_*.jpg` | https://polyhaven.com/a/bark_platanus | Dimitrios Savva, Poly Haven | CC0 | 2026-11-09 | Shrunk to 256 px, JPEG; diffuse and normal map; birch-like pale trunks |
 | `public/textures/forrest_ground_01_*.jpg` | https://polyhaven.com/a/forrest_ground_01 | Rob Tuytel, Poly Haven | CC0 | 2026-11-09 | Shrunk to 512 px, JPEG; diffuse and normal map; the meadow floor (the asset's own spelling) |
-| `public/models/fox.glb`, `public/models/deer.glb` | https://quaternius.com/packs/ultimateanimatedanimals.html (the pack page states "License CC0"; the files were taken from the npm package `@netforge/asset-library-files` 0.2.0, whose NOTICE records Quaternius as author and CC0 1.0, because Quaternius's own Google Drive download was over its quota) | Quaternius | CC0 | 2026-11-09 | Materials, vertex colours and unused animations removed (kept: Walk and Idle), pieces joined into one mesh, vertex data quantised, by `tools/make-models.mjs`; drawn with the guides' glowing material |
-| `public/models/rabbit.glb` | Supplied by the project owner (rabbit.fbx and rabbit.blend); its License.txt: "Model: Rabbit, Author: Čestmír Dammer, Project: www.kelgar.org, Idea by Rick Hoppmann & Keppu, License: CC0 - Public Domain" | Čestmír Dammer (kelgar.org) | CC0 | 2026-11-09 | Converted from FBX to GLB with Blender (`bpy`); the fur shell, textures and all clips but Running (as Walk) and Sitting.000 (as Idle) removed, joined into one mesh and quantised by `tools/make-models.mjs`; drawn with the guides' glowing material |
+| `public/models/fox.glb` | https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/Fox | PixelMannen (model), tomkranis (rigging and animation), @AsoboStudio and @scurest (glTF conversion) | Model CC0; rigging, animation and conversion **CC-BY 4.0** (credited on the credits screen) | 2026-11-09 | Converted with Blender (`bpy`) by `tools/make-models.py`: textures and materials removed; clips kept Walk and Survey (as Idle); drawn with the guides' glowing material |
+| `public/models/rabbit.glb` | Supplied by the project owner (rabbit.fbx and rabbit.blend); its License.txt: "Model: Rabbit, Author: Čestmír Dammer, Project: www.kelgar.org, Idea by Rick Hoppmann & Keppu, License: CC0 - Public Domain" | Čestmír Dammer (kelgar.org) | CC0 | 2026-11-09 | Converted from FBX to GLB with Blender (`bpy`); the fur shell, textures and all clips but Running (as Walk) and Sitting.000 (as Idle) removed, joined into one mesh and quantised by `tools/make-models.py`; drawn with the guides' glowing material |
 
 ## Software
 
 | Package | Licence |
 | --- | --- |
-| [glTF-Transform](https://gltf-transform.dev) (`@gltf-transform/core`, `/extensions`, `/functions`) and [meshoptimizer](https://github.com/zeux/meshoptimizer) (dev only) | MIT |
+| [glTF-Transform](https://gltf-transform.dev) (`@gltf-transform/core`, `/extensions`) and [meshoptimizer](https://github.com/zeux/meshoptimizer) (dev only, used to decode the unused Quaternius files); Blender's `bpy` (GPL, a tool only, nothing of it ships) | MIT |
 | [Babylon.js](https://www.babylonjs.com) (`@babylonjs/core`, `@babylonjs/loaders`) | Apache 2.0 |
 | [Vite](https://vite.dev) | MIT |
 | [TypeScript](https://www.typescriptlang.org) | Apache 2.0 |

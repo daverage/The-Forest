@@ -16,7 +16,7 @@ export interface DevParams {
   brightness: number;
   /** Master mix multipliers, to set levels by ear (1 = as designed). */
   mix: { master: number; whispers: number; echo: number; drone: number; strings: number; pad: number; wind: number; night: number; heartbeat: number; rhymes: number; creaks: number };
-  readout: { distress: number; light: number; voices: number; stamina: number; guides: string; phase: string; harmony: number; spread: number; next: string; beacon: number; bpm: number; voiceFiles: number; ambFiles: number; fps: number; quality: number };
+  readout: { distress: number; light: number; voices: number; stamina: number; guides: string; phase: string; harmony: number; spread: number; next: string; beacon: number; bpm: number; voiceFiles: number; ambFiles: number; animals: number; fps: number; quality: number };
 }
 
 export function createDevPanel(
@@ -59,6 +59,7 @@ export function createDevPanel(
   r.addBinding(params.readout, "bpm", { readonly: true, format: (v: number) => v.toFixed(0) });
   r.addBinding(params.readout, "voiceFiles", { readonly: true, format: (v: number) => (v > 0 ? `${v} files` : "synthesised"), label: "voices from" });
   r.addBinding(params.readout, "ambFiles", { readonly: true, format: (v: number) => (v > 0 ? `${v} files` : "synthesised"), label: "effects from" });
+  r.addBinding(params.readout, "animals", { readonly: true, format: (v: number) => `${v} of 3 premade`, label: "animal models" });
   r.addBinding(params.readout, "harmony", { readonly: true, format: (v: number) => v.toFixed(2) });
   r.addBinding(params.readout, "spread", { readonly: true, format: (v: number) => v.toFixed(1) });
   r.addBinding(params.readout, "fps", { readonly: true, format: (v: number) => v.toFixed(0) });

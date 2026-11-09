@@ -63,6 +63,8 @@ export class GuideBehaviour {
   heading = 0;
   alpha = 0;
   moving = false;
+  /** The way it last walked, so its body faces where it is going (a guide never walks backwards). */
+  private moveHeading = 0;
   /** Whether the player is following this guide right now. */
   following = false;
   /** Scales how close the player must be to count as following: 1 with assisted follow (the default), smaller without it. */
@@ -235,7 +237,8 @@ export class GuideBehaviour {
           const tx = ctx.target.x - this.x;
           const tz = ctx.target.z - this.z;
           const d = Math.hypot(tx, tz);
-          const speed = Math.min(ctx.chaseSpeed, d * 3);
+          // Looking back means stopping and turning, like an animal glancing round; it never walks backwards while facing the player.
+          const speed = this.state === "looking" ? 0 : Math.min(ctx.chaseSpeed, d * 3);
           if (speed > 0.05) {
             const ux = tx / d;
             const uz = tz / d;
@@ -251,6 +254,7 @@ export class GuideBehaviour {
               this.z = pos.z;
             }
             this.moving = true;
+            this.moveHeading = Math.atan2(dir.x, dir.z);
             // Stuck? Judge by how far it got in the direction it was trying to go, over a window of
             // time. Being pushed back and forth between two trunks looks like movement but gains
             // nothing; chasing a slot that is itself moving about does gain ground.
@@ -306,7 +310,7 @@ export class GuideBehaviour {
     }
 
     // Visual facing eases towards the player while looking back, else along the way.
-    const wantFacing = this.state === "looking" ? towardPlayer : ctx.pathHeading;
+    const wantFacing = this.moving ? this.moveHeading : this.state === "looking" ? towardPlayer : ctx.pathHeading;
     this.facing += wrapAngle(wantFacing - this.facing) * Math.min(1, dt * 4);
 
     // Strayed from the whole group for too long: fade away and come back later (relapse is recoverable).

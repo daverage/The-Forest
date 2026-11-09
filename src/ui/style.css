@@ -171,3 +171,8 @@ button:focus-visible {
 .subtitles .line { background: #0a0e10c0; color: #e9ecea; border-radius: 8px; padding: .35rem .8rem; margin-top: .3rem; font-size: 1.05rem; }
 .subtitles .where { color: var(--accent); margin-right: .5rem; white-space: nowrap; }
 .privacy { margin-top: .6rem; }
+
+.end-card { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 1.2rem); transform: translateX(-50%); width: min(30rem, 92vw); text-align: center; pointer-events: auto; z-index: 6; background: #0f1416d9; backdrop-filter: blur(6px); }
+.end-card[hidden] { display: none; }
+.end-card h2 { margin: 0 0 .4rem; font-weight: 400; }
+.end-card .actions { justify-content: center; margin: 1rem 0 0; }

@@ -19,10 +19,9 @@ import type { GuideId } from "../state/StateModel";
 
 const MAX_ALPHA = 0.8;
 
-/** Premade, animated models (Quaternius and kelgar.org, CC0: see CREDITS.md). Any guide without one, or whose file fails to load, keeps its built animal. */
+/** Premade, animated models (the Khronos fox and kelgar.org's rabbit: see CREDITS.md; the deer is still built in code). Any guide without one, or whose file fails to load, keeps its built animal. */
 const MODELS: Partial<Record<GuideId, { file: string; walk: string; idle: string; faceBack: boolean }>> = {
   support: { file: "models/fox.glb", walk: "Walk", idle: "Idle", faceBack: false },
-  deer: { file: "models/deer.glb", walk: "Walk", idle: "Idle", faceBack: false },
   rabbit: { file: "models/rabbit.glb", walk: "Walk", idle: "Idle", faceBack: false },
 };
 
@@ -177,6 +176,9 @@ export class GuideModel {
   private clock = 0;
   private readonly rig: Rig;
   private swing = 0;
+  private lastX = Number.NaN;
+  private lastZ = Number.NaN;
+  private speed = 0;
   private readonly id: GuideId;
   private readonly figure: TransformNode;
   private premade: { walk: import("@babylonjs/core/Animations/animationGroup").AnimationGroup | null; idle: import("@babylonjs/core/Animations/animationGroup").AnimationGroup | null; playing: string } | null = null;
@@ -187,6 +189,7 @@ export class GuideModel {
     id: GuideId,
     height: number,
     private readonly beaconCfg: { haloScale: number; beamHeight: number; beamAlpha: number; beamWidth: number },
+    private readonly beaconCfgWalk: Partial<Record<GuideId, number>> = {},
   ) {
     const look = LOOKS[id];
     this.id = id;
@@ -281,22 +284,34 @@ export class GuideModel {
     if (model) void this.loadPremade(model, height);
   }
 
+  /** The walk cycle's speed so that its feet match the speed over the ground (the model's own pace is in tuning.guides.premadeWalkSpeed). */
+  private walkRatio(): number {
+    const pace = this.beaconCfgWalk[this.id] ?? 1.2;
+    return Math.min(2.5, Math.max(0.3, this.speed / pace));
+  }
+
+  /** True once the premade animal has replaced the built one (the tuning panel shows this, so a phone can be checked). */
+  get usingPremade(): boolean {
+    return this.premade !== null;
+  }
+
   /** Swap the built animal for a premade, animated one, drawn with the same glowing material. */
   private async loadPremade(model: NonNullable<(typeof MODELS)[GuideId]>, height: number): Promise<void> {
     try {
-      const [{ ImportMeshAsync }] = await Promise.all([import("@babylonjs/core/Loading/sceneLoader"), import("@babylonjs/loaders/glTF/glTFFileLoader")]);
+      const [{ ImportMeshAsync }] = await Promise.all([import("@babylonjs/core/Loading/sceneLoader"), import("@babylonjs/loaders/glTF/2.0/glTFLoader")]);
       // Some static hosts (including the preview host) do not serve .glb, so a base64 copy (.glb.b64.txt) is tried too.
       let result: Awaited<ReturnType<typeof ImportMeshAsync>> | null = null;
       const url = new URL(model.file, document.baseURI).href;
       try {
         result = await ImportMeshAsync(url, this.scene, { pluginExtension: ".glb" });
-      } catch {
+      } catch (first) {
+        console.warn(`Premade model ${url} did not load directly:`, first);
         try {
           const text = await (await fetch(`${url}.b64.txt`)).text();
           const bytes = Uint8Array.from(atob(text.trim()), (c) => c.charCodeAt(0));
           result = await ImportMeshAsync(bytes, this.scene, { pluginExtension: ".glb" });
-        } catch {
-          /* the built animal stays */
+        } catch (second) {
+          console.warn(`Premade model ${url} did not load from the base64 copy either; the built animal stays:`, second);
         }
       }
       if (!result) return;
@@ -323,8 +338,8 @@ export class GuideModel {
       const find = (name: string) => groups.find((g) => g.name.toLowerCase() === name.toLowerCase()) ?? null;
       this.premade = { walk: find(model.walk), idle: find(model.idle), playing: "" };
       this.figure.setEnabled(false); // the built animal gives way
-    } catch {
-      /* the built animal stays */
+    } catch (error) {
+      console.warn("Premade model failed; the built animal stays:", error);
     }
   }
 
@@ -334,6 +349,10 @@ export class GuideModel {
     this.root.setEnabled(g.visible);
     if (!g.visible) return;
     this.clock += dt;
+    // How fast it is really moving, so the walk cycle matches the ground it covers (a cycle at the wrong speed looks like gliding).
+    if (!Number.isNaN(this.lastX) && dt > 0) this.speed += (Math.min(6, Math.hypot(g.x - this.lastX, g.z - this.lastZ) / dt) - this.speed) * Math.min(1, dt * 8);
+    this.lastX = g.x;
+    this.lastZ = g.z;
     const moving = g.moving ? 1 : 0;
     this.swing += (moving - this.swing) * Math.min(1, dt * 5); // the legs ease in and out of walking
     const rabbitHop = this.id === "rabbit";
@@ -342,13 +361,14 @@ export class GuideModel {
     this.root.position.set(g.x, bob, g.z);
     this.root.rotation.y = g.facing;
     if (this.premade) {
-      const want = g.moving ? "walk" : "idle";
+      const want = this.speed > 0.2 ? "walk" : "idle";
       if (this.premade.playing !== want) {
         this.premade.walk?.stop();
         this.premade.idle?.stop();
-        (want === "walk" ? this.premade.walk : this.premade.idle)?.start(true, want === "walk" ? 1.1 : 0.7);
+        (want === "walk" ? this.premade.walk : this.premade.idle)?.start(true, want === "walk" ? this.walkRatio() : 0.7);
         this.premade.playing = want;
       }
+      if (want === "walk" && this.premade.walk) this.premade.walk.speedRatio = this.walkRatio();
       this.root.position.y = 0; // the premade animal does its own bobbing
     }
     for (const leg of this.rig.legs) leg.node.rotation.x = Math.sin(stride + leg.phase) * (rabbitHop ? 0.7 : 0.5) * this.swing;

@@ -23,7 +23,7 @@
   },
   "light": {
     "$comment": "Every guide followed adds perGuideRise, multiplied by (1 + harmony * harmonyBonus): guides in sync lift the light faster. Drains only while no guide is followed.",
-    "perGuideRise": 0.15,
+    "perGuideRise": 0.24,
     "lostGuideDrain": 0.2,
     "harmonyBonus": 1.0
   },
@@ -75,8 +75,8 @@
     "followKeepExtraRadius": 2,
     "intro": {
       "$comment": "The next guide arrives only after the player has followed the guide before it (the one that arrived last) for this long. Only time spent walking after it (at least minAdvanceSpeed m/s along the way) counts; time not following it at all drains the count at lapseDrainPerSecond. Guides never force.",
-      "secondAfterFollowSeconds": 20,
-      "thirdAfterFollowSeconds": 25,
+      "secondAfterFollowSeconds": 12,
+      "thirdAfterFollowSeconds": 15,
       "lapseDrainPerSecond": 2,
       "minAdvanceSpeed": 0.5,
       "newcomerWaitSeconds": 2
@@ -102,12 +102,17 @@
     "followRelief": 0.6,
     "followReliefFloor": 20,
     "unstickFadeSeconds": 1.0,
-    "assistedOffRadiusFactor": 0.7
+    "assistedOffRadiusFactor": 0.7,
+    "premadeWalkSpeed": {
+      "support": 1.0,
+      "rabbit": 1.6,
+      "deer": 1.2
+    }
   },
   "exit": {
     "$comment": "All required: Light held at threshold for holdSeconds, harmony at or above harmonyThreshold, and each guide followed at least once.",
     "lightThreshold": 85,
-    "holdSeconds": 20,
+    "holdSeconds": 8,
     "requireAllGuidesFollowed": true,
     "harmonyThreshold": 0.85
   },
@@ -234,26 +239,26 @@
     "vignetteWeightScale": 5,
     "blurRampSeconds": 1.0,
     "lightVisibility": 60,
-    "fieldVisibility": 140,
+    "fieldVisibility": 230,
     "skyDawn": [
       0.62,
       0.55,
       0.4
     ],
     "skyField": [
-      0.55,
       0.74,
-      0.93
+      0.86,
+      0.96
     ],
     "ambientField": 1.5,
     "groundField": [
-      0.24,
+      0.2,
       0.52,
-      0.13
+      0.12
     ],
     "fieldRampSeconds": 4,
     "lightRampSeconds": 2,
-    "flowersPerTile": 14,
+    "flowersPerTile": 60,
     "pulseSeconds": 4,
     "grade": {
       "$comment": "Colour grade and grain (GDD: Visual responses). Distress desaturates, adds grain and a little contrast; Light and harmony lift all three away; the meadow is the most saturated place. Grain is fine noise at low strength, never flashing. bloom* lets the guides' glow bleed a little.",
@@ -302,11 +307,11 @@
     "distressAtEdge": 15,
     "distressInField": 5,
     "settleRate": 3,
-    "finishButtonAfterSeconds": 20
+    "finishButtonAfterSeconds": 15
   },
   "harmony": {
     "$comment": "Harmony (0-1) is how in sync the guides are. It grows with consistent following (more guides followed, faster) and fades slowly when you stop. It tightens the guides' formation, lightens the atmosphere and is needed to open the way out.",
-    "gainPerGuideSecond": 0.0035,
+    "gainPerGuideSecond": 0.0055,
     "decayPerSecond": 0.0015,
     "visualWeight": 0.8
   },
@@ -438,33 +443,38 @@
       0.17,
       0.13
     ],
-    "grassPerTile": 1800,
+    "grassPerTile": 1400,
     "grassColors": [
       [
-        0.28,
-        0.5,
-        0.17
+        0.3,
+        0.56,
+        0.16
       ],
       [
-        0.38,
-        0.6,
+        0.42,
+        0.66,
         0.2
       ],
       [
-        0.45,
-        0.62,
-        0.22
+        0.5,
+        0.68,
+        0.24
       ],
       [
-        0.33,
+        0.36,
+        0.6,
+        0.26
+      ],
+      [
         0.55,
-        0.25
+        0.7,
+        0.3
       ]
     ],
     "skyRadius": 198,
     "skyZenith": [
-      0.6,
-      0.76,
+      0.62,
+      0.78,
       1.0
     ],
     "sunElevationDegrees": 34,
@@ -475,7 +485,7 @@
       0.96,
       0.82
     ],
-    "sunLightIntensity": 0.9,
+    "sunLightIntensity": 1.1,
     "horizonTrees": 80,
     "horizonRadius": 78,
     "horizonRadiusJitter": 14,
@@ -601,7 +611,26 @@
         0.3,
         0.28
       ]
-    }
+    },
+    "hills": {
+      "radius": 150,
+      "height": 26,
+      "segments": 72,
+      "color": [
+        0.28,
+        0.5,
+        0.34
+      ]
+    },
+    "motes": {
+      "count": 70,
+      "radius": 14
+    },
+    "treeLineColor": [
+      0.1,
+      0.27,
+      0.2
+    ]
   },
   "preview": {
     "seconds": 20

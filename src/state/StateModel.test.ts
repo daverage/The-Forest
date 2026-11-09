@@ -82,13 +82,13 @@ describe("StateModel", () => {
     expect(three.light).toBeGreaterThan(one.light * 3);
   });
 
-  it("all three guides, followed from the start, reach the exit threshold in under 3 minutes; one guide takes far longer", () => {
+  it("all three guides, followed from the start, reach the exit threshold in under two minutes; one guide takes far longer", () => {
     const three = new StateModel(INTENSITY_PRESETS.standard);
-    run(three, 150, { following: new Set<GuideId>(["rabbit", "deer", "support"]) });
+    run(three, 115, { following: new Set<GuideId>(["rabbit", "deer", "support"]) });
     expect(three.light).toBeGreaterThanOrEqual(85);
 
     const one = new StateModel(INTENSITY_PRESETS.standard);
-    run(one, 150, { following: new Set<GuideId>(["rabbit"]) });
+    run(one, 115, { following: new Set<GuideId>(["rabbit"]) });
     expect(one.light).toBeLessThan(40);
   });
 

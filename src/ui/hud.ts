@@ -105,19 +105,47 @@ export function createHud(root: HTMLElement, handlers: HudHandlers): Hud {
     if (document.hidden) pause();
   });
 
-  // Finishing is always the player's choice: a quiet button that appears in the meadow.
+  // Finishing is always the player's choice. In the meadow a quiet end card appears, with "Finish" and "Stay a little
+  // longer"; nothing ends by itself (no timers). If they stay, a small button remains so the way out is always there.
   const finish = document.createElement("button");
   finish.type = "button";
   finish.className = "hud-finish";
   finish.textContent = "I'm ready to finish";
   finish.hidden = true;
-  finish.addEventListener("click", () => {
+  const finishNow = () => {
     finish.hidden = true;
+    endCard.hidden = true;
     bar.remove();
     handlers.onFinish();
     showAftercare(root, handlers.aftercare());
-  });
+  };
+  finish.addEventListener("click", finishNow);
   bar.appendChild(finish);
 
-  return { pause, showFinish: () => (finish.hidden = false), showMenu: () => (menu.hidden = false) };
+  const endCard = document.createElement("section");
+  endCard.className = "panel end-card";
+  endCard.hidden = true;
+  endCard.setAttribute("aria-labelledby", "end-title");
+  endCard.innerHTML = `
+    <h2 id="end-title">You found the way out.</h2>
+    <p>Help is real, and it works. It has to be chosen again and again, and you did that just now by following.</p>
+    <div class="actions">
+      <button type="button" id="end-finish">Finish</button>
+      <button type="button" id="end-stay">Stay a little longer</button>
+    </div>`;
+  root.appendChild(endCard);
+  endCard.querySelector("#end-finish")!.addEventListener("click", finishNow);
+  endCard.querySelector("#end-stay")!.addEventListener("click", () => {
+    endCard.hidden = true;
+    finish.hidden = false;
+  });
+  let endShown = false;
+  const showFinish = () => {
+    if (endShown) return;
+    endShown = true;
+    endCard.hidden = false;
+    endCard.querySelector<HTMLButtonElement>("#end-finish")!.focus();
+  };
+
+  return { pause, showFinish, showMenu: () => (menu.hidden = false) };
 }

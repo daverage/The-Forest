@@ -145,7 +145,7 @@ async function start(options: BeginOptions): Promise<void> {
   // The guides: rabbit first, then the deer a minute later, then the fox (GDD: How guides appear).
   const guides = new GuideDirector(tuning, state.intensity, Math.random);
   const guideHeight = { rabbit: tuning.guides.rabbit.height, deer: tuning.guides.deer.height, support: tuning.guides.support.height };
-  const models = Object.fromEntries(GUIDE_ORDER.map((id) => [id, new GuideModel(scene, id, guideHeight[id], tuning.beacon)])) as Record<GuideId, GuideModel>;
+  const models = Object.fromEntries(GUIDE_ORDER.map((id) => [id, new GuideModel(scene, id, guideHeight[id], tuning.beacon, tuning.guides.premadeWalkSpeed)])) as Record<GuideId, GuideModel>;
   const pulse = new PulseSync(tuning.visual.pulseSeconds);
   const beacon = new Beacon(tuning);
   let elapsed = 0;
@@ -268,7 +268,7 @@ async function start(options: BeginOptions): Promise<void> {
     peakDistress: tuning.safety.peakDistress,
     brightness: tuning.visual.brightness,
     mix: { master: 1, whispers: 1, echo: 1, drone: 1, strings: 1, pad: 1, wind: 1, night: 1, heartbeat: 1, rhymes: 1, creaks: 1 },
-    readout: { distress: 0, light: 0, voices: 0, stamina: 1, guides: "none yet", phase: "forest", harmony: 0, spread: 0, next: "", beacon: 0, bpm: 0, voiceFiles: 0, ambFiles: 0, fps: 0, quality: 0 },
+    readout: { distress: 0, light: 0, voices: 0, stamina: 1, guides: "none yet", phase: "forest", harmony: 0, spread: 0, next: "", beacon: 0, bpm: 0, voiceFiles: 0, ambFiles: 0, animals: 0, fps: 0, quality: 0 },
   };
   if (import.meta.env.DEV || options.devPanel) {
     const { createDevPanel } = await import("./ui/devPanel");
@@ -512,6 +512,7 @@ async function start(options: BeginOptions): Promise<void> {
       dev.readout.bpm = audio.music.last?.bpm ?? 0;
       dev.readout.voiceFiles = audio.realVoiceFiles;
       dev.readout.ambFiles = audio.music.recordedFiles;
+      dev.readout.animals = GUIDE_ORDER.filter((id) => models[id].usingPremade).length;
       dev.readout.spread = guides.separation;
       dev.readout.fps = engine.getFps();
       dev.readout.quality = qualityLevel;
