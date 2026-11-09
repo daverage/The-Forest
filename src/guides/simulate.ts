@@ -82,6 +82,7 @@ export function simulate(style: BotStyle, opts: { seed?: number; maxSeconds?: nu
     prev = { x: pose.x, z: pose.z };
 
     const following = guides.update(dt, t + (opts.intensity ? 0 : 0), state.distress, pose, velocity, state.harmony);
+    state.guidesArrived = guides.summonedCount;
     state.update({ dt, moving: forward > 0, running: false, chases: 0, following });
 
     for (const id of GUIDE_ORDER) if (guides.guides[id].visible && !(id in result.guideAt)) result.guideAt[id] = t;

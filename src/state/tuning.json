@@ -45,9 +45,7 @@
       "ambientBoost": 0.15
     },
     "deer": {
-      "distressFall": 0.3,
       "voiceDropEverySeconds": 20,
-      "distressFloor": 4,
       "buildSeconds": 30,
       "startFactor": 0.3,
       "speed": 1.7,
@@ -105,8 +103,6 @@
       "presenceRampSeconds": 4,
       "respawnReanchorDistance": 30
     },
-    "followRelief": 0.4,
-    "followReliefFloor": 4,
     "unstickFadeSeconds": 1.0,
     "assistedOffRadiusFactor": 0.7,
     "premadeWalkSpeed": {
@@ -135,6 +131,19 @@
       "turnRate2": 0.05,
       "period2": 15,
       "fullAtSpeed": 1.5
+    },
+    "relief": {
+      "$comment": "How the guides ease Distress (the one measure). Each guide followed (or followed within graceSeconds, so you can move between spread-out guides) takes perGuide off Distress each second, but no one guide can cure it: with one the lowest it can get is floorByCount[1], with two floorByCount[2], and only all three bring it to nothing. If you follow fewer guides than have arrived it creeps back up (relapsePerSecond) to what the ones you still follow can hold; with none it climbs at the walking rate. Standing still with a guide near is less alarming (stillWithGuideFactor).",
+      "perGuide": 0.7,
+      "graceSeconds": 6,
+      "floorByCount": [
+        100,
+        38,
+        16,
+        0
+      ],
+      "relapsePerSecond": 0.5,
+      "stillWithGuideFactor": 0.4
     }
   },
   "exit": {

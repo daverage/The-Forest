@@ -49,6 +49,10 @@ export class StateModel {
   /** At the edge and in the field Light stays full: the guides rest and nothing drains it. */
   lightLocked = false;
   readonly everFollowed = new Set<GuideId>();
+  /** How many guides have arrived so far (set by the page from the director). Losing any of them lets the dread creep back. */
+  guidesArrived = 0;
+  /** Seconds since each guide was last followed: a guide counts as followed for `guides.relief.graceSeconds` after, so weaving between spread-out guides still works. */
+  private readonly sinceFollowed: Record<GuideId, number> = { rabbit: 99, deer: 99, support: 99 };
 
   constructor(
     public intensity: IntensitySettings,
@@ -93,13 +97,20 @@ export class StateModel {
     // --- Distress ---------------------------------------------------------
     this.stillSeconds = input.moving ? 0 : this.stillSeconds + dt;
 
+    // Which guides count as followed: those followed just now, or a few seconds ago (the guides can be far apart,
+    // and keeping with all three means moving between them).
+    const relief = g.relief;
+    for (const id of ["rabbit", "deer", "support"] as const) this.sinceFollowed[id] = input.following.has(id) ? 0 : this.sinceFollowed[id] + dt;
+    const held = (["rabbit", "deer", "support"] as const).filter((id) => this.sinceFollowed[id] <= relief.graceSeconds);
+    const helped = held.length;
+
     let delta = 0;
     if (input.running) {
       delta -= d.runFall;
     } else if (this.stillSeconds > d.stillDelaySeconds) {
-      delta += d.stillRise * speed;
-    } else if (input.following.size === 0) {
-      // Alone, the dread keeps building as you walk. Walking after a guide holds it off: it only eases (below).
+      delta += d.stillRise * speed * (helped > 0 ? relief.stillWithGuideFactor : 1);
+    } else if (helped === 0) {
+      // Alone, the dread keeps building as you walk: this is the relapse when you lose them all.
       delta += d.walkRise * speed;
     }
 
@@ -111,21 +122,18 @@ export class StateModel {
       next = Math.max(next, Math.min(this.distress, floor)); // running cannot take it below the floor (it does not lift it to the floor either)
     }
 
-    // Following any guide eases Distress a little, more with more guides (GDD: one helps a
-    // little, two help more), down to a floor.
-    const followed = input.following.size;
-    if (followed > 0 && next > g.followReliefFloor) {
-      next = Math.max(g.followReliefFloor, next - g.followRelief * followed * dt);
+    // Help from the guides. Each one followed eases Distress, but no one guide, or two, can carry it all the way down:
+    // with one the lowest it can reach is `floorByCount[1]`, with two `floorByCount[2]`, and only following all three
+    // takes it to nothing. Lose one and it creeps back up to the level the others can hold; lose them all and it climbs
+    // as fast as it did at the start.
+    if (helped > 0) {
+      const floor = relief.floorByCount[helped];
+      if (next > floor) next = Math.max(floor, next - relief.perGuide * helped * dt);
+      else if (helped < this.guidesArrived && next < floor) next = Math.min(floor, next + relief.relapsePerSecond * dt);
     }
 
-    // The deer's effect builds the longer it is followed, and eases Distress
-    // down to a floor rather than erasing it.
-    const deer = input.following.has("deer");
     for (const id of ['rabbit', 'deer', 'support'] as const) {
       this.followSeconds[id] = input.following.has(id) ? this.followSeconds[id] + dt : Math.max(0, this.followSeconds[id] - 2 * dt);
-    }
-    if (deer && next > g.deer.distressFloor) {
-      next = Math.max(g.deer.distressFloor, next - g.deer.distressFall * this.deerFactor * dt);
     }
     if (this.settleTarget !== null) {
       // Edge and field: Distress glides to the target, whatever else is going on.

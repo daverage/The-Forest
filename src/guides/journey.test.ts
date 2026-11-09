@@ -13,7 +13,7 @@ describe("the whole journey (a bot walks it against the real rules)", () => {
       const r = simulate("steady", { seed });
       expect(r.unlockedAt, `seed ${seed}`).not.toBeNull();
       const minutes = r.unlockedAt! / 60;
-      expect(minutes, `seed ${seed}`).toBeGreaterThan(1.5); // short on purpose: phase one is a simulation of panic, and playtesters found four minutes long
+      expect(minutes, `seed ${seed}`).toBeGreaterThan(1.25); // short on purpose: phase one is a simulation of panic, and playtesters found four minutes long
       expect(minutes, `seed ${seed}`).toBeLessThanOrEqual(5);
     }
   });

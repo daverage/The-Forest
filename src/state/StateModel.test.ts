@@ -28,10 +28,11 @@ describe("StateModel", () => {
   it("walking after a guide holds the dread off and then eases it", () => {
     const alone = new StateModel(INTENSITY_PRESETS.standard);
     const guided = new StateModel(INTENSITY_PRESETS.standard);
+    alone.distress = guided.distress = 80;
     run(alone, 20);
     run(guided, 20, { following: new Set<GuideId>(["support"]) });
-    expect(guided.distress).toBeLessThan(tuning.distress.start); // it falls, not just stops rising
-    expect(guided.distress).toBeLessThan(alone.distress - 15);
+    expect(guided.distress).toBeLessThan(80); // it falls, not just stops rising
+    expect(guided.distress).toBeLessThan(alone.distress - 25);
   });
 
   it("more guides ease it faster", () => {
@@ -153,22 +154,62 @@ describe("StateModel", () => {
     expect(m.exitUnlocked).toBe(true);
   });
 
-  it("exit needs every guide followed at least once and sustained light", () => {
+  it("exit needs every guide followed at least once, not just Distress brought down", () => {
     const m = new StateModel(INTENSITY_PRESETS.standard);
-    run(m, 700, { following: new Set<GuideId>(["rabbit", "deer"]) });
-    expect(m.light).toBe(100);
-    expect(m.exitUnlocked).toBe(false);
-    run(m, 5, { following: new Set<GuideId>(["support"]) });
-    run(m, 60, { following: new Set<GuideId>(["rabbit"]) });
+    m.guidesArrived = 3;
+    m.distress = 3;
+    run(m, 30, { following: new Set<GuideId>(["rabbit", "deer"]) });
+    expect(m.exitUnlocked).toBe(false); // the fox has never been followed
+    run(m, 2, { following: new Set<GuideId>(["support"]) });
+    run(m, 30, { following: new Set<GuideId>(["rabbit", "deer", "support"]) });
     expect(m.exitUnlocked).toBe(true);
   });
 
-  it("following eases Distress down to a floor but never erases it", () => {
+  it("no one guide can cure it: one only goes so far, two further, only all three take it to nothing", () => {
+    const rel = tuning.guides.relief;
+    const settle = (ids: GuideId[]) => {
+      const m = new StateModel(INTENSITY_PRESETS.standard);
+      m.guidesArrived = 3;
+      m.distress = 90;
+      run(m, 400, { following: new Set<GuideId>(ids) });
+      return m.distress;
+    };
+    expect(settle(["support"])).toBeCloseTo(rel.floorByCount[1], 0);
+    expect(settle(["support", "rabbit"])).toBeCloseTo(rel.floorByCount[2], 0);
+    expect(settle(["support", "rabbit", "deer"])).toBeLessThan(1);
+    expect(settle(["support"])).toBeGreaterThan(settle(["support", "rabbit"]));
+  });
+
+  it("losing a guide lets it creep back; losing them all brings it back at the walking rate", () => {
+    const all = new Set<GuideId>(["rabbit", "deer", "support"]);
     const m = new StateModel(INTENSITY_PRESETS.standard);
-    m.distress = 70;
+    m.guidesArrived = 3;
+    m.distress = 90;
+    run(m, 300, { following: all });
+    expect(m.distress).toBeLessThan(1);
+    run(m, 120, { following: new Set<GuideId>(["rabbit", "deer"]) }); // the fox is lost
+    expect(m.distress).toBeCloseTo(tuning.guides.relief.floorByCount[2], 0);
     run(m, 120, { following: new Set<GuideId>(["deer"]) });
-    expect(m.distress).toBeCloseTo(m.tuning.guides.followReliefFloor, 0);
-    expect(m.distress).toBeGreaterThan(0);
+    expect(m.distress).toBeCloseTo(tuning.guides.relief.floorByCount[1], 0);
+    const before = m.distress;
+    run(m, 20, {}); // all lost
+    expect(m.distress).toBeGreaterThan(before + 15);
+  });
+
+  it("a guide followed a few seconds ago still counts, so weaving between spread-out guides works", () => {
+    const m = new StateModel(INTENSITY_PRESETS.standard);
+    m.guidesArrived = 3;
+    m.distress = 80;
+    const ids: GuideId[] = ["support", "rabbit", "deer"];
+    // Follow one guide at a time for 4 s each, round and round: never all three at once.
+    for (let round = 0; round < 40; round++) for (const id of ids) run(m, 4, { following: new Set<GuideId>([id]) });
+    expect(m.distress).toBeLessThan(2);
+    // The same weaving with a gap longer than the grace period counts only one at a time.
+    const slow = new StateModel(INTENSITY_PRESETS.standard);
+    slow.guidesArrived = 3;
+    slow.distress = 80;
+    for (let round = 0; round < 6; round++) for (const id of ids) run(slow, 40, { following: new Set<GuideId>([id]) });
+    expect(slow.distress).toBeGreaterThan(tuning.guides.relief.floorByCount[2] + 8); // held at about the one-guide level, never cured
   });
 
   it("following one guide helps a little, two help more, three more still", () => {
@@ -197,12 +238,6 @@ describe("StateModel", () => {
     expect(m.deerFactor).toBeCloseTo(0.3);
   });
 
-  it("the deer does not push Distress up when it is already below the floor", () => {
-    const m = new StateModel(INTENSITY_PRESETS.standard);
-    m.distress = tuning.guides.deer.distressFloor - 1;
-    run(m, 5, { following: new Set<GuideId>(["deer"]) });
-    expect(m.distress).toBeGreaterThanOrEqual(tuning.guides.deer.distressFloor - 1);
-  });
 });
 
 describe("StateModel: build-up and settling", () => {

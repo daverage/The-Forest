@@ -432,6 +432,7 @@ async function start(options: BeginOptions): Promise<void> {
       for (const id of GUIDE_ORDER) models[id].update(dt, guides.guides[id], pulse.value(id), help);
 
       tuning.safety.peakDistress = dev.peakDistress; // the panel can retune "peak" while playing
+      state.guidesArrived = guides.summonedCount;
       state.update({ dt, moving, running, chases: chased.length, following });
 
       // The way out: once the exit unlocks, the edge appears ahead along the guides' path.
