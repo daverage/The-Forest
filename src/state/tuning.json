@@ -258,7 +258,7 @@
     ],
     "fieldRampSeconds": 4,
     "lightRampSeconds": 2,
-    "flowersPerTile": 60,
+    "flowersPerTile": 170,
     "pulseSeconds": 4,
     "grade": {
       "$comment": "Colour grade and grain (GDD: Visual responses). Distress desaturates, adds grain and a little contrast; Light and harmony lift all three away; the meadow is the most saturated place. Grain is fine noise at low strength, never flashing. bloom* lets the guides' glow bleed a little.",

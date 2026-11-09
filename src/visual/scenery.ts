@@ -24,6 +24,7 @@ import type { Tuning } from "../state/StateModel";
 import { WindPlugin, windState } from "./wind";
 import { speciesAt, treeLook, type Cover, type Species, type Tuft } from "../world/scatter";
 import type { Flower, Tree } from "../world/tiles";
+import flowerData from "./flowerData.json";
 
 type Rgb = readonly number[];
 const tint = (c: Rgb, k: number, v: number): number[] => {
@@ -192,8 +193,7 @@ export class Scenery {
   private readonly rocks: Instanced;
   private readonly logs: Instanced;
   private readonly grass: Instanced;
-  private readonly flowers: Instanced;
-  private readonly stems: Instanced;
+  private readonly flowers: Instanced[];
   private readonly hills: Mesh;
   private readonly hillsMat: StandardMaterial;
   private readonly sunGlow: Mesh;
@@ -427,21 +427,22 @@ export class Scenery {
     grassMat.emissiveColor = new Color3(0.08, 0.12, 0.05);
     grassMesh.material = grassMat;
     this.grass = new Instanced(grassMesh);
-    const stemMesh = CreateCylinder("stem", { height: 0.42, diameterBottom: 0.025, diameterTop: 0.015, tessellation: 4 }, scene);
-    stemMesh.bakeTransformIntoVertices(Matrix.Translation(0, 0.21, 0));
-    const stemMat = litMaterial(scene, "stemMat");
-    new WindPlugin(stemMat, sc.wind.grassAmount * 0.8, sc.wind.speed * 1.3);
-    stemMat.emissiveColor = new Color3(0.05, 0.1, 0.03);
-    stemMesh.material = stemMat;
-    this.stems = new Instanced(stemMesh);
-    const flowerMesh = CreateSphere("flower", { diameter: 0.17, segments: 5 }, scene);
-    flowerMesh.scaling.y = 0.6; // a flat-topped bloom
-    flowerMesh.bakeCurrentTransformIntoVertices();
+    // Flowers: the three props of the Low Poly Nature Pack (reodesuxz; see CREDITS.md), baked by tools/make-flowers.py with their own colours.
     const flowerMat = litMaterial(scene, "flowerMat");
-    flowerMat.emissiveColor = new Color3(0.3, 0.3, 0.3);
+    flowerMat.emissiveColor = new Color3(0.22, 0.22, 0.22);
     new WindPlugin(flowerMat, sc.wind.grassAmount * 0.8, sc.wind.speed * 1.3);
-    flowerMesh.material = flowerMat;
-    this.flowers = new Instanced(flowerMesh);
+    this.flowers = (Object.keys(flowerData) as Array<keyof typeof flowerData>).map((kind) => {
+      const mesh = new Mesh(`flower-${kind}`, scene);
+      const vd = new VertexData();
+      vd.positions = flowerData[kind].positions;
+      vd.normals = flowerData[kind].normals;
+      vd.colors = flowerData[kind].colors;
+      vd.indices = flowerData[kind].indices;
+      vd.applyToMesh(mesh);
+      mesh.material = flowerMat;
+      mesh.hasVertexAlpha = false;
+      return new Instanced(mesh);
+    });
 
     // Rolling hills far away, so the meadow has a horizon with depth in it. They follow the player (they are very far).
     const ring = sc.hills.segments;
@@ -472,7 +473,7 @@ export class Scenery {
     this.hills.alwaysSelectAsActiveMesh = true;
     this.hills.setEnabled(false);
 
-    for (const i of [this.ferns, this.rocks, this.logs, this.grass, this.flowers, this.stems, this.stumps, ...Object.values(this.crownMeshes)]) i.mesh.setEnabled(false);
+    for (const i of [this.ferns, this.rocks, this.logs, this.grass, ...this.flowers, this.stumps, ...Object.values(this.crownMeshes)]) i.mesh.setEnabled(false);
 
     // Sky dome and sun: invisible in the forest, fading in with the meadow.
     this.skyMat = new StandardMaterial("sky", scene);
@@ -702,9 +703,11 @@ export class Scenery {
   }
 
   setFlowers(flowers: readonly Flower[]): void {
-    const palette: Rgb[] = [[1, 0.85, 0.2], [1, 1, 1], [1, 0.5, 0.7], [0.65, 0.55, 1], [1, 0.5, 0.2], [0.95, 0.3, 0.3]];
-    this.stems.set(flowers.map((f) => ({ m: at(f.x, 0, f.z, f.size, f.size * 1.1, f.size), c: [0.2, 0.5, 0.18] })));
-    this.flowers.set(flowers.map((f) => ({ m: at(f.x, 0.44 * f.size * 1.1, f.z, f.size * 1.5, f.size * 1.5, f.size * 1.5), c: palette[Math.floor(f.hue * palette.length) % palette.length] })));
+    const kinds = this.flowers.length;
+    this.flowers.forEach((inst, k) => {
+      const mine = flowers.filter((f) => Math.floor(f.hue * kinds) % kinds === k);
+      inst.set(mine.map((f) => ({ m: at(f.x, 0, f.z, f.size * 2.4, f.size * 2.4, f.size * 2.4, f.hue * 40), c: [1, 1, 1] })));
+    });
   }
 
   /** Every frame: the wind's clock, the shadows' fade into the meadow, and the light shafts (Light above the tuning level, desktop only). */
