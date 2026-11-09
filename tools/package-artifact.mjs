@@ -28,6 +28,11 @@ writeFileSync(
 );
 
 const files = [];
+// The CSS is inlined in the page, but Vite's lazy-chunk loader still fetches the .css file by name before it loads a chunk
+// that depends on it (the glTF loader does). If it is missing that load fails ("Unable to preload CSS") and the premade
+// animals never appear, so the file is published too.
+copyFileSync(join(dist, "assets", cssFile), join(out, "assets", cssFile));
+files.push({ path: `assets/${cssFile}` });
 for (const f of assets.filter((f) => f.endsWith(".js"))) {
   const src = readFileSync(join(dist, "assets", f), "utf8").replace(/^\/\/# sourceMappingURL=.*$/gm, "");
   writeFileSync(join(out, "assets", f), src);

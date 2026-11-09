@@ -124,8 +124,8 @@ function groundTexture(scene: Scene, size: number): DynamicTexture {
 
 /** The sky, painted relative to the horizon colour (white at the horizon, bluer and darker overhead, a few soft clouds). */
 function skyTexture(scene: Scene, horizon: Rgb, zenithTint: Rgb): DynamicTexture {
-  const w = 512;
-  const h = 256;
+  const w = 1024;
+  const h = 512;
   const tex = new DynamicTexture("skyTex", { width: w, height: h }, scene, true);
   const ctx = tex.getContext() as unknown as CanvasRenderingContext2D;
   // The sphere's v runs from one pole to the other: paint the gradient symmetrically so the horizon is the middle.
@@ -139,16 +139,23 @@ function skyTexture(scene: Scene, horizon: Rgb, zenithTint: Rgb): DynamicTexture
   ctx.fillRect(0, 0, w, h);
   let s = 424242;
   const rnd = () => ((s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 4294967296);
-  for (let i = 0; i < 26; i++) {
+  for (let i = 0; i < 34; i++) {
     const cy = h * (0.12 + rnd() * 0.3);
     const cx = rnd() * w;
     for (const flip of [false, true]) {
       const y = flip ? h - cy : cy;
       for (let k = 0; k < 9; k++) {
-        ctx.fillStyle = `rgba(255,255,255,${0.06 + rnd() * 0.09})`;
-        ctx.beginPath();
-        ctx.ellipse(cx + (rnd() - 0.5) * 70, y + (rnd() - 0.5) * 8, 24 + rnd() * 40, 4 + rnd() * 7, 0, 0, Math.PI * 2);
-        ctx.fill();
+        ctx.fillStyle = `rgba(255,255,255,${0.05 + rnd() * 0.08})`;
+        const px = cx + (rnd() - 0.5) * 140;
+        const py = y + (rnd() - 0.5) * 16;
+        const rx = 48 + rnd() * 80;
+        const ry = 8 + rnd() * 14;
+        // Drawn again one texture-width either side, so a cloud crossing the edge of the picture continues on the other side (no seam).
+        for (const shift of [-w, 0, w]) {
+          ctx.beginPath();
+          ctx.ellipse(px + shift, py, rx, ry, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
       }
     }
   }
@@ -275,20 +282,26 @@ export class Scenery {
     this.crownShadows = new Instanced(ch.mesh);
 
     // Light shafts through the canopy: tall faint crossed planes, only when Light is high (desktop only).
-    const shaftTex = new DynamicTexture("shaftTex", { width: 32, height: 128 }, scene, true);
-    const sctx = shaftTex.getContext();
-    const sg = sctx.createLinearGradient(0, 0, 32, 0);
-    sg.addColorStop(0, "rgb(0,0,0)");
-    sg.addColorStop(0.5, "rgb(255,255,255)");
-    sg.addColorStop(1, "rgb(0,0,0)");
-    sctx.fillStyle = sg;
-    sctx.fillRect(0, 0, 32, 128);
-    const vg = sctx.createLinearGradient(0, 0, 0, 128);
-    vg.addColorStop(0, "rgba(0,0,0,1)");
-    vg.addColorStop(0.35, "rgba(0,0,0,0)");
-    vg.addColorStop(1, "rgba(0,0,0,0.9)");
-    sctx.fillStyle = vg;
-    sctx.fillRect(0, 0, 32, 128);
+    // A soft column: a smooth bell across its width, fading to nothing at both ends (so no hard edge, no "searchlight").
+    const SW = 64;
+    const SH = 256;
+    const shaftTex = new DynamicTexture("shaftTex", { width: SW, height: SH }, scene, true);
+    const sctx = shaftTex.getContext() as unknown as CanvasRenderingContext2D;
+    const img = sctx.createImageData(SW, SH);
+    for (let y = 0; y < SH; y++) {
+      const along = Math.sin((Math.PI * y) / (SH - 1)) ** 1.6;
+      for (let x = 0; x < SW; x++) {
+        const dx = (x / (SW - 1)) * 2 - 1;
+        const across = Math.exp(-dx * dx * 3.2);
+        const v = Math.round(255 * along * across);
+        const o = (y * SW + x) * 4;
+        img.data[o] = v;
+        img.data[o + 1] = v;
+        img.data[o + 2] = v;
+        img.data[o + 3] = 255;
+      }
+    }
+    sctx.putImageData(img, 0, 0);
     shaftTex.update();
     shaftTex.getAlphaFromRGB = true;
     this.shaftMat = new StandardMaterial("shaft", scene);
@@ -694,7 +707,13 @@ export class Scenery {
     const px = this.playerX;
     const pz = this.playerZ;
     const closest = [...near].sort((a, b) => (a.x - px) ** 2 + (a.z - pz) ** 2 - ((b.x - px) ** 2 + (b.z - pz) ** 2)).filter((_, i) => i % 2 === 0);
-    this.shafts.set(closest.slice(0, sc.shafts.count).map((t) => ({ m: at(t.x + 2.2, 0, t.z - 1.6, 1, 1, 1, t.x * 0.9, lean, lean * 0.6), c: [1, 1, 1] })));
+    this.shafts.set(
+      closest.slice(0, sc.shafts.count).map((t) => {
+        const h = Math.abs(Math.sin(t.x * 12.9898 + t.z * 78.233) * 43758.5453) % 1;
+        const k = 0.45 + 0.55 * h;
+        return { m: at(t.x + 2.2, 0, t.z - 1.6, 0.8 + 1.1 * h, 0.75 + 0.5 * (1 - h), 1, t.x * 0.9, lean * (0.6 + 0.8 * h), lean * 0.5), c: [k, k, k] as Rgb };
+      }),
+    );
     for (const kind of Object.keys(crowns) as Species[]) this.crownMeshes[kind].set(crowns[kind]);
   }
 

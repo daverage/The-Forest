@@ -310,7 +310,8 @@ export class GuideModel {
         try {
           const text = await (await fetch(`${url}.b64.txt`)).text();
           const bytes = Uint8Array.from(atob(text.trim()), (c) => c.charCodeAt(0));
-          result = await ImportMeshAsync(bytes, this.scene, { pluginExtension: ".glb" });
+          // A File works where raw bytes are refused ("Unable to load from binary data").
+          result = await ImportMeshAsync(new File([bytes], "model.glb", { type: "model/gltf-binary" }), this.scene, { pluginExtension: ".glb" });
         } catch (second) {
           console.warn(`Premade model ${url} did not load from the base64 copy either; the built animal stays:`, second);
         }
