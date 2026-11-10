@@ -33,7 +33,7 @@ There is no score, no fail state and no jump scares. An Eject button is always o
 Requires Node.js 20 or later.
 
 ```bash
-npm install
+node tools/setup.mjs --fix --full   # checks every asset, installs packages, generates what is missing (see docs/laptop-setup.md)
 npm run dev       # http://localhost:5173 (also on your LAN, for testing on a phone)
 npm test          # unit tests
 npm run build     # production build in dist/

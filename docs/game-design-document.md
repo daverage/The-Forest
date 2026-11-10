@@ -596,16 +596,18 @@ What the code does today against this document. "Open" items need a person or a 
 
 | Area | State |
 | --- | --- |
-| Distress, Light, harmony, exit rule, guides in order, journey test | Built and tested (the forest is about 2.5 minutes, then the meadow) |
+| Distress, Light, harmony, exit rule, guides in order, journey test | Built and tested (20 s orientation, then the dread builds; the forest is about 2:40 to 2:55 for a steady follower, then the meadow) |
 | Content note, intensity (Gentle, Standard, Full, Custom), silent preview, Not today | Built |
 | Eject, Pause (300 ms fade), go to the light, gentle check-in, auto-ease | Built |
 | Aftercare, country help, under-18 toggle, resume after an unfinished session | Built |
 | Settings: volumes, mono, subtitles with direction, reduce motion, turning speed, field of view, assisted follow | Built |
 | Simple controls (keyboard and mouse, one thumb), landscape card, controls card | Built |
-| Voices (generated), music and ambience (synthesised plus recorded effects), meadow sound | Built; real voice and music recordings are not planned for now |
+| Voices (generated), music and ambience (synthesised plus recorded effects, woodland beds and the meadow recording), meadow sound | Built; real voice recordings are not planned for now; sounds still wanted are in `docs/sound-wishlist.md` |
 | Meadow life: butterflies, birds, and the animals playing once you choose to stay | Built |
 | Forest and meadow look, three premade animals, wind, shadows, light shafts, post-processing | Built |
 | Offline play (service worker and manifest), analytics (counts only), credits | Built |
+| Anxiety-only mode (about three minutes, fades to a message and the help page) | Built |
+| Setup script for a new machine (`tools/setup.mjs`) | Built |
 | Game-style controls, gamepad, tilt to look, haptics, swap sides | Not built (opt-in extras) |
 | Start-up quality benchmark with Low, Medium and High tiers | Not built (a step-down governor exists) |
 | HDRI sky, optimised tree models, breathing, "sound closing in" | Not built |
@@ -636,3 +638,21 @@ Every one-off distress effect (a nursery rhyme, a creak, a sound behind you, the
 - **Portrait.** Phones are landscape only; the edge static sizes to the screen orientation so it is not stretched if shown in portrait.
 - **Voice lines.** 18 repeat too often over three minutes; about 30 drafted extras are in `docs/voice-lines-draft.md`, unshipped until reviewed.
 - Trigger table: `docs/triggers.md`.
+
+## The orientation seconds, the build, and the sound (twenty-third to twenty-seventh rounds)
+
+**Orientation.** The first 20 seconds are for finding your feet: only nature sounds (wind, a night-forest bed, now and then a bird, your own footsteps, easing in over 8 seconds), Distress held at its start (12), and no one-off effect of any kind (the pacer stays quiet until 40 seconds). Then the fear elements arrive and build over about 25 seconds: the low drone and the deeper bed under it, the strings, the whispers and rhymes and creaks, and, later and slower still, the heartbeat; Distress starts to climb. Everything is capped by the intensity as before. The numbers are `orientation` in `tuning.json`.
+
+**The guides come when the dread has built.** The first guide (the fox) appears once Distress reaches about 70, no sooner than the intensity's minimum wait and no later than 95 seconds, so on Standard the player has between 60 and 90 seconds of building dread before any help. A steady follower is at the way out at about 2:40 to 2:55 and in the meadow about 40 seconds later. The player has to choose to follow: following means walking after a guide, and a guide never moves towards the player or calls them. (Open: whether following should also need an explicit moment of choosing, such as a pause before a guide starts to lead.)
+
+**Sound, as it is now.**
+- Forest: recorded night bed, wind and a creak; the drone is a recorded woodland loop (supplied by the owner, source to be confirmed) with a second, deeper loop that rises with Distress; the heartbeat is recorded and quieter than before (calm 0.18, peak 0.6 of full); whispers are generated; guide chimes are soft rounded tones, quieter, every 6 seconds and spaced further as the guides come into step, and they stop in the meadow.
+- The pad swells and almost disappears on a 34-second cycle (deeper in the meadow), so it never sits still.
+- The meadow: the recording "Good Times" by Alex-Productions (CC BY, version to be confirmed), loaded when the way out opens and blended in from the edge of the forest over about a minute while the forest sounds fall away, with the birds. No nursery rhymes, no heartbeat, no creaks and no whispers in the meadow. The synthesised guitar is only a fallback.
+- Settings sliders play a short sample when let go (the experience is silent while Settings is open from Pause).
+- Audio that cannot be fetched as a file on a host falls back to a base64 text copy (the preview page needs it); the AudioContext uses a larger "playback" buffer to reduce pops on phones.
+- The sound still needed is listed, with lengths and loop needs, in `docs/sound-wishlist.md`.
+
+**The sense of being watched** now gets first call at a free slot (rhymes and creaks wait 1.5 times as long), fires 30% to 70% of its checks depending on Distress, the sound behind is louder and the edge presence stronger. At the worst of it that is up to about one every 45 seconds, never with all three guides followed and never in the meadow.
+
+**Setting up another machine.** `tools/setup.mjs` (`npm run setup`, `npm run setup:fix`) checks that every asset group is present, installs packages and generates what can be generated; `docs/laptop-setup.md` lists what is not in the repository.
