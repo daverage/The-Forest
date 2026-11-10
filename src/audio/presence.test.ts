@@ -18,10 +18,10 @@ function run(seconds: number, input: { distress: number; helped: number; field: 
 }
 
 describe("the feeling of being watched", () => {
-  it("is rare: only a few times in ten minutes at the worst of it", () => {
+  it("is rare: about once a minute at most at the worst of it", () => {
     const e = run(600, { distress: 90, helped: 0, field: 0 });
     expect(e.length).toBeGreaterThan(2);
-    expect(e.length).toBeLessThanOrEqual(10);
+    expect(e.length).toBeLessThanOrEqual(15);
   });
 
   it("is rarer still, and gone, when Distress is low", () => {

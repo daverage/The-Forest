@@ -25,6 +25,9 @@ describe("EventPacer: effects are used, not overused", () => {
     advance(p, tuning.pacing.globalGapPeak - 2);
     expect(p.request("rhyme")).toBe(false);
     advance(p, 3);
+    // The background effects (rhyme, creak) wait half as long again, so a presence effect gets the first call at the free slot.
+    expect(p.request("rhyme")).toBe(false);
+    advance(p, tuning.pacing.globalGapPeak * 0.5);
     expect(p.request("rhyme")).toBe(true);
   });
 

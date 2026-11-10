@@ -111,11 +111,28 @@ export class MusicDirector {
     const amb = await loadAmbience(ctx, new URL("audio/amb/", document.baseURI).href);
     this.recordedFiles = amb.size;
     const seconds = a.loopSeconds;
+    // A recorded loop rarely ends where it starts (the night bed is louder at its tail than its head, and lossy files have edge noise),
+    // which is heard as a soft thump every time it comes round. The tail is crossfaded onto the head so the loop is continuous.
+    const looped = (b: AudioBuffer | undefined, fadeSeconds = 1.5): AudioBuffer | undefined => {
+      if (!b) return b;
+      const fade = Math.min(Math.floor(fadeSeconds * b.sampleRate), Math.floor(b.length / 3));
+      const out = ctx.createBuffer(b.numberOfChannels, b.length - fade, b.sampleRate);
+      for (let c = 0; c < b.numberOfChannels; c++) {
+        const src = b.getChannelData(c);
+        const dst = out.getChannelData(c);
+        dst.set(src.subarray(0, b.length - fade));
+        for (let i = 0; i < fade; i++) {
+          const t = (i / fade) * (Math.PI / 2);
+          dst[i] = src[i] * Math.sin(t) + src[b.length - fade + i] * Math.cos(t); // equal-power
+        }
+      }
+      return out;
+    };
     const loops: Array<["drone" | "strings" | "pad" | "wind", () => AudioBuffer]> = [
       ["drone", () => toBuffer(synthDrone(sr, seconds))],
       ["strings", () => toBuffer(synthStrings(sr, seconds))],
       ["pad", () => toBuffer(synthPad(sr, seconds))],
-      ["wind", () => amb.get("wind") ?? toBuffer(synthWind(sr, createRng(7), seconds))],
+      ["wind", () => looped(amb.get("wind")) ?? toBuffer(synthWind(sr, createRng(7), seconds))],
     ];
     for (const [name, make] of loops) {
       const sound = await engine.createSoundAsync(`bed-${name}`, make(), { loop: true, volume: 0, outBus: this.musicBus });
@@ -123,7 +140,7 @@ export class MusicDirector {
       this.beds[name] = { sound, current: 0 };
       await tick(); // keep the page alive while the beds are built
     }
-    const night = amb.get("forest-night");
+    const night = looped(amb.get("forest-night"), 3);
     if (night) {
       const sound = await engine.createSoundAsync("bed-night", night, { loop: true, volume: 0, outBus: this.musicBus });
       sound.play();
@@ -255,7 +272,9 @@ export class MusicDirector {
       if (!bed) continue;
       // In the meadow the wind and the pad slowly swell and ease, so the bed never sits still.
       const m = a.meadow;
-      const swell = name === "wind" ? 1 + m.windSwell * input.field * Math.sin((this.clock / m.windSwellSeconds) * 2 * Math.PI) : name === "pad" ? 1 + m.padSwell * input.field * Math.sin((this.clock / m.padSwellSeconds) * 2 * Math.PI + 1) : 1;
+      // The wind and the pad never sit still: the pad swells and almost goes (deeply in the meadow, less in the forest).
+      const padDepth = m.padSwellForest + (m.padSwell - m.padSwellForest) * input.field;
+      const swell = name === "wind" ? 1 + m.windSwell * input.field * Math.sin((this.clock / m.windSwellSeconds) * 2 * Math.PI) : name === "pad" ? 1 - padDepth * (0.5 + 0.5 * Math.sin((this.clock / m.padSwellSeconds) * 2 * Math.PI)) : 1;
       bed.current += (mix[name] * swell * this.hushLevel * gains[name] * gains.master - bed.current) * k;
       bed.sound.volume = Math.max(0, bed.current);
     }

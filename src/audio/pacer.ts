@@ -57,7 +57,10 @@ export class EventPacer {
   request(kind: EventKind): boolean {
     const p = this.tuning.pacing;
     if (this.clock < p.startQuietSeconds) return false;
-    if (this.clock - this.lastAny < this.globalGap()) return false;
+    // The presence effects get first call: the background ones (rhyme, creak) wait a little longer after any effect, so a presence
+    // (which only checks every few seconds) is not always beaten to the free slot.
+    const wait = kind === "rhyme" || kind === "creak" ? this.globalGap() * 1.5 : this.globalGap();
+    if (this.clock - this.lastAny < wait) return false;
     const since = this.clock - (this.lastOfKind[kind] ?? -Infinity);
     if (since < this.kindGap(kind)) return false;
     // Never the same kind twice running, unless a long while has passed.

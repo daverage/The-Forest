@@ -109,7 +109,7 @@ export class AudioDirector {
   /** Must be called from a user gesture (the start button). */
   async init(camera: Camera): Promise<void> {
     // We own the AudioContext so we can synthesise buffers with its sample rate.
-    this.ctx = new AudioContext({ latencyHint: "interactive" });
+    this.ctx = new AudioContext({ latencyHint: "playback" });
     this.engine = await CreateAudioEngineAsync({ audioContext: this.ctx, resumeOnInteraction: true });
     await this.engine.unlockAsync();
     this.engine.listener.attach(camera);
@@ -296,7 +296,8 @@ export class AudioDirector {
     this.voicesBus.volume = this.busGain;
 
     if (extras.atmosphere) this.music.update(dt, extras.atmosphere, listener, this.intensity.rhymeDistortion, gains);
-    this.updateGuideChimes(dt, extras.guides ?? {}, extras.harmony ?? 0, extras.beacon ?? 0);
+    // No chimes in the meadow: the guides are resting there and the birds and guitar carry the sound.
+    this.updateGuideChimes(dt, extras.birdChorus ? {} : extras.guides ?? {}, extras.harmony ?? 0, extras.beacon ?? 0);
     this.updateBirds(dt, listener, extras.birdEverySeconds ?? null, extras.birdChorus ?? false);
     const { spawned, ended } = this.voices.update(dt, listener, distress, (extras.voiceReduction ?? 0) + Math.floor(relief * 2));
     for (const e of ended) this.playing.delete(e.id);
@@ -341,7 +342,7 @@ export class AudioDirector {
         c.timer -= dt;
         if (c.timer <= 0) {
           ring = true;
-          c.timer = a.chimeEverySeconds * (id === "rabbit" ? 0.7 : 1) * (1 - (1 - this.tuning.beacon.chimeEveryScale) * beacon);
+          c.timer = a.chimeEverySeconds * (1 + 2 * harmony) * (id === "rabbit" ? 0.7 : 1) * (1 - (1 - this.tuning.beacon.chimeEveryScale) * beacon);
         }
       }
       if (ring) {

@@ -462,8 +462,9 @@
       "tuneChance": 0.25,
       "windSwellSeconds": 19,
       "windSwell": 0.35,
-      "padSwellSeconds": 27,
-      "padSwell": 0.18,
+      "padSwellSeconds": 34,
+      "padSwell": 0.85,
+      "padSwellForest": 0.6,
       "birdEverySeconds": 3.4,
       "birdPairChance": 0.35
     }
@@ -756,8 +757,8 @@
     "$comment": "The feeling of being watched (audio/presence.ts): rare, and only with Distress up and the player not fully helped. Checked every checkSeconds; the chance rises from chanceAtLow to chanceAtPeak with Distress, then the pacer decides.",
     "fromDistress": 22,
     "checkSeconds": 6,
-    "chanceAtLow": 0.12,
-    "chanceAtPeak": 0.5,
+    "chanceAtLow": 0.3,
+    "chanceAtPeak": 0.7,
     "weights": {
       "behind": 0.45,
       "hush": 0.2,
@@ -772,7 +773,7 @@
         115,
         245
       ],
-      "volume": 0.55,
+      "volume": 0.85,
       "turnedDeg": 38,
       "stopSeconds": 0.3
     },
@@ -793,7 +794,7 @@
       ],
       "fadeInSeconds": 2.2,
       "fadeOutSeconds": 1.6,
-      "alpha": 0.5,
+      "alpha": 0.75,
       "edgeFraction": 0.9,
       "height": 3.4,
       "width": 1.1
