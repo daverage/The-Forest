@@ -2,11 +2,39 @@
 
 Nov 9, 2026 · @Andrzej
 
-**UI revision, 10 November 2026:** information screens now use opaque, scrollable pages with keyboard focus management and copyright attribution. Help is available without starting WebGL or the experience. The optional personal-worry card uses gentler wording instead of asking for the visitor's “worst fear”. Aftercare explains the animal metaphor without prescribing a combination of treatment or claiming the visitor is safe. These changes supersede older literal UI wording below; the original film description remains historical. See [the UI review](ui-ux-review-2026-11-10.md) for fixes, official contact sources and outstanding verification.
+## Current requirements (10 November 2026)
+
+This table is the single current statement of the numbers and rules that later rounds changed. Where an older section below disagrees (a 45-second calm opening, the fox at 30 or 45 s, straight paths, a meadow murmur, 18 voice lines), this table wins; the older text is kept as history and marked where it matters. The numbers live in `src/state/tuning.json` and `src/state/intensity.ts`; `docs/triggers.md` lists what fires each effect and the tests that pin it.
+
+| Topic | Current rule |
+| --- | --- |
+| Opening | 20 s of orientation: only nature sounds (wind, night bed, a bird about every 7 s, footsteps), Distress held at 12, no one-off effects. Then the fear elements build over 25 s (the heartbeat later and slower). Nature eases in over 8 s |
+| Dread | Distress climbs about 1.1 a second while walking alone (Standard; Gentle slower, Full faster). It is the only thing that triggers effects |
+| First guide (fox) | When Distress reaches 70, not before the intensity's minimum wait, and at the latest at 95 s. Steady followers see it at about 62 to 95 s |
+| Second and third guide | Rabbit after 14 s of walking after the fox, deer after 18 s of walking after the rabbit. Following means walking after a guide; guides never move towards the player, call them or force anything |
+| Relief | Each guide followed takes 0.7 a second off Distress; with one the floor is 38, two 16, all three 0; a guide counts for 6 s after you leave it; losing guides lets Distress creep back (0.5 a second) |
+| Way out | Distress at or below 5 for 8 s with all three guides followed at least once. A steady bot is out at about 2:40 to 2:55, in the meadow about 40 s later. Phase one must stay under five minutes |
+| Safety skip | "Go to the light" in Pause makes an explicit transition to the edge, whatever the Distress |
+| Path | Winding (turning circle 12 m or more) until the way out opens, then straight into the meadow |
+| One-off effects | One pacer: nothing in the first 40 s; at least 70 s (calm) to 32 s (peak) between any two, longer when helped and on gentler intensities; rhymes and creaks wait 1.5 times that |
+| The watcher | Three ambiguous effects (a sound behind you that stops when you turn; the forest holding its breath; a dark smudge at the edge of the view). The smudge is a 6 to 7 s glimpse. A 60 to 90 s rest between any two, growing 15 s each time to 150 s; never the same kind twice running; never with all three guides followed; never in the meadow; halved on Gentle; the visual is off with Reduce motion |
+| Voices | 81 generated lines (18 original plus 63 extras integrated at the owner's request; a Full-only `panic` theme). One phrase at a time until Distress 60, then overlap with at least 1.5 s between starts; speech is trimmed and level-normalised on load; beds duck to half under audible voices; no voices once the way out opens. **The 63 extras have not had clinical or lived-experience review** |
+| Forest sound | Recorded night bed, wind (supplied), the woodland drone and a deeper bed that rises with Distress (supplied), dark strings (supplied), heartbeat (recorded, quiet: 0.18 calm to 0.6 peak), generated whispers, soft guide chimes (stop in the meadow). The pad swells and almost goes on a 34 s cycle |
+| Meadow sound | A recorded playlist (Good Times, a happy guitar, a classical piano) crossfaded, blended in from the edge over about a minute, with a meadow bed and birds. No nursery rhymes, heartbeat, creaks or whispers. The synthesised guitar is only the fallback |
+| Footsteps and birds | Recorded (supplied) leaves and grass steps and bird calls, with synthesis as the fallback |
+| Anxiety-only mode | A title choice. No guides, no way out. After 180 s a 9 s fade to a 95% dark panel (never fully black; Pause and Eject stay visible), a message, and "See what can help" (aftercare) or "Back to the start" |
+| Save and Continue | Progress is saved by phase; Continue restores the edge or meadow safely (not exact coordinates) |
+| Screens and help | Opaque scrollable pages with focus management; help is reachable from the title without starting WebGL; graphics start only when entering the forest; helplines verified and dated in `src/ui/helplines.json` |
+| Ownership | (c) 2026 Andrzej Marczewski, all rights reserved; created by Andrzej Marczewski and Olivia; free, non-commercial release (`COPYRIGHT.md`) |
+| Assets | CC0 preferred and CC-BY with credit allowed, with one owner-approved exception: the ElevenLabs effects (free plan, strictly non-commercial, "Sound effects by elevenlabs.io" in the title, browser title, app name and credits). Unresolved: the woodland recordings' source, the exact licence of Good Times, the butterfly, the flower pack's redistribution terms |
+
+**UI revision, 10 November 2026:** information screens now use opaque, scrollable pages with keyboard focus management and copyright attribution. Help is available without starting WebGL or the experience. The optional personal-worry card uses gentler wording instead of asking for the visitor's "worst fear". Aftercare explains the animal metaphor without prescribing a combination of treatment or claiming the visitor is safe. These changes supersede older literal UI wording below; the original film description remains historical. See [the UI review](ui-ux-review-2026-11-10.md).
+
+**Voice playtest revision, 10 November 2026:** speech enters independently of the long atmosphere fade and is level-normalised on load; low and moderate Distress use separated single phrases; overlap builds above Distress 60. See [the playback diagnosis](voice-playback-fix-2026-11-10.md).
+
+**Setting up another machine:** `tools/setup.mjs` (`npm run setup`, `npm run setup:fix`) and `docs/laptop-setup.md`.
 
 ## Overview
-
-**Voice playtest revision, 10 November 2026:** the quiet 20-second opening remains. Speech now enters independently of the long atmosphere fade and is level-normalised on load. Low/moderate distress uses separated single phrases; overlapping voices build above distress 60 with at least 1.5 seconds between starts. This supersedes earlier density/spacing descriptions below. See [the playback diagnosis](voice-playback-fix-2026-11-10.md) for measurements and remaining listening checks.
 
 The Forest is a short first-person walk through an endless dark wood (about five minutes of forest, then as long as the player likes in a sunlit meadow, then aftercare), built for the browser on phone and desktop. It does two jobs: it lets people who have never had anxiety, OCD or intrusive thoughts feel what it is like, and it tells people who live with them that there is a way out, but it takes help and it takes choosing that help again and again.
 
@@ -94,7 +122,7 @@ Chosen before starting, changeable from the pause menu at any time, and the chan
 | Nursery-rhyme distortion | Mild | Moderate | Full |
 | "Imagine your worst fear" card | Off | On | On |
 | Escalation speed | 0.5× | 1× | 1.25× |
-| First guide appears | 45 s (the first draft said 2 min), waits 10 s | 45 s (first draft: 4 min), waits 5 s | 45 s (first draft: 4 min), waits 5 s |
+| First guide appears | At Distress 70 and no sooner than the preset's wait (45 s Standard and Full, longer on Gentle), at the latest 95 s (see the current requirements table) | same | same |
 | Time to the meadow (following well) | ~3 min | ~3 min | ~3 min |
 
 A **Custom** option exposes each row as its own slider, so someone can, for example, keep the voices but turn the heartbeat right down. **(Built.)** It starts from Gentle's values, every slider stops at Full's value (so Custom is never harsher than Full), and the choice is kept on the device. It is on the title screen and in Pause.
@@ -441,7 +469,7 @@ One build runs on desktop and mobile browsers, with input chosen automatically a
 - **Settings:** turning speed, controls style (Simple / Game-style), swap sides for left-handed players (Game-style), invert up-down look (Game-style).
 - **Haptics** (Android only, off by default): see Heartbeat.
 
-**Learning the controls.** After the content note, a 10-second card shows the controls for the device in front of them, with a short silent animation of a thumb or hand and one line of text ("Hold to walk. Slide to turn."). The first 45 seconds in the forest are calm and quiet, so people learn by walking. If the player hasn't moved after 10 s, the same line fades in once at the bottom of the screen.
+**Learning the controls.** After the content note, a 10-second card shows the controls for the device in front of them, with a short silent animation of a thumb or hand and one line of text ("Hold to walk. Slide to turn."). The first 20 seconds in the forest are calm and nature-only, so people learn by walking. If the player hasn't moved after 10 s, the same line fades in once at the bottom of the screen.
 
 **Accessibility**
 
@@ -586,7 +614,9 @@ Total: about 18 weeks part-time.
 - [ ] Final name. Options: The Forest, Undergrowth, Follow the Light, The Way Out.
 - [x] Voices: decided to stay with generated voices for now (Kokoro, `tools/make-whispers.py`); real recordings or a hosted generator can replace them later with the same file names.
 - [ ] Will you compose the music stems yourself?
-- [ ] Which clinician and which lived-experience group will review the voice script (OCD-UK, Mind, a local NHS talking-therapies service)?
+- [ ] **Release blocker:** which clinician and which lived-experience group will review the voice script (now 81 lines, 63 of them not yet reviewed) and the anxiety-only end message (OCD-UK, Mind, a local NHS talking-therapies service)?
+- [ ] Confirm the licence position of the supplied audio (Good Times version, woodland files, ElevenLabs free-plan terms, Pixabay track pages) and whether the title attribution should stay in the browser title.
+- [ ] Should following a guide need an explicit moment of choosing (a pause before a guide starts to lead)?
 - [ ] Is a schools or workplace version with a facilitator guide in scope for v1, or later?
 - [ ] Should the end card link to a charity partner page, and is the game free for everyone?
 - [x] Analytics: decided privacy-friendly counts only (started, ejected, finished, rough time), no personal data, no cookies, no identifiers, off unless an endpoint is configured, Do Not Track respected.
@@ -594,7 +624,7 @@ Total: about 18 weeks part-time.
 - [ ] Reuse the film's spoken lines as a starting script for the voices?
 - [x] The "go kill yourself" line: decided to drop it (it is not in the voice bank, and `CLAUDE.md` rule 5 forbids suicide content).
 
-## Build status (9 Nov 2026)
+## Build status (10 Nov 2026)
 
 What the code does today against this document. "Open" items need a person or a device, not more code.
 
@@ -621,11 +651,11 @@ What the code does today against this document. "Open" items need a person or a 
 
 ## Distress is the measure (sixteenth round)
 
-Everything that should *trigger* something is now a function of Distress alone. The dread starts at 12 and climbs about 1.1 a second while the player walks alone (Standard; Gentle half as fast, Full a quarter faster), so by the time the fox appears at 30 s they are at about 45. Walking after a guide holds the climb off and eases it (0.4 a second for each guide followed, the deer's effect building on top), and the way out opens when Distress has come down to 5 and stayed there 8 s with every guide followed at least once. A steady follower is out in about 1:45 (then about 45 s to the meadow); a player who ignores the guides is never let out. The way the guides lead is no longer straight: it bends in slow S-curves (a turning circle of 12 m or more, so it can always be followed) until the way out opens, when it runs straight into the meadow. Light and harmony remain, but only to colour the world (fog, grade, pad, how tightly the guides walk together); nothing is triggered by them. They could be folded into Distress later.
+Everything that should *trigger* something is now a function of Distress alone. The dread starts at 12 and climbs about 1.1 a second while the player walks alone (Standard; Gentle half as fast, Full a quarter faster), so by the time the fox appears they are well up (superseded: the fox now waits for Distress 70). Walking after a guide holds the climb off and eases it (0.4 a second for each guide followed, the deer's effect building on top), and the way out opens when Distress has come down to 5 and stayed there 8 s with every guide followed at least once. A steady follower is out in about 1:45 (then about 45 s to the meadow); a player who ignores the guides is never let out. The way the guides lead is no longer straight: it bends in slow S-curves (a turning circle of 12 m or more, so it can always be followed) until the way out opens, when it runs straight into the meadow. Light and harmony remain, but only to colour the world (fog, grade, pad, how tightly the guides walk together); nothing is triggered by them. They could be folded into Distress later.
 
 **How the help works (seventeenth round, after a phone playtest).** Each guide followed takes 0.7 off Distress a second, but no one guide can cure it: with one the lowest Distress can reach is 38, with two 16, and only following all three takes it to nothing. A guide still counts for 6 s after you last followed it, so with the guides spread apart you can keep with all three by moving between them. If you follow fewer than have arrived, Distress creeps back up (0.5 a second) to what the ones you still follow can hold; lose them all and it climbs at the walking rate, as at the start. Standing still with a guide near is a little less alarming than standing alone (0.4 of the usual climb). The numbers live in `guides.relief` in `tuning.json`.
 
-**Pacing (nineteenth round).** The fastest run (a steady follower) is about three minutes from the first step to the meadow, on purpose: the player has to feel the anxiety, not only the relief. The fox appears at 45 s (Distress about 60 on Standard); the rabbit arrives after 20 s of following the fox and the deer after 25 s of following the rabbit; each guide takes 0.5 off Distress a second; the way out opens about 2:10 in, then about 45 s of walking to the meadow. Someone who follows badly takes longer, and someone who ignores the guides is never let out. These are `guideFirstAppearSeconds` in `state/intensity.ts` and `guides.intro` and `guides.relief` in `tuning.json`.
+**Pacing (nineteenth round; superseded by the current requirements table: first guide at Distress 70, rabbit and deer after 14 s and 18 s of following).** The fastest run (a steady follower) is about three minutes from the first step to the meadow, on purpose: the player has to feel the anxiety, not only the relief. The fox appears at 45 s (Distress about 60 on Standard); the rabbit arrives after 20 s of following the fox and the deer after 25 s of following the rabbit; each guide takes 0.5 off Distress a second; the way out opens about 2:10 in, then about 45 s of walking to the meadow. Someone who follows badly takes longer, and someone who ignores the guides is never let out. These are `guideFirstAppearSeconds` in `state/intensity.ts` and `guides.intro` and `guides.relief` in `tuning.json`.
 
 **The meadow and the guides' manners (twentieth round).** The player's eye is 1.7 m above the ground; the grass averages about 0.5 m, flowers stand 0.2 to 0.8 m. There are three flower shapes from the Low Poly Nature Pack in seven colours, each on a stem. The light is a warm golden afternoon over green grass. The guides always keep at least 5 m between the first two, never stand in a line, each drifts in its own rhythm, and step back if the player comes within 2.4 m.
 
@@ -663,7 +693,7 @@ Every one-off distress effect (a nursery rhyme, a creak, a sound behind you, the
 
 ## Supplied audio and review fixes (10 November 2026)
 
-See `docs/sound-wishlist.md` for the new normalised audio inventory and the confirmed free-plan status of the ElevenLabs effects. Two supplied Pixabay guitar/piano recordings extend the meadow music after Good Times with crossfades, loaded only when needed. Separate footsteps and bird calls, wind, dark strings and meadow ambience are wired to replace synthesis for the owner-confirmed non-commercial release, with elevenlabs.io title attribution. Breathing, swallowing/clothing and high ringing are prepared only, with no new mechanics enabled. No new voice lines were added.
+See `docs/sound-wishlist.md` for the new normalised audio inventory and the confirmed free-plan status of the ElevenLabs effects. Two supplied Pixabay guitar/piano recordings extend the meadow music after Good Times with crossfades, loaded only when needed. Separate footsteps and bird calls, wind, dark strings and meadow ambience are wired to replace synthesis for the owner-confirmed non-commercial release, with elevenlabs.io title attribution. Breathing, swallowing/clothing and high ringing are prepared only, with no new mechanics enabled. The runtime voice bank was later extended to 81 lines (see below).
 
 All eight findings in `docs/review-2026-11-10.md` now have implementation fixes and regression coverage where applicable. Continue restores the saved phase rather than exact coordinates; the Pause safety skip directly opens the edge; intensity changes fade/stop forbidden and excess voices on the audio clock.
 
@@ -683,7 +713,7 @@ Regression tests reproduce the previous 0.25 distance gain and absence of Gentle
 
 ## Kokoro regeneration workspace (10 November 2026)
 
-The extra voice drafts are consolidated in `docs/voice-lines-draft.json` and its readable Markdown table: 63 distinct extras, with the conflicting “You're a burden” line removed. These remain review drafts. The recording kit links to that canonical bank instead of carrying a different list. Current runtime dialogue stays at 18 lines.
+The extra voice drafts are consolidated in `docs/voice-lines-draft.json` and its readable Markdown table: 63 distinct extras, with the conflicting “You're a burden” line removed. These remain review drafts. The recording kit links to that canonical bank instead of carrying a different list. (Superseded by the next section: the runtime bank is now 81 lines.)
 
 `npm run voices:setup` prepares the ignored `_kokoro/` environment and models; `voices:generate` regenerates the current bank, while `voices:preview` generates the extra drafts only into `_kokoro/preview`. `voices:test` runs the DSP and CLI regression tests. The generator stages output until rendering succeeds, preserves unrelated manifest entries on `--only`, and records source/model/generator hashes and dependency versions per generated line. See `docs/kokoro-regeneration.md`.
 
