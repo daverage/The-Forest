@@ -45,7 +45,8 @@ export class PresenceDirector {
     this.timer = p.checkSeconds * (0.8 + 0.4 * this.rng());
     const d = Math.min(1, Math.max(0, (input.distress - p.fromDistress) / (100 - p.fromDistress)));
     if (this.rng() > p.chanceAtLow + (p.chanceAtPeak - p.chanceAtLow) * d) return null;
-    const kinds = (Object.keys(p.weights) as PresenceKind[]).filter(kind => kind !== this.lastKind);
+    // The first appearance is never the forest going quiet (easy to miss): the player should learn that something is there.
+    const kinds = (Object.keys(p.weights) as PresenceKind[]).filter(kind => kind !== this.lastKind && !(this.occurrences === 0 && kind === "hush"));
     const total = kinds.reduce((s, k) => s + p.weights[k], 0);
     let r = this.rng() * total;
     let pick = kinds[kinds.length - 1];

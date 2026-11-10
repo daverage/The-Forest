@@ -53,12 +53,12 @@ describe("the feeling of being watched", () => {
 });
 
 describe("watcher restraint", () => {
-  it("leaves at least a minute between watcher events, even when their kinds differ", () => {
+  it("leaves a real rest between watcher events, even when their kinds differ", () => {
     for (const escalation of [0.5, 1, 1.25]) for (let seed = 1; seed <= 20; seed++) {
       const events = run(600, { distress: 100, helped: 0, field: 0 }, seed, escalation);
       expect(events.length).toBeGreaterThan(0);
-      expect(events.length).toBeLessThanOrEqual(7);
-      for (let i = 1; i < events.length; i++) expect(events[i].t - events[i - 1].t).toBeGreaterThanOrEqual(60);
+      expect(events.length).toBeLessThanOrEqual(10);
+      for (let i = 1; i < events.length; i++) expect(events[i].t - events[i - 1].t).toBeGreaterThanOrEqual(tuning.presence.restSeconds[0]);
     }
   });
 });

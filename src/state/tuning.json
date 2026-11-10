@@ -280,7 +280,7 @@
     "chimeDetuneCents": 45,
     "voiceMakeup": 1.3,
     "fallbackWhisperGain": 0.5,
-    "footstepVolume": 0.3,
+    "footstepVolume": 0.8,
     "preview": {
       "seconds": 2.2,
       "fadeSeconds": 0.1,
@@ -445,7 +445,7 @@
     "padWithLight": 0.55,
     "padWithHarmony": 0.25,
     "padField": 0.6,
-    "windForest": 0.12,
+    "windForest": 0.09,
     "windField": 0.1,
     "heartbeatCalm": 0.18,
     "heartbeatPeak": 0.6,
@@ -471,7 +471,7 @@
     "musicVolume": 0.8,
     "heartbeatVolume": 0.9,
     "synthRate": 24000,
-    "nightLevel": 0.3,
+    "nightLevel": 0.22,
     "droneRelief": 0.92,
     "stringsRelief": 1.0,
     "heartbeatRelief": 0.85,
@@ -506,7 +506,7 @@
     ],
     "trackCrossfadeSeconds": 6,
     "meadowBedVolume": 0.25,
-    "voiceBedDuck": 0.5,
+    "voiceBedDuck": 0.25,
     "voiceDuckAttackSeconds": 0.25,
     "voiceDuckReleaseSeconds": 1.5
   },
@@ -805,7 +805,7 @@
     "$comment": "The feeling of being watched (audio/presence.ts): rare, and only with Distress up and the player not fully helped. Checked every checkSeconds; the chance rises from chanceAtLow to chanceAtPeak with Distress, then the pacer decides.",
     "fromDistress": 22,
     "checkSeconds": 6,
-    "chanceAtLow": 0.3,
+    "chanceAtLow": 0.5,
     "chanceAtPeak": 0.55,
     "weights": {
       "behind": 0.45,
@@ -853,10 +853,10 @@
       53
     ],
     "restSeconds": [
-      60,
-      90
+      40,
+      60
     ],
-    "restGrowthSeconds": 15,
+    "restGrowthSeconds": 10,
     "maxRestSeconds": 150,
     "calmRestExtraFactor": 1
   },
