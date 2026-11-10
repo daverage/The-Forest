@@ -96,6 +96,20 @@ try {
 for (const f of ["good-times"]) for (const ext of ["ogg", "mp4"]) if (size(`public/audio/music/${f}.${ext}`) === 0) missing.music.push(`public/audio/music/${f}.${ext}`);
 for (const f of ["woodland-1", "woodland-2"]) for (const ext of ["ogg", "mp4"]) if (size(`public/audio/amb/${f}.${ext}`) === 0) missing.music.push(`public/audio/amb/${f}.${ext}`);
 
+// Owner-supplied wishlist audio (footsteps, birds, wind, dark strings, meadow bed, two Pixabay tracks): listed in its own manifest.
+try {
+  const m = json("public/audio/supplied/manifest.json");
+  for (const stem of Object.values(m.files)) for (const ext of m.formats) if (size(`public/audio/supplied/${stem}.${ext}`) === 0) missing.music.push(`public/audio/supplied/${stem}.${ext}`);
+} catch {
+  missing.music.push("public/audio/supplied/manifest.json");
+}
+// The meadow playlist named in tuning.json.
+try {
+  for (const stem of json("src/state/tuning.json").atmosphere.recordedPlaylist) for (const ext of ["ogg", "mp4"]) if (size(`public/${stem}.${ext}`) === 0) missing.music.push(`public/${stem}.${ext}`);
+} catch {
+  /* tuning.json problems show up in the typecheck */
+}
+
 const report = (label, list, how) => {
   if (list.length === 0) return ok(`${label}`);
   fail(`${label}: ${list.length} missing`);
