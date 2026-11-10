@@ -111,7 +111,8 @@ export class VoiceDirector {
 
   /** How many voices may be active at this Distress (1 → intensity cap). */
   targetVoices(distress: number, reduction = 0): number {
-    const t = clamp01((distress - this.tuning.voices.overlapFromDistress) / (100 - this.tuning.voices.overlapFromDistress));
+    const from = this.intensity.voiceOverlapFromDistress ?? this.tuning.voices.overlapFromDistress;
+    const t = clamp01((distress - from) / (100 - from));
     return Math.max(1, Math.round(lerp(1, this.intensity.maxVoices, t)) - reduction);
   }
 
@@ -164,7 +165,7 @@ export class VoiceDirector {
         const packed = e.duration / wanted * this.tuning.voices.overlapFillRatio;
         this.spawnTimer = this.murmur
           ? lerp(this.tuning.voices.murmurGapMin, this.tuning.voices.murmurGapMax, this.rng())
-          : wanted > 1 && distress >= this.tuning.voices.overlapFromDistress
+          : wanted > 1 && distress >= (this.intensity.voiceOverlapFromDistress ?? this.tuning.voices.overlapFromDistress)
             ? Math.max(this.tuning.voices.minStartGapSeconds, Math.min(ordinary, packed))
             : Math.max(ordinary, e.duration + this.tuning.voices.quietBetweenSeconds);
       }

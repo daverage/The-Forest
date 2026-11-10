@@ -23,6 +23,8 @@ export interface IntensitySettings {
   rhymeDistortion: number;
   showWorstFearCard: boolean;
   escalationSpeed: number;
+  /** Distress at which voices begin to overlap (one phrase at a time below it): later on Gentle, early on Full. */
+  voiceOverlapFromDistress: number;
   /** Seconds before the first guide appears (or earlier if Distress passes the threshold in tuning). */
   guideFirstAppearSeconds: number;
   /** Seconds a guide waits after first appearing, before it moves off. */
@@ -41,6 +43,7 @@ export const INTENSITY_PRESETS: Readonly<Record<PresetName, IntensitySettings>> 
     rhymeDistortion: 0.33,
     showWorstFearCard: false,
     escalationSpeed: 0.5,
+    voiceOverlapFromDistress: 60,
     guideFirstAppearSeconds: 45,
     guideWaitSeconds: 10,
     autoEase: true,
@@ -55,6 +58,7 @@ export const INTENSITY_PRESETS: Readonly<Record<PresetName, IntensitySettings>> 
     rhymeDistortion: 0.66,
     showWorstFearCard: true,
     escalationSpeed: 1,
+    voiceOverlapFromDistress: 42,
     guideFirstAppearSeconds: 45,
     guideWaitSeconds: 5,
     autoEase: false,
@@ -69,6 +73,7 @@ export const INTENSITY_PRESETS: Readonly<Record<PresetName, IntensitySettings>> 
     rhymeDistortion: 1,
     showWorstFearCard: true,
     escalationSpeed: 1.25,
+    voiceOverlapFromDistress: 25,
     guideFirstAppearSeconds: 45,
     guideWaitSeconds: 5,
     autoEase: false,
@@ -137,6 +142,7 @@ export function customToSettings(c: CustomIntensity): IntensitySettings {
     rhymeDistortion: c.rhymeDistortion,
     showWorstFearCard: c.voiceLevel >= 2,
     escalationSpeed: c.escalationSpeed,
+    voiceOverlapFromDistress: Math.round(60 - (c.escalationSpeed - 0.5) * (35 / 0.75)),
     guideFirstAppearSeconds: INTENSITY_PRESETS.gentle.guideFirstAppearSeconds,
     guideWaitSeconds: INTENSITY_PRESETS.gentle.guideWaitSeconds,
     autoEase: true,

@@ -206,7 +206,7 @@ describe("voices really do overlap as Distress rises", () => {
   }
 
   it("reserves overlapping voices for high distress and limits the start rate", () => {
-    expect(averageActive(INTENSITY_PRESETS.standard, 60)).toBeLessThan(1);
+    expect(averageActive(INTENSITY_PRESETS.gentle, 55)).toBeLessThan(1); // Gentle stays single until Distress 60; Standard and Full overlap sooner
     expect(averageActive(INTENSITY_PRESETS.standard, 100)).toBeGreaterThan(1.5);
     expect(averageActive(INTENSITY_PRESETS.full, 100)).toBeGreaterThan(1.5);
     const d=make(INTENSITY_PRESETS.full);

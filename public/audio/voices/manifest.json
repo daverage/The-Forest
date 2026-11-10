@@ -1,5 +1,5 @@
 {
-  "note": "81 Kokoro-generated whisper lines (18 original + 63 extras integrated at owner request). Clinical and lived-experience review remains outstanding.",
+  "note": "Placeholder whispers made with Kokoro (tools/make-whispers.py). Replace with real recordings.",
   "speaker": "t",
   "formats": [
     "ogg",
@@ -331,138 +331,268 @@
       "wet": "voice-t-hopelessness-3-13-wet"
     }
   },
+  "contentReview": {
+    "clinical": "pending",
+    "livedExperience": "pending"
+  },
   "generation": {
     "doubt-1-01": {
       "engine": "kokoro",
       "text": "You're making it all up.",
-      "source_sha256": "7b65e826ff9c82065d821724fc13928297eb3eb297b4ec6b60633b4964f53cec",
-      "generator_sha256": "25d7fa31ba84c0dbb1c75763ddffa730ae3d0b22291382aceb73b7958ead4a18",
-      "model_sha256": "fbae9257e1e05ffc727e951ef9b9c98418e6d79f1c9b6b13bd59f5c9028a1478"
+      "source_sha256": "6961aac6ffe6c41238f8d29c96180689f8537f93ef05090ddc851f8c80053717",
+      "generator_sha256": "940b09a38323baf2e54f43d6d8e2e9f8e7c59b6a3405da7c1ec823ee7af18696",
+      "model_sha256": "fbae9257e1e05ffc727e951ef9b9c98418e6d79f1c9b6b13bd59f5c9028a1478",
+      "dependencies": {
+        "numpy": "2.4.6",
+        "scipy": "1.17.1",
+        "kokoro-onnx": "0.4.9",
+        "onnxruntime": "1.31.1",
+        "espeakng-loader": "0.2.4"
+      }
     },
     "doubt-1-02": {
       "engine": "kokoro",
       "text": "Are you sure?",
-      "source_sha256": "7b65e826ff9c82065d821724fc13928297eb3eb297b4ec6b60633b4964f53cec",
-      "generator_sha256": "25d7fa31ba84c0dbb1c75763ddffa730ae3d0b22291382aceb73b7958ead4a18",
-      "model_sha256": "fbae9257e1e05ffc727e951ef9b9c98418e6d79f1c9b6b13bd59f5c9028a1478"
+      "source_sha256": "6961aac6ffe6c41238f8d29c96180689f8537f93ef05090ddc851f8c80053717",
+      "generator_sha256": "940b09a38323baf2e54f43d6d8e2e9f8e7c59b6a3405da7c1ec823ee7af18696",
+      "model_sha256": "fbae9257e1e05ffc727e951ef9b9c98418e6d79f1c9b6b13bd59f5c9028a1478",
+      "dependencies": {
+        "numpy": "2.4.6",
+        "scipy": "1.17.1",
+        "kokoro-onnx": "0.4.9",
+        "onnxruntime": "1.31.1",
+        "espeakng-loader": "0.2.4"
+      }
     },
     "doubt-1-03": {
       "engine": "kokoro",
       "text": "Check again.",
-      "source_sha256": "7b65e826ff9c82065d821724fc13928297eb3eb297b4ec6b60633b4964f53cec",
-      "generator_sha256": "25d7fa31ba84c0dbb1c75763ddffa730ae3d0b22291382aceb73b7958ead4a18",
-      "model_sha256": "fbae9257e1e05ffc727e951ef9b9c98418e6d79f1c9b6b13bd59f5c9028a1478"
+      "source_sha256": "6961aac6ffe6c41238f8d29c96180689f8537f93ef05090ddc851f8c80053717",
+      "generator_sha256": "940b09a38323baf2e54f43d6d8e2e9f8e7c59b6a3405da7c1ec823ee7af18696",
+      "model_sha256": "fbae9257e1e05ffc727e951ef9b9c98418e6d79f1c9b6b13bd59f5c9028a1478",
+      "dependencies": {
+        "numpy": "2.4.6",
+        "scipy": "1.17.1",
+        "kokoro-onnx": "0.4.9",
+        "onnxruntime": "1.31.1",
+        "espeakng-loader": "0.2.4"
+      }
     },
     "doubt-1-04": {
       "engine": "kokoro",
       "text": "You're a liar.",
-      "source_sha256": "7b65e826ff9c82065d821724fc13928297eb3eb297b4ec6b60633b4964f53cec",
-      "generator_sha256": "25d7fa31ba84c0dbb1c75763ddffa730ae3d0b22291382aceb73b7958ead4a18",
-      "model_sha256": "fbae9257e1e05ffc727e951ef9b9c98418e6d79f1c9b6b13bd59f5c9028a1478"
+      "source_sha256": "6961aac6ffe6c41238f8d29c96180689f8537f93ef05090ddc851f8c80053717",
+      "generator_sha256": "940b09a38323baf2e54f43d6d8e2e9f8e7c59b6a3405da7c1ec823ee7af18696",
+      "model_sha256": "fbae9257e1e05ffc727e951ef9b9c98418e6d79f1c9b6b13bd59f5c9028a1478",
+      "dependencies": {
+        "numpy": "2.4.6",
+        "scipy": "1.17.1",
+        "kokoro-onnx": "0.4.9",
+        "onnxruntime": "1.31.1",
+        "espeakng-loader": "0.2.4"
+      }
     },
     "whatif-1-01": {
       "engine": "kokoro",
       "text": "What if you did it wrong?",
-      "source_sha256": "7b65e826ff9c82065d821724fc13928297eb3eb297b4ec6b60633b4964f53cec",
-      "generator_sha256": "25d7fa31ba84c0dbb1c75763ddffa730ae3d0b22291382aceb73b7958ead4a18",
-      "model_sha256": "fbae9257e1e05ffc727e951ef9b9c98418e6d79f1c9b6b13bd59f5c9028a1478"
+      "source_sha256": "6961aac6ffe6c41238f8d29c96180689f8537f93ef05090ddc851f8c80053717",
+      "generator_sha256": "940b09a38323baf2e54f43d6d8e2e9f8e7c59b6a3405da7c1ec823ee7af18696",
+      "model_sha256": "fbae9257e1e05ffc727e951ef9b9c98418e6d79f1c9b6b13bd59f5c9028a1478",
+      "dependencies": {
+        "numpy": "2.4.6",
+        "scipy": "1.17.1",
+        "kokoro-onnx": "0.4.9",
+        "onnxruntime": "1.31.1",
+        "espeakng-loader": "0.2.4"
+      }
     },
     "whatif-1-02": {
       "engine": "kokoro",
       "text": "What if it happens again?",
-      "source_sha256": "7b65e826ff9c82065d821724fc13928297eb3eb297b4ec6b60633b4964f53cec",
-      "generator_sha256": "25d7fa31ba84c0dbb1c75763ddffa730ae3d0b22291382aceb73b7958ead4a18",
-      "model_sha256": "fbae9257e1e05ffc727e951ef9b9c98418e6d79f1c9b6b13bd59f5c9028a1478"
+      "source_sha256": "6961aac6ffe6c41238f8d29c96180689f8537f93ef05090ddc851f8c80053717",
+      "generator_sha256": "940b09a38323baf2e54f43d6d8e2e9f8e7c59b6a3405da7c1ec823ee7af18696",
+      "model_sha256": "fbae9257e1e05ffc727e951ef9b9c98418e6d79f1c9b6b13bd59f5c9028a1478",
+      "dependencies": {
+        "numpy": "2.4.6",
+        "scipy": "1.17.1",
+        "kokoro-onnx": "0.4.9",
+        "onnxruntime": "1.31.1",
+        "espeakng-loader": "0.2.4"
+      }
     },
     "whatif-1-03": {
       "engine": "kokoro",
       "text": "What if they find out?",
-      "source_sha256": "7b65e826ff9c82065d821724fc13928297eb3eb297b4ec6b60633b4964f53cec",
-      "generator_sha256": "25d7fa31ba84c0dbb1c75763ddffa730ae3d0b22291382aceb73b7958ead4a18",
-      "model_sha256": "fbae9257e1e05ffc727e951ef9b9c98418e6d79f1c9b6b13bd59f5c9028a1478"
+      "source_sha256": "6961aac6ffe6c41238f8d29c96180689f8537f93ef05090ddc851f8c80053717",
+      "generator_sha256": "940b09a38323baf2e54f43d6d8e2e9f8e7c59b6a3405da7c1ec823ee7af18696",
+      "model_sha256": "fbae9257e1e05ffc727e951ef9b9c98418e6d79f1c9b6b13bd59f5c9028a1478",
+      "dependencies": {
+        "numpy": "2.4.6",
+        "scipy": "1.17.1",
+        "kokoro-onnx": "0.4.9",
+        "onnxruntime": "1.31.1",
+        "espeakng-loader": "0.2.4"
+      }
     },
     "worth-2-01": {
       "engine": "kokoro",
       "text": "You're worthless.",
-      "source_sha256": "7b65e826ff9c82065d821724fc13928297eb3eb297b4ec6b60633b4964f53cec",
-      "generator_sha256": "25d7fa31ba84c0dbb1c75763ddffa730ae3d0b22291382aceb73b7958ead4a18",
-      "model_sha256": "fbae9257e1e05ffc727e951ef9b9c98418e6d79f1c9b6b13bd59f5c9028a1478"
+      "source_sha256": "6961aac6ffe6c41238f8d29c96180689f8537f93ef05090ddc851f8c80053717",
+      "generator_sha256": "940b09a38323baf2e54f43d6d8e2e9f8e7c59b6a3405da7c1ec823ee7af18696",
+      "model_sha256": "fbae9257e1e05ffc727e951ef9b9c98418e6d79f1c9b6b13bd59f5c9028a1478",
+      "dependencies": {
+        "numpy": "2.4.6",
+        "scipy": "1.17.1",
+        "kokoro-onnx": "0.4.9",
+        "onnxruntime": "1.31.1",
+        "espeakng-loader": "0.2.4"
+      }
     },
     "worth-2-02": {
       "engine": "kokoro",
       "text": "You don't deserve nice things.",
-      "source_sha256": "7b65e826ff9c82065d821724fc13928297eb3eb297b4ec6b60633b4964f53cec",
-      "generator_sha256": "25d7fa31ba84c0dbb1c75763ddffa730ae3d0b22291382aceb73b7958ead4a18",
-      "model_sha256": "fbae9257e1e05ffc727e951ef9b9c98418e6d79f1c9b6b13bd59f5c9028a1478"
+      "source_sha256": "6961aac6ffe6c41238f8d29c96180689f8537f93ef05090ddc851f8c80053717",
+      "generator_sha256": "940b09a38323baf2e54f43d6d8e2e9f8e7c59b6a3405da7c1ec823ee7af18696",
+      "model_sha256": "fbae9257e1e05ffc727e951ef9b9c98418e6d79f1c9b6b13bd59f5c9028a1478",
+      "dependencies": {
+        "numpy": "2.4.6",
+        "scipy": "1.17.1",
+        "kokoro-onnx": "0.4.9",
+        "onnxruntime": "1.31.1",
+        "espeakng-loader": "0.2.4"
+      }
     },
     "worth-2-03": {
       "engine": "kokoro",
       "text": "You can't do anything right.",
-      "source_sha256": "7b65e826ff9c82065d821724fc13928297eb3eb297b4ec6b60633b4964f53cec",
-      "generator_sha256": "25d7fa31ba84c0dbb1c75763ddffa730ae3d0b22291382aceb73b7958ead4a18",
-      "model_sha256": "fbae9257e1e05ffc727e951ef9b9c98418e6d79f1c9b6b13bd59f5c9028a1478"
+      "source_sha256": "6961aac6ffe6c41238f8d29c96180689f8537f93ef05090ddc851f8c80053717",
+      "generator_sha256": "940b09a38323baf2e54f43d6d8e2e9f8e7c59b6a3405da7c1ec823ee7af18696",
+      "model_sha256": "fbae9257e1e05ffc727e951ef9b9c98418e6d79f1c9b6b13bd59f5c9028a1478",
+      "dependencies": {
+        "numpy": "2.4.6",
+        "scipy": "1.17.1",
+        "kokoro-onnx": "0.4.9",
+        "onnxruntime": "1.31.1",
+        "espeakng-loader": "0.2.4"
+      }
     },
     "rejection-2-01": {
       "engine": "kokoro",
       "text": "Everyone hates you.",
-      "source_sha256": "7b65e826ff9c82065d821724fc13928297eb3eb297b4ec6b60633b4964f53cec",
-      "generator_sha256": "25d7fa31ba84c0dbb1c75763ddffa730ae3d0b22291382aceb73b7958ead4a18",
-      "model_sha256": "fbae9257e1e05ffc727e951ef9b9c98418e6d79f1c9b6b13bd59f5c9028a1478"
+      "source_sha256": "6961aac6ffe6c41238f8d29c96180689f8537f93ef05090ddc851f8c80053717",
+      "generator_sha256": "940b09a38323baf2e54f43d6d8e2e9f8e7c59b6a3405da7c1ec823ee7af18696",
+      "model_sha256": "fbae9257e1e05ffc727e951ef9b9c98418e6d79f1c9b6b13bd59f5c9028a1478",
+      "dependencies": {
+        "numpy": "2.4.6",
+        "scipy": "1.17.1",
+        "kokoro-onnx": "0.4.9",
+        "onnxruntime": "1.31.1",
+        "espeakng-loader": "0.2.4"
+      }
     },
     "rejection-2-02": {
       "engine": "kokoro",
       "text": "Nobody wants you here.",
-      "source_sha256": "7b65e826ff9c82065d821724fc13928297eb3eb297b4ec6b60633b4964f53cec",
-      "generator_sha256": "25d7fa31ba84c0dbb1c75763ddffa730ae3d0b22291382aceb73b7958ead4a18",
-      "model_sha256": "fbae9257e1e05ffc727e951ef9b9c98418e6d79f1c9b6b13bd59f5c9028a1478"
+      "source_sha256": "6961aac6ffe6c41238f8d29c96180689f8537f93ef05090ddc851f8c80053717",
+      "generator_sha256": "940b09a38323baf2e54f43d6d8e2e9f8e7c59b6a3405da7c1ec823ee7af18696",
+      "model_sha256": "fbae9257e1e05ffc727e951ef9b9c98418e6d79f1c9b6b13bd59f5c9028a1478",
+      "dependencies": {
+        "numpy": "2.4.6",
+        "scipy": "1.17.1",
+        "kokoro-onnx": "0.4.9",
+        "onnxruntime": "1.31.1",
+        "espeakng-loader": "0.2.4"
+      }
     },
     "rejection-2-03": {
       "engine": "kokoro",
       "text": "They're only pretending to like you.",
-      "source_sha256": "7b65e826ff9c82065d821724fc13928297eb3eb297b4ec6b60633b4964f53cec",
-      "generator_sha256": "25d7fa31ba84c0dbb1c75763ddffa730ae3d0b22291382aceb73b7958ead4a18",
-      "model_sha256": "fbae9257e1e05ffc727e951ef9b9c98418e6d79f1c9b6b13bd59f5c9028a1478"
+      "source_sha256": "6961aac6ffe6c41238f8d29c96180689f8537f93ef05090ddc851f8c80053717",
+      "generator_sha256": "940b09a38323baf2e54f43d6d8e2e9f8e7c59b6a3405da7c1ec823ee7af18696",
+      "model_sha256": "fbae9257e1e05ffc727e951ef9b9c98418e6d79f1c9b6b13bd59f5c9028a1478",
+      "dependencies": {
+        "numpy": "2.4.6",
+        "scipy": "1.17.1",
+        "kokoro-onnx": "0.4.9",
+        "onnxruntime": "1.31.1",
+        "espeakng-loader": "0.2.4"
+      }
     },
     "guilt-2-01": {
       "engine": "kokoro",
       "text": "You are a terrible person.",
-      "source_sha256": "7b65e826ff9c82065d821724fc13928297eb3eb297b4ec6b60633b4964f53cec",
-      "generator_sha256": "25d7fa31ba84c0dbb1c75763ddffa730ae3d0b22291382aceb73b7958ead4a18",
-      "model_sha256": "fbae9257e1e05ffc727e951ef9b9c98418e6d79f1c9b6b13bd59f5c9028a1478"
+      "source_sha256": "6961aac6ffe6c41238f8d29c96180689f8537f93ef05090ddc851f8c80053717",
+      "generator_sha256": "940b09a38323baf2e54f43d6d8e2e9f8e7c59b6a3405da7c1ec823ee7af18696",
+      "model_sha256": "fbae9257e1e05ffc727e951ef9b9c98418e6d79f1c9b6b13bd59f5c9028a1478",
+      "dependencies": {
+        "numpy": "2.4.6",
+        "scipy": "1.17.1",
+        "kokoro-onnx": "0.4.9",
+        "onnxruntime": "1.31.1",
+        "espeakng-loader": "0.2.4"
+      }
     },
     "guilt-2-02": {
       "engine": "kokoro",
       "text": "It's your fault.",
-      "source_sha256": "7b65e826ff9c82065d821724fc13928297eb3eb297b4ec6b60633b4964f53cec",
-      "generator_sha256": "25d7fa31ba84c0dbb1c75763ddffa730ae3d0b22291382aceb73b7958ead4a18",
-      "model_sha256": "fbae9257e1e05ffc727e951ef9b9c98418e6d79f1c9b6b13bd59f5c9028a1478"
+      "source_sha256": "6961aac6ffe6c41238f8d29c96180689f8537f93ef05090ddc851f8c80053717",
+      "generator_sha256": "940b09a38323baf2e54f43d6d8e2e9f8e7c59b6a3405da7c1ec823ee7af18696",
+      "model_sha256": "fbae9257e1e05ffc727e951ef9b9c98418e6d79f1c9b6b13bd59f5c9028a1478",
+      "dependencies": {
+        "numpy": "2.4.6",
+        "scipy": "1.17.1",
+        "kokoro-onnx": "0.4.9",
+        "onnxruntime": "1.31.1",
+        "espeakng-loader": "0.2.4"
+      }
     },
     "guilt-2-03": {
       "engine": "kokoro",
       "text": "You ruin everything.",
-      "source_sha256": "7b65e826ff9c82065d821724fc13928297eb3eb297b4ec6b60633b4964f53cec",
-      "generator_sha256": "25d7fa31ba84c0dbb1c75763ddffa730ae3d0b22291382aceb73b7958ead4a18",
-      "model_sha256": "fbae9257e1e05ffc727e951ef9b9c98418e6d79f1c9b6b13bd59f5c9028a1478"
+      "source_sha256": "6961aac6ffe6c41238f8d29c96180689f8537f93ef05090ddc851f8c80053717",
+      "generator_sha256": "940b09a38323baf2e54f43d6d8e2e9f8e7c59b6a3405da7c1ec823ee7af18696",
+      "model_sha256": "fbae9257e1e05ffc727e951ef9b9c98418e6d79f1c9b6b13bd59f5c9028a1478",
+      "dependencies": {
+        "numpy": "2.4.6",
+        "scipy": "1.17.1",
+        "kokoro-onnx": "0.4.9",
+        "onnxruntime": "1.31.1",
+        "espeakng-loader": "0.2.4"
+      }
     },
     "hopelessness-3-01": {
       "engine": "kokoro",
       "text": "You'll never get out.",
-      "source_sha256": "7b65e826ff9c82065d821724fc13928297eb3eb297b4ec6b60633b4964f53cec",
-      "generator_sha256": "25d7fa31ba84c0dbb1c75763ddffa730ae3d0b22291382aceb73b7958ead4a18",
-      "model_sha256": "fbae9257e1e05ffc727e951ef9b9c98418e6d79f1c9b6b13bd59f5c9028a1478"
+      "source_sha256": "6961aac6ffe6c41238f8d29c96180689f8537f93ef05090ddc851f8c80053717",
+      "generator_sha256": "940b09a38323baf2e54f43d6d8e2e9f8e7c59b6a3405da7c1ec823ee7af18696",
+      "model_sha256": "fbae9257e1e05ffc727e951ef9b9c98418e6d79f1c9b6b13bd59f5c9028a1478",
+      "dependencies": {
+        "numpy": "2.4.6",
+        "scipy": "1.17.1",
+        "kokoro-onnx": "0.4.9",
+        "onnxruntime": "1.31.1",
+        "espeakng-loader": "0.2.4"
+      }
     },
     "hopelessness-3-02": {
       "engine": "kokoro",
       "text": "It will always be like this.",
-      "source_sha256": "7b65e826ff9c82065d821724fc13928297eb3eb297b4ec6b60633b4964f53cec",
-      "generator_sha256": "25d7fa31ba84c0dbb1c75763ddffa730ae3d0b22291382aceb73b7958ead4a18",
-      "model_sha256": "fbae9257e1e05ffc727e951ef9b9c98418e6d79f1c9b6b13bd59f5c9028a1478"
+      "source_sha256": "6961aac6ffe6c41238f8d29c96180689f8537f93ef05090ddc851f8c80053717",
+      "generator_sha256": "940b09a38323baf2e54f43d6d8e2e9f8e7c59b6a3405da7c1ec823ee7af18696",
+      "model_sha256": "fbae9257e1e05ffc727e951ef9b9c98418e6d79f1c9b6b13bd59f5c9028a1478",
+      "dependencies": {
+        "numpy": "2.4.6",
+        "scipy": "1.17.1",
+        "kokoro-onnx": "0.4.9",
+        "onnxruntime": "1.31.1",
+        "espeakng-loader": "0.2.4"
+      }
     },
     "doubt-1-05": {
       "engine": "kokoro",
       "text": "Did you lock it?",
-      "source_sha256": "1cab8b6638546a9a2fe344f4518f281898a9ddddab31783208732f34a61a5b20",
-      "generator_sha256": "04c2d472d2723e0c3219c6b75c121f24b8381b5d8ebf0c26ab180c7c3871c99e",
+      "source_sha256": "6961aac6ffe6c41238f8d29c96180689f8537f93ef05090ddc851f8c80053717",
+      "generator_sha256": "940b09a38323baf2e54f43d6d8e2e9f8e7c59b6a3405da7c1ec823ee7af18696",
       "model_sha256": "fbae9257e1e05ffc727e951ef9b9c98418e6d79f1c9b6b13bd59f5c9028a1478",
       "dependencies": {
         "numpy": "2.4.6",
@@ -470,14 +600,13 @@
         "kokoro-onnx": "0.4.9",
         "onnxruntime": "1.31.1",
         "espeakng-loader": "0.2.4"
-      },
-      "source_line_id": "doubt-1-draft-01"
+      }
     },
     "doubt-1-06": {
       "engine": "kokoro",
       "text": "You didn't check properly.",
-      "source_sha256": "1cab8b6638546a9a2fe344f4518f281898a9ddddab31783208732f34a61a5b20",
-      "generator_sha256": "04c2d472d2723e0c3219c6b75c121f24b8381b5d8ebf0c26ab180c7c3871c99e",
+      "source_sha256": "6961aac6ffe6c41238f8d29c96180689f8537f93ef05090ddc851f8c80053717",
+      "generator_sha256": "940b09a38323baf2e54f43d6d8e2e9f8e7c59b6a3405da7c1ec823ee7af18696",
       "model_sha256": "fbae9257e1e05ffc727e951ef9b9c98418e6d79f1c9b6b13bd59f5c9028a1478",
       "dependencies": {
         "numpy": "2.4.6",
@@ -485,14 +614,13 @@
         "kokoro-onnx": "0.4.9",
         "onnxruntime": "1.31.1",
         "espeakng-loader": "0.2.4"
-      },
-      "source_line_id": "doubt-1-draft-02"
+      }
     },
     "doubt-1-07": {
       "engine": "kokoro",
       "text": "Just once more.",
-      "source_sha256": "1cab8b6638546a9a2fe344f4518f281898a9ddddab31783208732f34a61a5b20",
-      "generator_sha256": "04c2d472d2723e0c3219c6b75c121f24b8381b5d8ebf0c26ab180c7c3871c99e",
+      "source_sha256": "6961aac6ffe6c41238f8d29c96180689f8537f93ef05090ddc851f8c80053717",
+      "generator_sha256": "940b09a38323baf2e54f43d6d8e2e9f8e7c59b6a3405da7c1ec823ee7af18696",
       "model_sha256": "fbae9257e1e05ffc727e951ef9b9c98418e6d79f1c9b6b13bd59f5c9028a1478",
       "dependencies": {
         "numpy": "2.4.6",
@@ -500,14 +628,13 @@
         "kokoro-onnx": "0.4.9",
         "onnxruntime": "1.31.1",
         "espeakng-loader": "0.2.4"
-      },
-      "source_line_id": "doubt-1-draft-03"
+      }
     },
     "doubt-1-08": {
       "engine": "kokoro",
       "text": "Was that really okay?",
-      "source_sha256": "1cab8b6638546a9a2fe344f4518f281898a9ddddab31783208732f34a61a5b20",
-      "generator_sha256": "04c2d472d2723e0c3219c6b75c121f24b8381b5d8ebf0c26ab180c7c3871c99e",
+      "source_sha256": "6961aac6ffe6c41238f8d29c96180689f8537f93ef05090ddc851f8c80053717",
+      "generator_sha256": "940b09a38323baf2e54f43d6d8e2e9f8e7c59b6a3405da7c1ec823ee7af18696",
       "model_sha256": "fbae9257e1e05ffc727e951ef9b9c98418e6d79f1c9b6b13bd59f5c9028a1478",
       "dependencies": {
         "numpy": "2.4.6",
@@ -515,14 +642,13 @@
         "kokoro-onnx": "0.4.9",
         "onnxruntime": "1.31.1",
         "espeakng-loader": "0.2.4"
-      },
-      "source_line_id": "doubt-1-draft-04"
+      }
     },
     "doubt-1-09": {
       "engine": "kokoro",
       "text": "You can't be certain.",
-      "source_sha256": "1cab8b6638546a9a2fe344f4518f281898a9ddddab31783208732f34a61a5b20",
-      "generator_sha256": "04c2d472d2723e0c3219c6b75c121f24b8381b5d8ebf0c26ab180c7c3871c99e",
+      "source_sha256": "6961aac6ffe6c41238f8d29c96180689f8537f93ef05090ddc851f8c80053717",
+      "generator_sha256": "940b09a38323baf2e54f43d6d8e2e9f8e7c59b6a3405da7c1ec823ee7af18696",
       "model_sha256": "fbae9257e1e05ffc727e951ef9b9c98418e6d79f1c9b6b13bd59f5c9028a1478",
       "dependencies": {
         "numpy": "2.4.6",
@@ -530,14 +656,13 @@
         "kokoro-onnx": "0.4.9",
         "onnxruntime": "1.31.1",
         "espeakng-loader": "0.2.4"
-      },
-      "source_line_id": "doubt-1-draft-05"
+      }
     },
     "whatif-1-04": {
       "engine": "kokoro",
       "text": "What if you missed something?",
-      "source_sha256": "1cab8b6638546a9a2fe344f4518f281898a9ddddab31783208732f34a61a5b20",
-      "generator_sha256": "04c2d472d2723e0c3219c6b75c121f24b8381b5d8ebf0c26ab180c7c3871c99e",
+      "source_sha256": "6961aac6ffe6c41238f8d29c96180689f8537f93ef05090ddc851f8c80053717",
+      "generator_sha256": "940b09a38323baf2e54f43d6d8e2e9f8e7c59b6a3405da7c1ec823ee7af18696",
       "model_sha256": "fbae9257e1e05ffc727e951ef9b9c98418e6d79f1c9b6b13bd59f5c9028a1478",
       "dependencies": {
         "numpy": "2.4.6",
@@ -545,14 +670,13 @@
         "kokoro-onnx": "0.4.9",
         "onnxruntime": "1.31.1",
         "espeakng-loader": "0.2.4"
-      },
-      "source_line_id": "whatif-1-draft-01"
+      }
     },
     "whatif-1-05": {
       "engine": "kokoro",
       "text": "What if it's already too late?",
-      "source_sha256": "1cab8b6638546a9a2fe344f4518f281898a9ddddab31783208732f34a61a5b20",
-      "generator_sha256": "04c2d472d2723e0c3219c6b75c121f24b8381b5d8ebf0c26ab180c7c3871c99e",
+      "source_sha256": "6961aac6ffe6c41238f8d29c96180689f8537f93ef05090ddc851f8c80053717",
+      "generator_sha256": "940b09a38323baf2e54f43d6d8e2e9f8e7c59b6a3405da7c1ec823ee7af18696",
       "model_sha256": "fbae9257e1e05ffc727e951ef9b9c98418e6d79f1c9b6b13bd59f5c9028a1478",
       "dependencies": {
         "numpy": "2.4.6",
@@ -560,14 +684,13 @@
         "kokoro-onnx": "0.4.9",
         "onnxruntime": "1.31.1",
         "espeakng-loader": "0.2.4"
-      },
-      "source_line_id": "whatif-1-draft-02"
+      }
     },
     "whatif-1-06": {
       "engine": "kokoro",
       "text": "What if you can't stop thinking?",
-      "source_sha256": "1cab8b6638546a9a2fe344f4518f281898a9ddddab31783208732f34a61a5b20",
-      "generator_sha256": "04c2d472d2723e0c3219c6b75c121f24b8381b5d8ebf0c26ab180c7c3871c99e",
+      "source_sha256": "6961aac6ffe6c41238f8d29c96180689f8537f93ef05090ddc851f8c80053717",
+      "generator_sha256": "940b09a38323baf2e54f43d6d8e2e9f8e7c59b6a3405da7c1ec823ee7af18696",
       "model_sha256": "fbae9257e1e05ffc727e951ef9b9c98418e6d79f1c9b6b13bd59f5c9028a1478",
       "dependencies": {
         "numpy": "2.4.6",
@@ -575,14 +698,13 @@
         "kokoro-onnx": "0.4.9",
         "onnxruntime": "1.31.1",
         "espeakng-loader": "0.2.4"
-      },
-      "source_line_id": "whatif-1-draft-03"
+      }
     },
     "whatif-1-07": {
       "engine": "kokoro",
       "text": "What if they notice?",
-      "source_sha256": "1cab8b6638546a9a2fe344f4518f281898a9ddddab31783208732f34a61a5b20",
-      "generator_sha256": "04c2d472d2723e0c3219c6b75c121f24b8381b5d8ebf0c26ab180c7c3871c99e",
+      "source_sha256": "6961aac6ffe6c41238f8d29c96180689f8537f93ef05090ddc851f8c80053717",
+      "generator_sha256": "940b09a38323baf2e54f43d6d8e2e9f8e7c59b6a3405da7c1ec823ee7af18696",
       "model_sha256": "fbae9257e1e05ffc727e951ef9b9c98418e6d79f1c9b6b13bd59f5c9028a1478",
       "dependencies": {
         "numpy": "2.4.6",
@@ -590,14 +712,13 @@
         "kokoro-onnx": "0.4.9",
         "onnxruntime": "1.31.1",
         "espeakng-loader": "0.2.4"
-      },
-      "source_line_id": "whatif-1-draft-04"
+      }
     },
     "worth-2-04": {
       "engine": "kokoro",
       "text": "Nobody would notice if you stayed quiet.",
-      "source_sha256": "1cab8b6638546a9a2fe344f4518f281898a9ddddab31783208732f34a61a5b20",
-      "generator_sha256": "04c2d472d2723e0c3219c6b75c121f24b8381b5d8ebf0c26ab180c7c3871c99e",
+      "source_sha256": "6961aac6ffe6c41238f8d29c96180689f8537f93ef05090ddc851f8c80053717",
+      "generator_sha256": "940b09a38323baf2e54f43d6d8e2e9f8e7c59b6a3405da7c1ec823ee7af18696",
       "model_sha256": "fbae9257e1e05ffc727e951ef9b9c98418e6d79f1c9b6b13bd59f5c9028a1478",
       "dependencies": {
         "numpy": "2.4.6",
@@ -605,14 +726,13 @@
         "kokoro-onnx": "0.4.9",
         "onnxruntime": "1.31.1",
         "espeakng-loader": "0.2.4"
-      },
-      "source_line_id": "worth-2-draft-01"
+      }
     },
     "worth-2-05": {
       "engine": "kokoro",
       "text": "You always get it wrong.",
-      "source_sha256": "1cab8b6638546a9a2fe344f4518f281898a9ddddab31783208732f34a61a5b20",
-      "generator_sha256": "04c2d472d2723e0c3219c6b75c121f24b8381b5d8ebf0c26ab180c7c3871c99e",
+      "source_sha256": "6961aac6ffe6c41238f8d29c96180689f8537f93ef05090ddc851f8c80053717",
+      "generator_sha256": "940b09a38323baf2e54f43d6d8e2e9f8e7c59b6a3405da7c1ec823ee7af18696",
       "model_sha256": "fbae9257e1e05ffc727e951ef9b9c98418e6d79f1c9b6b13bd59f5c9028a1478",
       "dependencies": {
         "numpy": "2.4.6",
@@ -620,14 +740,13 @@
         "kokoro-onnx": "0.4.9",
         "onnxruntime": "1.31.1",
         "espeakng-loader": "0.2.4"
-      },
-      "source_line_id": "worth-2-draft-02"
+      }
     },
     "worth-2-06": {
       "engine": "kokoro",
       "text": "They talk about you when you leave.",
-      "source_sha256": "1cab8b6638546a9a2fe344f4518f281898a9ddddab31783208732f34a61a5b20",
-      "generator_sha256": "04c2d472d2723e0c3219c6b75c121f24b8381b5d8ebf0c26ab180c7c3871c99e",
+      "source_sha256": "6961aac6ffe6c41238f8d29c96180689f8537f93ef05090ddc851f8c80053717",
+      "generator_sha256": "940b09a38323baf2e54f43d6d8e2e9f8e7c59b6a3405da7c1ec823ee7af18696",
       "model_sha256": "fbae9257e1e05ffc727e951ef9b9c98418e6d79f1c9b6b13bd59f5c9028a1478",
       "dependencies": {
         "numpy": "2.4.6",
@@ -635,14 +754,13 @@
         "kokoro-onnx": "0.4.9",
         "onnxruntime": "1.31.1",
         "espeakng-loader": "0.2.4"
-      },
-      "source_line_id": "worth-2-draft-03"
+      }
     },
     "worth-2-07": {
       "engine": "kokoro",
       "text": "You're too much.",
-      "source_sha256": "1cab8b6638546a9a2fe344f4518f281898a9ddddab31783208732f34a61a5b20",
-      "generator_sha256": "04c2d472d2723e0c3219c6b75c121f24b8381b5d8ebf0c26ab180c7c3871c99e",
+      "source_sha256": "6961aac6ffe6c41238f8d29c96180689f8537f93ef05090ddc851f8c80053717",
+      "generator_sha256": "940b09a38323baf2e54f43d6d8e2e9f8e7c59b6a3405da7c1ec823ee7af18696",
       "model_sha256": "fbae9257e1e05ffc727e951ef9b9c98418e6d79f1c9b6b13bd59f5c9028a1478",
       "dependencies": {
         "numpy": "2.4.6",
@@ -650,14 +768,13 @@
         "kokoro-onnx": "0.4.9",
         "onnxruntime": "1.31.1",
         "espeakng-loader": "0.2.4"
-      },
-      "source_line_id": "worth-2-draft-04"
+      }
     },
     "worth-2-08": {
       "engine": "kokoro",
       "text": "You're not enough.",
-      "source_sha256": "1cab8b6638546a9a2fe344f4518f281898a9ddddab31783208732f34a61a5b20",
-      "generator_sha256": "04c2d472d2723e0c3219c6b75c121f24b8381b5d8ebf0c26ab180c7c3871c99e",
+      "source_sha256": "6961aac6ffe6c41238f8d29c96180689f8537f93ef05090ddc851f8c80053717",
+      "generator_sha256": "940b09a38323baf2e54f43d6d8e2e9f8e7c59b6a3405da7c1ec823ee7af18696",
       "model_sha256": "fbae9257e1e05ffc727e951ef9b9c98418e6d79f1c9b6b13bd59f5c9028a1478",
       "dependencies": {
         "numpy": "2.4.6",
@@ -665,14 +782,13 @@
         "kokoro-onnx": "0.4.9",
         "onnxruntime": "1.31.1",
         "espeakng-loader": "0.2.4"
-      },
-      "source_line_id": "worth-2-draft-05"
+      }
     },
     "guilt-2-04": {
       "engine": "kokoro",
       "text": "You should have known.",
-      "source_sha256": "1cab8b6638546a9a2fe344f4518f281898a9ddddab31783208732f34a61a5b20",
-      "generator_sha256": "04c2d472d2723e0c3219c6b75c121f24b8381b5d8ebf0c26ab180c7c3871c99e",
+      "source_sha256": "6961aac6ffe6c41238f8d29c96180689f8537f93ef05090ddc851f8c80053717",
+      "generator_sha256": "940b09a38323baf2e54f43d6d8e2e9f8e7c59b6a3405da7c1ec823ee7af18696",
       "model_sha256": "fbae9257e1e05ffc727e951ef9b9c98418e6d79f1c9b6b13bd59f5c9028a1478",
       "dependencies": {
         "numpy": "2.4.6",
@@ -680,14 +796,13 @@
         "kokoro-onnx": "0.4.9",
         "onnxruntime": "1.31.1",
         "espeakng-loader": "0.2.4"
-      },
-      "source_line_id": "guilt-2-draft-01"
+      }
     },
     "guilt-2-05": {
       "engine": "kokoro",
       "text": "You let everyone down.",
-      "source_sha256": "1cab8b6638546a9a2fe344f4518f281898a9ddddab31783208732f34a61a5b20",
-      "generator_sha256": "04c2d472d2723e0c3219c6b75c121f24b8381b5d8ebf0c26ab180c7c3871c99e",
+      "source_sha256": "6961aac6ffe6c41238f8d29c96180689f8537f93ef05090ddc851f8c80053717",
+      "generator_sha256": "940b09a38323baf2e54f43d6d8e2e9f8e7c59b6a3405da7c1ec823ee7af18696",
       "model_sha256": "fbae9257e1e05ffc727e951ef9b9c98418e6d79f1c9b6b13bd59f5c9028a1478",
       "dependencies": {
         "numpy": "2.4.6",
@@ -695,14 +810,13 @@
         "kokoro-onnx": "0.4.9",
         "onnxruntime": "1.31.1",
         "espeakng-loader": "0.2.4"
-      },
-      "source_line_id": "guilt-2-draft-02"
+      }
     },
     "guilt-2-06": {
       "engine": "kokoro",
       "text": "You never learn.",
-      "source_sha256": "1cab8b6638546a9a2fe344f4518f281898a9ddddab31783208732f34a61a5b20",
-      "generator_sha256": "04c2d472d2723e0c3219c6b75c121f24b8381b5d8ebf0c26ab180c7c3871c99e",
+      "source_sha256": "6961aac6ffe6c41238f8d29c96180689f8537f93ef05090ddc851f8c80053717",
+      "generator_sha256": "940b09a38323baf2e54f43d6d8e2e9f8e7c59b6a3405da7c1ec823ee7af18696",
       "model_sha256": "fbae9257e1e05ffc727e951ef9b9c98418e6d79f1c9b6b13bd59f5c9028a1478",
       "dependencies": {
         "numpy": "2.4.6",
@@ -710,14 +824,13 @@
         "kokoro-onnx": "0.4.9",
         "onnxruntime": "1.31.1",
         "espeakng-loader": "0.2.4"
-      },
-      "source_line_id": "guilt-2-draft-03"
+      }
     },
     "guilt-2-07": {
       "engine": "kokoro",
       "text": "You always make it worse.",
-      "source_sha256": "1cab8b6638546a9a2fe344f4518f281898a9ddddab31783208732f34a61a5b20",
-      "generator_sha256": "04c2d472d2723e0c3219c6b75c121f24b8381b5d8ebf0c26ab180c7c3871c99e",
+      "source_sha256": "6961aac6ffe6c41238f8d29c96180689f8537f93ef05090ddc851f8c80053717",
+      "generator_sha256": "940b09a38323baf2e54f43d6d8e2e9f8e7c59b6a3405da7c1ec823ee7af18696",
       "model_sha256": "fbae9257e1e05ffc727e951ef9b9c98418e6d79f1c9b6b13bd59f5c9028a1478",
       "dependencies": {
         "numpy": "2.4.6",
@@ -725,14 +838,13 @@
         "kokoro-onnx": "0.4.9",
         "onnxruntime": "1.31.1",
         "espeakng-loader": "0.2.4"
-      },
-      "source_line_id": "guilt-2-draft-04"
+      }
     },
     "hopelessness-3-03": {
       "engine": "kokoro",
       "text": "It's never going to change.",
-      "source_sha256": "1cab8b6638546a9a2fe344f4518f281898a9ddddab31783208732f34a61a5b20",
-      "generator_sha256": "04c2d472d2723e0c3219c6b75c121f24b8381b5d8ebf0c26ab180c7c3871c99e",
+      "source_sha256": "6961aac6ffe6c41238f8d29c96180689f8537f93ef05090ddc851f8c80053717",
+      "generator_sha256": "940b09a38323baf2e54f43d6d8e2e9f8e7c59b6a3405da7c1ec823ee7af18696",
       "model_sha256": "fbae9257e1e05ffc727e951ef9b9c98418e6d79f1c9b6b13bd59f5c9028a1478",
       "dependencies": {
         "numpy": "2.4.6",
@@ -740,14 +852,13 @@
         "kokoro-onnx": "0.4.9",
         "onnxruntime": "1.31.1",
         "espeakng-loader": "0.2.4"
-      },
-      "source_line_id": "hopelessness-3-draft-01"
+      }
     },
     "hopelessness-3-04": {
       "engine": "kokoro",
       "text": "This is just who you are.",
-      "source_sha256": "1cab8b6638546a9a2fe344f4518f281898a9ddddab31783208732f34a61a5b20",
-      "generator_sha256": "04c2d472d2723e0c3219c6b75c121f24b8381b5d8ebf0c26ab180c7c3871c99e",
+      "source_sha256": "6961aac6ffe6c41238f8d29c96180689f8537f93ef05090ddc851f8c80053717",
+      "generator_sha256": "940b09a38323baf2e54f43d6d8e2e9f8e7c59b6a3405da7c1ec823ee7af18696",
       "model_sha256": "fbae9257e1e05ffc727e951ef9b9c98418e6d79f1c9b6b13bd59f5c9028a1478",
       "dependencies": {
         "numpy": "2.4.6",
@@ -755,14 +866,13 @@
         "kokoro-onnx": "0.4.9",
         "onnxruntime": "1.31.1",
         "espeakng-loader": "0.2.4"
-      },
-      "source_line_id": "hopelessness-3-draft-02"
+      }
     },
     "hopelessness-3-05": {
       "engine": "kokoro",
       "text": "There's no point trying.",
-      "source_sha256": "1cab8b6638546a9a2fe344f4518f281898a9ddddab31783208732f34a61a5b20",
-      "generator_sha256": "04c2d472d2723e0c3219c6b75c121f24b8381b5d8ebf0c26ab180c7c3871c99e",
+      "source_sha256": "6961aac6ffe6c41238f8d29c96180689f8537f93ef05090ddc851f8c80053717",
+      "generator_sha256": "940b09a38323baf2e54f43d6d8e2e9f8e7c59b6a3405da7c1ec823ee7af18696",
       "model_sha256": "fbae9257e1e05ffc727e951ef9b9c98418e6d79f1c9b6b13bd59f5c9028a1478",
       "dependencies": {
         "numpy": "2.4.6",
@@ -770,14 +880,13 @@
         "kokoro-onnx": "0.4.9",
         "onnxruntime": "1.31.1",
         "espeakng-loader": "0.2.4"
-      },
-      "source_line_id": "hopelessness-3-draft-03"
+      }
     },
     "hopelessness-3-06": {
       "engine": "kokoro",
       "text": "You've been here before.",
-      "source_sha256": "1cab8b6638546a9a2fe344f4518f281898a9ddddab31783208732f34a61a5b20",
-      "generator_sha256": "04c2d472d2723e0c3219c6b75c121f24b8381b5d8ebf0c26ab180c7c3871c99e",
+      "source_sha256": "6961aac6ffe6c41238f8d29c96180689f8537f93ef05090ddc851f8c80053717",
+      "generator_sha256": "940b09a38323baf2e54f43d6d8e2e9f8e7c59b6a3405da7c1ec823ee7af18696",
       "model_sha256": "fbae9257e1e05ffc727e951ef9b9c98418e6d79f1c9b6b13bd59f5c9028a1478",
       "dependencies": {
         "numpy": "2.4.6",
@@ -785,14 +894,13 @@
         "kokoro-onnx": "0.4.9",
         "onnxruntime": "1.31.1",
         "espeakng-loader": "0.2.4"
-      },
-      "source_line_id": "hopelessness-3-draft-04"
+      }
     },
     "hopelessness-3-07": {
       "engine": "kokoro",
       "text": "Nothing helps.",
-      "source_sha256": "1cab8b6638546a9a2fe344f4518f281898a9ddddab31783208732f34a61a5b20",
-      "generator_sha256": "04c2d472d2723e0c3219c6b75c121f24b8381b5d8ebf0c26ab180c7c3871c99e",
+      "source_sha256": "6961aac6ffe6c41238f8d29c96180689f8537f93ef05090ddc851f8c80053717",
+      "generator_sha256": "940b09a38323baf2e54f43d6d8e2e9f8e7c59b6a3405da7c1ec823ee7af18696",
       "model_sha256": "fbae9257e1e05ffc727e951ef9b9c98418e6d79f1c9b6b13bd59f5c9028a1478",
       "dependencies": {
         "numpy": "2.4.6",
@@ -800,14 +908,13 @@
         "kokoro-onnx": "0.4.9",
         "onnxruntime": "1.31.1",
         "espeakng-loader": "0.2.4"
-      },
-      "source_line_id": "hopelessness-3-draft-05"
+      }
     },
     "hopelessness-3-08": {
       "engine": "kokoro",
       "text": "You'll always be stuck.",
-      "source_sha256": "1cab8b6638546a9a2fe344f4518f281898a9ddddab31783208732f34a61a5b20",
-      "generator_sha256": "04c2d472d2723e0c3219c6b75c121f24b8381b5d8ebf0c26ab180c7c3871c99e",
+      "source_sha256": "6961aac6ffe6c41238f8d29c96180689f8537f93ef05090ddc851f8c80053717",
+      "generator_sha256": "940b09a38323baf2e54f43d6d8e2e9f8e7c59b6a3405da7c1ec823ee7af18696",
       "model_sha256": "fbae9257e1e05ffc727e951ef9b9c98418e6d79f1c9b6b13bd59f5c9028a1478",
       "dependencies": {
         "numpy": "2.4.6",
@@ -815,14 +922,13 @@
         "kokoro-onnx": "0.4.9",
         "onnxruntime": "1.31.1",
         "espeakng-loader": "0.2.4"
-      },
-      "source_line_id": "hopelessness-3-draft-06"
+      }
     },
     "panic-3-01": {
       "engine": "kokoro",
       "text": "Something is wrong with you.",
-      "source_sha256": "1cab8b6638546a9a2fe344f4518f281898a9ddddab31783208732f34a61a5b20",
-      "generator_sha256": "04c2d472d2723e0c3219c6b75c121f24b8381b5d8ebf0c26ab180c7c3871c99e",
+      "source_sha256": "6961aac6ffe6c41238f8d29c96180689f8537f93ef05090ddc851f8c80053717",
+      "generator_sha256": "940b09a38323baf2e54f43d6d8e2e9f8e7c59b6a3405da7c1ec823ee7af18696",
       "model_sha256": "fbae9257e1e05ffc727e951ef9b9c98418e6d79f1c9b6b13bd59f5c9028a1478",
       "dependencies": {
         "numpy": "2.4.6",
@@ -830,14 +936,13 @@
         "kokoro-onnx": "0.4.9",
         "onnxruntime": "1.31.1",
         "espeakng-loader": "0.2.4"
-      },
-      "source_line_id": "panic-3-draft-01"
+      }
     },
     "panic-3-02": {
       "engine": "kokoro",
       "text": "Your heart is going too fast.",
-      "source_sha256": "1cab8b6638546a9a2fe344f4518f281898a9ddddab31783208732f34a61a5b20",
-      "generator_sha256": "04c2d472d2723e0c3219c6b75c121f24b8381b5d8ebf0c26ab180c7c3871c99e",
+      "source_sha256": "6961aac6ffe6c41238f8d29c96180689f8537f93ef05090ddc851f8c80053717",
+      "generator_sha256": "940b09a38323baf2e54f43d6d8e2e9f8e7c59b6a3405da7c1ec823ee7af18696",
       "model_sha256": "fbae9257e1e05ffc727e951ef9b9c98418e6d79f1c9b6b13bd59f5c9028a1478",
       "dependencies": {
         "numpy": "2.4.6",
@@ -845,14 +950,13 @@
         "kokoro-onnx": "0.4.9",
         "onnxruntime": "1.31.1",
         "espeakng-loader": "0.2.4"
-      },
-      "source_line_id": "panic-3-draft-02"
+      }
     },
     "panic-3-03": {
       "engine": "kokoro",
       "text": "You can't breathe properly.",
-      "source_sha256": "1cab8b6638546a9a2fe344f4518f281898a9ddddab31783208732f34a61a5b20",
-      "generator_sha256": "04c2d472d2723e0c3219c6b75c121f24b8381b5d8ebf0c26ab180c7c3871c99e",
+      "source_sha256": "6961aac6ffe6c41238f8d29c96180689f8537f93ef05090ddc851f8c80053717",
+      "generator_sha256": "940b09a38323baf2e54f43d6d8e2e9f8e7c59b6a3405da7c1ec823ee7af18696",
       "model_sha256": "fbae9257e1e05ffc727e951ef9b9c98418e6d79f1c9b6b13bd59f5c9028a1478",
       "dependencies": {
         "numpy": "2.4.6",
@@ -860,14 +964,13 @@
         "kokoro-onnx": "0.4.9",
         "onnxruntime": "1.31.1",
         "espeakng-loader": "0.2.4"
-      },
-      "source_line_id": "panic-3-draft-03"
+      }
     },
     "panic-3-04": {
       "engine": "kokoro",
       "text": "You're losing control.",
-      "source_sha256": "1cab8b6638546a9a2fe344f4518f281898a9ddddab31783208732f34a61a5b20",
-      "generator_sha256": "04c2d472d2723e0c3219c6b75c121f24b8381b5d8ebf0c26ab180c7c3871c99e",
+      "source_sha256": "6961aac6ffe6c41238f8d29c96180689f8537f93ef05090ddc851f8c80053717",
+      "generator_sha256": "940b09a38323baf2e54f43d6d8e2e9f8e7c59b6a3405da7c1ec823ee7af18696",
       "model_sha256": "fbae9257e1e05ffc727e951ef9b9c98418e6d79f1c9b6b13bd59f5c9028a1478",
       "dependencies": {
         "numpy": "2.4.6",
@@ -875,14 +978,13 @@
         "kokoro-onnx": "0.4.9",
         "onnxruntime": "1.31.1",
         "espeakng-loader": "0.2.4"
-      },
-      "source_line_id": "panic-3-draft-04"
+      }
     },
     "panic-3-05": {
       "engine": "kokoro",
       "text": "Everyone can see.",
-      "source_sha256": "1cab8b6638546a9a2fe344f4518f281898a9ddddab31783208732f34a61a5b20",
-      "generator_sha256": "04c2d472d2723e0c3219c6b75c121f24b8381b5d8ebf0c26ab180c7c3871c99e",
+      "source_sha256": "6961aac6ffe6c41238f8d29c96180689f8537f93ef05090ddc851f8c80053717",
+      "generator_sha256": "940b09a38323baf2e54f43d6d8e2e9f8e7c59b6a3405da7c1ec823ee7af18696",
       "model_sha256": "fbae9257e1e05ffc727e951ef9b9c98418e6d79f1c9b6b13bd59f5c9028a1478",
       "dependencies": {
         "numpy": "2.4.6",
@@ -890,14 +992,13 @@
         "kokoro-onnx": "0.4.9",
         "onnxruntime": "1.31.1",
         "espeakng-loader": "0.2.4"
-      },
-      "source_line_id": "panic-3-draft-05"
+      }
     },
     "doubt-1-10": {
       "engine": "kokoro",
       "text": "Did you turn it off?",
-      "source_sha256": "1cab8b6638546a9a2fe344f4518f281898a9ddddab31783208732f34a61a5b20",
-      "generator_sha256": "04c2d472d2723e0c3219c6b75c121f24b8381b5d8ebf0c26ab180c7c3871c99e",
+      "source_sha256": "6961aac6ffe6c41238f8d29c96180689f8537f93ef05090ddc851f8c80053717",
+      "generator_sha256": "940b09a38323baf2e54f43d6d8e2e9f8e7c59b6a3405da7c1ec823ee7af18696",
       "model_sha256": "fbae9257e1e05ffc727e951ef9b9c98418e6d79f1c9b6b13bd59f5c9028a1478",
       "dependencies": {
         "numpy": "2.4.6",
@@ -905,14 +1006,13 @@
         "kokoro-onnx": "0.4.9",
         "onnxruntime": "1.31.1",
         "espeakng-loader": "0.2.4"
-      },
-      "source_line_id": "doubt-1-draft-06"
+      }
     },
     "doubt-1-11": {
       "engine": "kokoro",
       "text": "Are you sure you're sure?",
-      "source_sha256": "1cab8b6638546a9a2fe344f4518f281898a9ddddab31783208732f34a61a5b20",
-      "generator_sha256": "04c2d472d2723e0c3219c6b75c121f24b8381b5d8ebf0c26ab180c7c3871c99e",
+      "source_sha256": "6961aac6ffe6c41238f8d29c96180689f8537f93ef05090ddc851f8c80053717",
+      "generator_sha256": "940b09a38323baf2e54f43d6d8e2e9f8e7c59b6a3405da7c1ec823ee7af18696",
       "model_sha256": "fbae9257e1e05ffc727e951ef9b9c98418e6d79f1c9b6b13bd59f5c9028a1478",
       "dependencies": {
         "numpy": "2.4.6",
@@ -920,14 +1020,13 @@
         "kokoro-onnx": "0.4.9",
         "onnxruntime": "1.31.1",
         "espeakng-loader": "0.2.4"
-      },
-      "source_line_id": "doubt-1-draft-07"
+      }
     },
     "whatif-1-08": {
       "engine": "kokoro",
       "text": "What if it was you?",
-      "source_sha256": "1cab8b6638546a9a2fe344f4518f281898a9ddddab31783208732f34a61a5b20",
-      "generator_sha256": "04c2d472d2723e0c3219c6b75c121f24b8381b5d8ebf0c26ab180c7c3871c99e",
+      "source_sha256": "6961aac6ffe6c41238f8d29c96180689f8537f93ef05090ddc851f8c80053717",
+      "generator_sha256": "940b09a38323baf2e54f43d6d8e2e9f8e7c59b6a3405da7c1ec823ee7af18696",
       "model_sha256": "fbae9257e1e05ffc727e951ef9b9c98418e6d79f1c9b6b13bd59f5c9028a1478",
       "dependencies": {
         "numpy": "2.4.6",
@@ -935,14 +1034,13 @@
         "kokoro-onnx": "0.4.9",
         "onnxruntime": "1.31.1",
         "espeakng-loader": "0.2.4"
-      },
-      "source_line_id": "whatif-1-draft-05"
+      }
     },
     "doubt-1-12": {
       "engine": "kokoro",
       "text": "Check once more.",
-      "source_sha256": "1cab8b6638546a9a2fe344f4518f281898a9ddddab31783208732f34a61a5b20",
-      "generator_sha256": "04c2d472d2723e0c3219c6b75c121f24b8381b5d8ebf0c26ab180c7c3871c99e",
+      "source_sha256": "6961aac6ffe6c41238f8d29c96180689f8537f93ef05090ddc851f8c80053717",
+      "generator_sha256": "940b09a38323baf2e54f43d6d8e2e9f8e7c59b6a3405da7c1ec823ee7af18696",
       "model_sha256": "fbae9257e1e05ffc727e951ef9b9c98418e6d79f1c9b6b13bd59f5c9028a1478",
       "dependencies": {
         "numpy": "2.4.6",
@@ -950,14 +1048,13 @@
         "kokoro-onnx": "0.4.9",
         "onnxruntime": "1.31.1",
         "espeakng-loader": "0.2.4"
-      },
-      "source_line_id": "doubt-1-draft-08"
+      }
     },
     "whatif-1-09": {
       "engine": "kokoro",
       "text": "What if you said the wrong thing?",
-      "source_sha256": "1cab8b6638546a9a2fe344f4518f281898a9ddddab31783208732f34a61a5b20",
-      "generator_sha256": "04c2d472d2723e0c3219c6b75c121f24b8381b5d8ebf0c26ab180c7c3871c99e",
+      "source_sha256": "6961aac6ffe6c41238f8d29c96180689f8537f93ef05090ddc851f8c80053717",
+      "generator_sha256": "940b09a38323baf2e54f43d6d8e2e9f8e7c59b6a3405da7c1ec823ee7af18696",
       "model_sha256": "fbae9257e1e05ffc727e951ef9b9c98418e6d79f1c9b6b13bd59f5c9028a1478",
       "dependencies": {
         "numpy": "2.4.6",
@@ -965,14 +1062,13 @@
         "kokoro-onnx": "0.4.9",
         "onnxruntime": "1.31.1",
         "espeakng-loader": "0.2.4"
-      },
-      "source_line_id": "whatif-1-draft-06"
+      }
     },
     "doubt-1-13": {
       "engine": "kokoro",
       "text": "Was that right?",
-      "source_sha256": "1cab8b6638546a9a2fe344f4518f281898a9ddddab31783208732f34a61a5b20",
-      "generator_sha256": "04c2d472d2723e0c3219c6b75c121f24b8381b5d8ebf0c26ab180c7c3871c99e",
+      "source_sha256": "6961aac6ffe6c41238f8d29c96180689f8537f93ef05090ddc851f8c80053717",
+      "generator_sha256": "940b09a38323baf2e54f43d6d8e2e9f8e7c59b6a3405da7c1ec823ee7af18696",
       "model_sha256": "fbae9257e1e05ffc727e951ef9b9c98418e6d79f1c9b6b13bd59f5c9028a1478",
       "dependencies": {
         "numpy": "2.4.6",
@@ -980,14 +1076,13 @@
         "kokoro-onnx": "0.4.9",
         "onnxruntime": "1.31.1",
         "espeakng-loader": "0.2.4"
-      },
-      "source_line_id": "doubt-1-draft-09"
+      }
     },
     "doubt-1-14": {
       "engine": "kokoro",
       "text": "Did you really?",
-      "source_sha256": "1cab8b6638546a9a2fe344f4518f281898a9ddddab31783208732f34a61a5b20",
-      "generator_sha256": "04c2d472d2723e0c3219c6b75c121f24b8381b5d8ebf0c26ab180c7c3871c99e",
+      "source_sha256": "6961aac6ffe6c41238f8d29c96180689f8537f93ef05090ddc851f8c80053717",
+      "generator_sha256": "940b09a38323baf2e54f43d6d8e2e9f8e7c59b6a3405da7c1ec823ee7af18696",
       "model_sha256": "fbae9257e1e05ffc727e951ef9b9c98418e6d79f1c9b6b13bd59f5c9028a1478",
       "dependencies": {
         "numpy": "2.4.6",
@@ -995,14 +1090,13 @@
         "kokoro-onnx": "0.4.9",
         "onnxruntime": "1.31.1",
         "espeakng-loader": "0.2.4"
-      },
-      "source_line_id": "doubt-1-draft-10"
+      }
     },
     "whatif-1-10": {
       "engine": "kokoro",
       "text": "What if it's not over?",
-      "source_sha256": "1cab8b6638546a9a2fe344f4518f281898a9ddddab31783208732f34a61a5b20",
-      "generator_sha256": "04c2d472d2723e0c3219c6b75c121f24b8381b5d8ebf0c26ab180c7c3871c99e",
+      "source_sha256": "6961aac6ffe6c41238f8d29c96180689f8537f93ef05090ddc851f8c80053717",
+      "generator_sha256": "940b09a38323baf2e54f43d6d8e2e9f8e7c59b6a3405da7c1ec823ee7af18696",
       "model_sha256": "fbae9257e1e05ffc727e951ef9b9c98418e6d79f1c9b6b13bd59f5c9028a1478",
       "dependencies": {
         "numpy": "2.4.6",
@@ -1010,14 +1104,13 @@
         "kokoro-onnx": "0.4.9",
         "onnxruntime": "1.31.1",
         "espeakng-loader": "0.2.4"
-      },
-      "source_line_id": "whatif-1-draft-07"
+      }
     },
     "worth-2-09": {
       "engine": "kokoro",
       "text": "Why can't you just be normal?",
-      "source_sha256": "1cab8b6638546a9a2fe344f4518f281898a9ddddab31783208732f34a61a5b20",
-      "generator_sha256": "04c2d472d2723e0c3219c6b75c121f24b8381b5d8ebf0c26ab180c7c3871c99e",
+      "source_sha256": "6961aac6ffe6c41238f8d29c96180689f8537f93ef05090ddc851f8c80053717",
+      "generator_sha256": "940b09a38323baf2e54f43d6d8e2e9f8e7c59b6a3405da7c1ec823ee7af18696",
       "model_sha256": "fbae9257e1e05ffc727e951ef9b9c98418e6d79f1c9b6b13bd59f5c9028a1478",
       "dependencies": {
         "numpy": "2.4.6",
@@ -1025,14 +1118,13 @@
         "kokoro-onnx": "0.4.9",
         "onnxruntime": "1.31.1",
         "espeakng-loader": "0.2.4"
-      },
-      "source_line_id": "worth-2-draft-06"
+      }
     },
     "rejection-2-04": {
       "engine": "kokoro",
       "text": "They're talking about you.",
-      "source_sha256": "1cab8b6638546a9a2fe344f4518f281898a9ddddab31783208732f34a61a5b20",
-      "generator_sha256": "04c2d472d2723e0c3219c6b75c121f24b8381b5d8ebf0c26ab180c7c3871c99e",
+      "source_sha256": "6961aac6ffe6c41238f8d29c96180689f8537f93ef05090ddc851f8c80053717",
+      "generator_sha256": "940b09a38323baf2e54f43d6d8e2e9f8e7c59b6a3405da7c1ec823ee7af18696",
       "model_sha256": "fbae9257e1e05ffc727e951ef9b9c98418e6d79f1c9b6b13bd59f5c9028a1478",
       "dependencies": {
         "numpy": "2.4.6",
@@ -1040,14 +1132,13 @@
         "kokoro-onnx": "0.4.9",
         "onnxruntime": "1.31.1",
         "espeakng-loader": "0.2.4"
-      },
-      "source_line_id": "rejection-2-draft-01"
+      }
     },
     "worth-2-10": {
       "engine": "kokoro",
       "text": "You're not good enough.",
-      "source_sha256": "1cab8b6638546a9a2fe344f4518f281898a9ddddab31783208732f34a61a5b20",
-      "generator_sha256": "04c2d472d2723e0c3219c6b75c121f24b8381b5d8ebf0c26ab180c7c3871c99e",
+      "source_sha256": "6961aac6ffe6c41238f8d29c96180689f8537f93ef05090ddc851f8c80053717",
+      "generator_sha256": "940b09a38323baf2e54f43d6d8e2e9f8e7c59b6a3405da7c1ec823ee7af18696",
       "model_sha256": "fbae9257e1e05ffc727e951ef9b9c98418e6d79f1c9b6b13bd59f5c9028a1478",
       "dependencies": {
         "numpy": "2.4.6",
@@ -1055,14 +1146,13 @@
         "kokoro-onnx": "0.4.9",
         "onnxruntime": "1.31.1",
         "espeakng-loader": "0.2.4"
-      },
-      "source_line_id": "worth-2-draft-07"
+      }
     },
     "worth-2-11": {
       "engine": "kokoro",
       "text": "Everyone can see it.",
-      "source_sha256": "1cab8b6638546a9a2fe344f4518f281898a9ddddab31783208732f34a61a5b20",
-      "generator_sha256": "04c2d472d2723e0c3219c6b75c121f24b8381b5d8ebf0c26ab180c7c3871c99e",
+      "source_sha256": "6961aac6ffe6c41238f8d29c96180689f8537f93ef05090ddc851f8c80053717",
+      "generator_sha256": "940b09a38323baf2e54f43d6d8e2e9f8e7c59b6a3405da7c1ec823ee7af18696",
       "model_sha256": "fbae9257e1e05ffc727e951ef9b9c98418e6d79f1c9b6b13bd59f5c9028a1478",
       "dependencies": {
         "numpy": "2.4.6",
@@ -1070,14 +1160,13 @@
         "kokoro-onnx": "0.4.9",
         "onnxruntime": "1.31.1",
         "espeakng-loader": "0.2.4"
-      },
-      "source_line_id": "worth-2-draft-08"
+      }
     },
     "guilt-2-08": {
       "engine": "kokoro",
       "text": "You should have known better.",
-      "source_sha256": "1cab8b6638546a9a2fe344f4518f281898a9ddddab31783208732f34a61a5b20",
-      "generator_sha256": "04c2d472d2723e0c3219c6b75c121f24b8381b5d8ebf0c26ab180c7c3871c99e",
+      "source_sha256": "6961aac6ffe6c41238f8d29c96180689f8537f93ef05090ddc851f8c80053717",
+      "generator_sha256": "940b09a38323baf2e54f43d6d8e2e9f8e7c59b6a3405da7c1ec823ee7af18696",
       "model_sha256": "fbae9257e1e05ffc727e951ef9b9c98418e6d79f1c9b6b13bd59f5c9028a1478",
       "dependencies": {
         "numpy": "2.4.6",
@@ -1085,14 +1174,13 @@
         "kokoro-onnx": "0.4.9",
         "onnxruntime": "1.31.1",
         "espeakng-loader": "0.2.4"
-      },
-      "source_line_id": "guilt-2-draft-05"
+      }
     },
     "worth-2-12": {
       "engine": "kokoro",
       "text": "What kind of person thinks that?",
-      "source_sha256": "1cab8b6638546a9a2fe344f4518f281898a9ddddab31783208732f34a61a5b20",
-      "generator_sha256": "04c2d472d2723e0c3219c6b75c121f24b8381b5d8ebf0c26ab180c7c3871c99e",
+      "source_sha256": "6961aac6ffe6c41238f8d29c96180689f8537f93ef05090ddc851f8c80053717",
+      "generator_sha256": "940b09a38323baf2e54f43d6d8e2e9f8e7c59b6a3405da7c1ec823ee7af18696",
       "model_sha256": "fbae9257e1e05ffc727e951ef9b9c98418e6d79f1c9b6b13bd59f5c9028a1478",
       "dependencies": {
         "numpy": "2.4.6",
@@ -1100,14 +1188,13 @@
         "kokoro-onnx": "0.4.9",
         "onnxruntime": "1.31.1",
         "espeakng-loader": "0.2.4"
-      },
-      "source_line_id": "worth-2-draft-09"
+      }
     },
     "rejection-2-05": {
       "engine": "kokoro",
       "text": "They're only being kind.",
-      "source_sha256": "1cab8b6638546a9a2fe344f4518f281898a9ddddab31783208732f34a61a5b20",
-      "generator_sha256": "04c2d472d2723e0c3219c6b75c121f24b8381b5d8ebf0c26ab180c7c3871c99e",
+      "source_sha256": "6961aac6ffe6c41238f8d29c96180689f8537f93ef05090ddc851f8c80053717",
+      "generator_sha256": "940b09a38323baf2e54f43d6d8e2e9f8e7c59b6a3405da7c1ec823ee7af18696",
       "model_sha256": "fbae9257e1e05ffc727e951ef9b9c98418e6d79f1c9b6b13bd59f5c9028a1478",
       "dependencies": {
         "numpy": "2.4.6",
@@ -1115,14 +1202,13 @@
         "kokoro-onnx": "0.4.9",
         "onnxruntime": "1.31.1",
         "espeakng-loader": "0.2.4"
-      },
-      "source_line_id": "rejection-2-draft-02"
+      }
     },
     "worth-2-13": {
       "engine": "kokoro",
       "text": "You embarrass yourself.",
-      "source_sha256": "1cab8b6638546a9a2fe344f4518f281898a9ddddab31783208732f34a61a5b20",
-      "generator_sha256": "04c2d472d2723e0c3219c6b75c121f24b8381b5d8ebf0c26ab180c7c3871c99e",
+      "source_sha256": "6961aac6ffe6c41238f8d29c96180689f8537f93ef05090ddc851f8c80053717",
+      "generator_sha256": "940b09a38323baf2e54f43d6d8e2e9f8e7c59b6a3405da7c1ec823ee7af18696",
       "model_sha256": "fbae9257e1e05ffc727e951ef9b9c98418e6d79f1c9b6b13bd59f5c9028a1478",
       "dependencies": {
         "numpy": "2.4.6",
@@ -1130,14 +1216,13 @@
         "kokoro-onnx": "0.4.9",
         "onnxruntime": "1.31.1",
         "espeakng-loader": "0.2.4"
-      },
-      "source_line_id": "worth-2-draft-10"
+      }
     },
     "rejection-2-06": {
       "engine": "kokoro",
       "text": "Why would anyone like you?",
-      "source_sha256": "1cab8b6638546a9a2fe344f4518f281898a9ddddab31783208732f34a61a5b20",
-      "generator_sha256": "04c2d472d2723e0c3219c6b75c121f24b8381b5d8ebf0c26ab180c7c3871c99e",
+      "source_sha256": "6961aac6ffe6c41238f8d29c96180689f8537f93ef05090ddc851f8c80053717",
+      "generator_sha256": "940b09a38323baf2e54f43d6d8e2e9f8e7c59b6a3405da7c1ec823ee7af18696",
       "model_sha256": "fbae9257e1e05ffc727e951ef9b9c98418e6d79f1c9b6b13bd59f5c9028a1478",
       "dependencies": {
         "numpy": "2.4.6",
@@ -1145,14 +1230,13 @@
         "kokoro-onnx": "0.4.9",
         "onnxruntime": "1.31.1",
         "espeakng-loader": "0.2.4"
-      },
-      "source_line_id": "rejection-2-draft-03"
+      }
     },
     "worth-2-14": {
       "engine": "kokoro",
       "text": "You're pretending.",
-      "source_sha256": "1cab8b6638546a9a2fe344f4518f281898a9ddddab31783208732f34a61a5b20",
-      "generator_sha256": "04c2d472d2723e0c3219c6b75c121f24b8381b5d8ebf0c26ab180c7c3871c99e",
+      "source_sha256": "6961aac6ffe6c41238f8d29c96180689f8537f93ef05090ddc851f8c80053717",
+      "generator_sha256": "940b09a38323baf2e54f43d6d8e2e9f8e7c59b6a3405da7c1ec823ee7af18696",
       "model_sha256": "fbae9257e1e05ffc727e951ef9b9c98418e6d79f1c9b6b13bd59f5c9028a1478",
       "dependencies": {
         "numpy": "2.4.6",
@@ -1160,14 +1244,13 @@
         "kokoro-onnx": "0.4.9",
         "onnxruntime": "1.31.1",
         "espeakng-loader": "0.2.4"
-      },
-      "source_line_id": "worth-2-draft-11"
+      }
     },
     "worth-2-15": {
       "engine": "kokoro",
       "text": "They'll find out what you're really like.",
-      "source_sha256": "1cab8b6638546a9a2fe344f4518f281898a9ddddab31783208732f34a61a5b20",
-      "generator_sha256": "04c2d472d2723e0c3219c6b75c121f24b8381b5d8ebf0c26ab180c7c3871c99e",
+      "source_sha256": "6961aac6ffe6c41238f8d29c96180689f8537f93ef05090ddc851f8c80053717",
+      "generator_sha256": "940b09a38323baf2e54f43d6d8e2e9f8e7c59b6a3405da7c1ec823ee7af18696",
       "model_sha256": "fbae9257e1e05ffc727e951ef9b9c98418e6d79f1c9b6b13bd59f5c9028a1478",
       "dependencies": {
         "numpy": "2.4.6",
@@ -1175,14 +1258,13 @@
         "kokoro-onnx": "0.4.9",
         "onnxruntime": "1.31.1",
         "espeakng-loader": "0.2.4"
-      },
-      "source_line_id": "worth-2-draft-12"
+      }
     },
     "rejection-2-07": {
       "engine": "kokoro",
       "text": "They don't really want you here.",
-      "source_sha256": "1cab8b6638546a9a2fe344f4518f281898a9ddddab31783208732f34a61a5b20",
-      "generator_sha256": "04c2d472d2723e0c3219c6b75c121f24b8381b5d8ebf0c26ab180c7c3871c99e",
+      "source_sha256": "6961aac6ffe6c41238f8d29c96180689f8537f93ef05090ddc851f8c80053717",
+      "generator_sha256": "940b09a38323baf2e54f43d6d8e2e9f8e7c59b6a3405da7c1ec823ee7af18696",
       "model_sha256": "fbae9257e1e05ffc727e951ef9b9c98418e6d79f1c9b6b13bd59f5c9028a1478",
       "dependencies": {
         "numpy": "2.4.6",
@@ -1190,14 +1272,13 @@
         "kokoro-onnx": "0.4.9",
         "onnxruntime": "1.31.1",
         "espeakng-loader": "0.2.4"
-      },
-      "source_line_id": "rejection-2-draft-04"
+      }
     },
     "worth-2-16": {
       "engine": "kokoro",
       "text": "You can't cope with this.",
-      "source_sha256": "1cab8b6638546a9a2fe344f4518f281898a9ddddab31783208732f34a61a5b20",
-      "generator_sha256": "04c2d472d2723e0c3219c6b75c121f24b8381b5d8ebf0c26ab180c7c3871c99e",
+      "source_sha256": "6961aac6ffe6c41238f8d29c96180689f8537f93ef05090ddc851f8c80053717",
+      "generator_sha256": "940b09a38323baf2e54f43d6d8e2e9f8e7c59b6a3405da7c1ec823ee7af18696",
       "model_sha256": "fbae9257e1e05ffc727e951ef9b9c98418e6d79f1c9b6b13bd59f5c9028a1478",
       "dependencies": {
         "numpy": "2.4.6",
@@ -1205,14 +1286,13 @@
         "kokoro-onnx": "0.4.9",
         "onnxruntime": "1.31.1",
         "espeakng-loader": "0.2.4"
-      },
-      "source_line_id": "worth-2-draft-13"
+      }
     },
     "worth-2-17": {
       "engine": "kokoro",
       "text": "Something's wrong.",
-      "source_sha256": "1cab8b6638546a9a2fe344f4518f281898a9ddddab31783208732f34a61a5b20",
-      "generator_sha256": "04c2d472d2723e0c3219c6b75c121f24b8381b5d8ebf0c26ab180c7c3871c99e",
+      "source_sha256": "6961aac6ffe6c41238f8d29c96180689f8537f93ef05090ddc851f8c80053717",
+      "generator_sha256": "940b09a38323baf2e54f43d6d8e2e9f8e7c59b6a3405da7c1ec823ee7af18696",
       "model_sha256": "fbae9257e1e05ffc727e951ef9b9c98418e6d79f1c9b6b13bd59f5c9028a1478",
       "dependencies": {
         "numpy": "2.4.6",
@@ -1220,14 +1300,13 @@
         "kokoro-onnx": "0.4.9",
         "onnxruntime": "1.31.1",
         "espeakng-loader": "0.2.4"
-      },
-      "source_line_id": "worth-2-draft-14"
+      }
     },
     "worth-2-18": {
       "engine": "kokoro",
       "text": "Something terrible is going to happen.",
-      "source_sha256": "1cab8b6638546a9a2fe344f4518f281898a9ddddab31783208732f34a61a5b20",
-      "generator_sha256": "04c2d472d2723e0c3219c6b75c121f24b8381b5d8ebf0c26ab180c7c3871c99e",
+      "source_sha256": "6961aac6ffe6c41238f8d29c96180689f8537f93ef05090ddc851f8c80053717",
+      "generator_sha256": "940b09a38323baf2e54f43d6d8e2e9f8e7c59b6a3405da7c1ec823ee7af18696",
       "model_sha256": "fbae9257e1e05ffc727e951ef9b9c98418e6d79f1c9b6b13bd59f5c9028a1478",
       "dependencies": {
         "numpy": "2.4.6",
@@ -1235,14 +1314,13 @@
         "kokoro-onnx": "0.4.9",
         "onnxruntime": "1.31.1",
         "espeakng-loader": "0.2.4"
-      },
-      "source_line_id": "worth-2-draft-15"
+      }
     },
     "worth-2-19": {
       "engine": "kokoro",
       "text": "It's all going to fall apart.",
-      "source_sha256": "1cab8b6638546a9a2fe344f4518f281898a9ddddab31783208732f34a61a5b20",
-      "generator_sha256": "04c2d472d2723e0c3219c6b75c121f24b8381b5d8ebf0c26ab180c7c3871c99e",
+      "source_sha256": "6961aac6ffe6c41238f8d29c96180689f8537f93ef05090ddc851f8c80053717",
+      "generator_sha256": "940b09a38323baf2e54f43d6d8e2e9f8e7c59b6a3405da7c1ec823ee7af18696",
       "model_sha256": "fbae9257e1e05ffc727e951ef9b9c98418e6d79f1c9b6b13bd59f5c9028a1478",
       "dependencies": {
         "numpy": "2.4.6",
@@ -1250,14 +1328,13 @@
         "kokoro-onnx": "0.4.9",
         "onnxruntime": "1.31.1",
         "espeakng-loader": "0.2.4"
-      },
-      "source_line_id": "worth-2-draft-16"
+      }
     },
     "worth-2-20": {
       "engine": "kokoro",
       "text": "You'll get it wrong again.",
-      "source_sha256": "1cab8b6638546a9a2fe344f4518f281898a9ddddab31783208732f34a61a5b20",
-      "generator_sha256": "04c2d472d2723e0c3219c6b75c121f24b8381b5d8ebf0c26ab180c7c3871c99e",
+      "source_sha256": "6961aac6ffe6c41238f8d29c96180689f8537f93ef05090ddc851f8c80053717",
+      "generator_sha256": "940b09a38323baf2e54f43d6d8e2e9f8e7c59b6a3405da7c1ec823ee7af18696",
       "model_sha256": "fbae9257e1e05ffc727e951ef9b9c98418e6d79f1c9b6b13bd59f5c9028a1478",
       "dependencies": {
         "numpy": "2.4.6",
@@ -1265,14 +1342,13 @@
         "kokoro-onnx": "0.4.9",
         "onnxruntime": "1.31.1",
         "espeakng-loader": "0.2.4"
-      },
-      "source_line_id": "worth-2-draft-17"
+      }
     },
     "guilt-2-09": {
       "engine": "kokoro",
       "text": "You should have done more.",
-      "source_sha256": "1cab8b6638546a9a2fe344f4518f281898a9ddddab31783208732f34a61a5b20",
-      "generator_sha256": "04c2d472d2723e0c3219c6b75c121f24b8381b5d8ebf0c26ab180c7c3871c99e",
+      "source_sha256": "6961aac6ffe6c41238f8d29c96180689f8537f93ef05090ddc851f8c80053717",
+      "generator_sha256": "940b09a38323baf2e54f43d6d8e2e9f8e7c59b6a3405da7c1ec823ee7af18696",
       "model_sha256": "fbae9257e1e05ffc727e951ef9b9c98418e6d79f1c9b6b13bd59f5c9028a1478",
       "dependencies": {
         "numpy": "2.4.6",
@@ -1280,14 +1356,13 @@
         "kokoro-onnx": "0.4.9",
         "onnxruntime": "1.31.1",
         "espeakng-loader": "0.2.4"
-      },
-      "source_line_id": "guilt-2-draft-06"
+      }
     },
     "rejection-2-08": {
       "engine": "kokoro",
       "text": "You don't belong here.",
-      "source_sha256": "1cab8b6638546a9a2fe344f4518f281898a9ddddab31783208732f34a61a5b20",
-      "generator_sha256": "04c2d472d2723e0c3219c6b75c121f24b8381b5d8ebf0c26ab180c7c3871c99e",
+      "source_sha256": "6961aac6ffe6c41238f8d29c96180689f8537f93ef05090ddc851f8c80053717",
+      "generator_sha256": "940b09a38323baf2e54f43d6d8e2e9f8e7c59b6a3405da7c1ec823ee7af18696",
       "model_sha256": "fbae9257e1e05ffc727e951ef9b9c98418e6d79f1c9b6b13bd59f5c9028a1478",
       "dependencies": {
         "numpy": "2.4.6",
@@ -1295,14 +1370,13 @@
         "kokoro-onnx": "0.4.9",
         "onnxruntime": "1.31.1",
         "espeakng-loader": "0.2.4"
-      },
-      "source_line_id": "rejection-2-draft-05"
+      }
     },
     "rejection-2-09": {
       "engine": "kokoro",
       "text": "They're laughing at you.",
-      "source_sha256": "1cab8b6638546a9a2fe344f4518f281898a9ddddab31783208732f34a61a5b20",
-      "generator_sha256": "04c2d472d2723e0c3219c6b75c121f24b8381b5d8ebf0c26ab180c7c3871c99e",
+      "source_sha256": "6961aac6ffe6c41238f8d29c96180689f8537f93ef05090ddc851f8c80053717",
+      "generator_sha256": "940b09a38323baf2e54f43d6d8e2e9f8e7c59b6a3405da7c1ec823ee7af18696",
       "model_sha256": "fbae9257e1e05ffc727e951ef9b9c98418e6d79f1c9b6b13bd59f5c9028a1478",
       "dependencies": {
         "numpy": "2.4.6",
@@ -1310,14 +1384,13 @@
         "kokoro-onnx": "0.4.9",
         "onnxruntime": "1.31.1",
         "espeakng-loader": "0.2.4"
-      },
-      "source_line_id": "rejection-2-draft-06"
+      }
     },
     "worth-2-21": {
       "engine": "kokoro",
       "text": "You can't trust yourself.",
-      "source_sha256": "1cab8b6638546a9a2fe344f4518f281898a9ddddab31783208732f34a61a5b20",
-      "generator_sha256": "04c2d472d2723e0c3219c6b75c121f24b8381b5d8ebf0c26ab180c7c3871c99e",
+      "source_sha256": "6961aac6ffe6c41238f8d29c96180689f8537f93ef05090ddc851f8c80053717",
+      "generator_sha256": "940b09a38323baf2e54f43d6d8e2e9f8e7c59b6a3405da7c1ec823ee7af18696",
       "model_sha256": "fbae9257e1e05ffc727e951ef9b9c98418e6d79f1c9b6b13bd59f5c9028a1478",
       "dependencies": {
         "numpy": "2.4.6",
@@ -1325,14 +1398,13 @@
         "kokoro-onnx": "0.4.9",
         "onnxruntime": "1.31.1",
         "espeakng-loader": "0.2.4"
-      },
-      "source_line_id": "worth-2-draft-18"
+      }
     },
     "hopelessness-3-09": {
       "engine": "kokoro",
       "text": "It won't ever get better.",
-      "source_sha256": "1cab8b6638546a9a2fe344f4518f281898a9ddddab31783208732f34a61a5b20",
-      "generator_sha256": "04c2d472d2723e0c3219c6b75c121f24b8381b5d8ebf0c26ab180c7c3871c99e",
+      "source_sha256": "6961aac6ffe6c41238f8d29c96180689f8537f93ef05090ddc851f8c80053717",
+      "generator_sha256": "940b09a38323baf2e54f43d6d8e2e9f8e7c59b6a3405da7c1ec823ee7af18696",
       "model_sha256": "fbae9257e1e05ffc727e951ef9b9c98418e6d79f1c9b6b13bd59f5c9028a1478",
       "dependencies": {
         "numpy": "2.4.6",
@@ -1340,14 +1412,13 @@
         "kokoro-onnx": "0.4.9",
         "onnxruntime": "1.31.1",
         "espeakng-loader": "0.2.4"
-      },
-      "source_line_id": "hopelessness-3-draft-07"
+      }
     },
     "hopelessness-3-10": {
       "engine": "kokoro",
       "text": "You've tried before and it didn't work.",
-      "source_sha256": "1cab8b6638546a9a2fe344f4518f281898a9ddddab31783208732f34a61a5b20",
-      "generator_sha256": "04c2d472d2723e0c3219c6b75c121f24b8381b5d8ebf0c26ab180c7c3871c99e",
+      "source_sha256": "6961aac6ffe6c41238f8d29c96180689f8537f93ef05090ddc851f8c80053717",
+      "generator_sha256": "940b09a38323baf2e54f43d6d8e2e9f8e7c59b6a3405da7c1ec823ee7af18696",
       "model_sha256": "fbae9257e1e05ffc727e951ef9b9c98418e6d79f1c9b6b13bd59f5c9028a1478",
       "dependencies": {
         "numpy": "2.4.6",
@@ -1355,14 +1426,13 @@
         "kokoro-onnx": "0.4.9",
         "onnxruntime": "1.31.1",
         "espeakng-loader": "0.2.4"
-      },
-      "source_line_id": "hopelessness-3-draft-08"
+      }
     },
     "hopelessness-3-11": {
       "engine": "kokoro",
       "text": "Nothing will change.",
-      "source_sha256": "1cab8b6638546a9a2fe344f4518f281898a9ddddab31783208732f34a61a5b20",
-      "generator_sha256": "04c2d472d2723e0c3219c6b75c121f24b8381b5d8ebf0c26ab180c7c3871c99e",
+      "source_sha256": "6961aac6ffe6c41238f8d29c96180689f8537f93ef05090ddc851f8c80053717",
+      "generator_sha256": "940b09a38323baf2e54f43d6d8e2e9f8e7c59b6a3405da7c1ec823ee7af18696",
       "model_sha256": "fbae9257e1e05ffc727e951ef9b9c98418e6d79f1c9b6b13bd59f5c9028a1478",
       "dependencies": {
         "numpy": "2.4.6",
@@ -1370,14 +1440,13 @@
         "kokoro-onnx": "0.4.9",
         "onnxruntime": "1.31.1",
         "espeakng-loader": "0.2.4"
-      },
-      "source_line_id": "hopelessness-3-draft-09"
+      }
     },
     "hopelessness-3-12": {
       "engine": "kokoro",
       "text": "You'll always feel like this.",
-      "source_sha256": "1cab8b6638546a9a2fe344f4518f281898a9ddddab31783208732f34a61a5b20",
-      "generator_sha256": "04c2d472d2723e0c3219c6b75c121f24b8381b5d8ebf0c26ab180c7c3871c99e",
+      "source_sha256": "6961aac6ffe6c41238f8d29c96180689f8537f93ef05090ddc851f8c80053717",
+      "generator_sha256": "940b09a38323baf2e54f43d6d8e2e9f8e7c59b6a3405da7c1ec823ee7af18696",
       "model_sha256": "fbae9257e1e05ffc727e951ef9b9c98418e6d79f1c9b6b13bd59f5c9028a1478",
       "dependencies": {
         "numpy": "2.4.6",
@@ -1385,14 +1454,13 @@
         "kokoro-onnx": "0.4.9",
         "onnxruntime": "1.31.1",
         "espeakng-loader": "0.2.4"
-      },
-      "source_line_id": "hopelessness-3-draft-10"
+      }
     },
     "hopelessness-3-13": {
       "engine": "kokoro",
       "text": "There's no way out of this.",
-      "source_sha256": "1cab8b6638546a9a2fe344f4518f281898a9ddddab31783208732f34a61a5b20",
-      "generator_sha256": "04c2d472d2723e0c3219c6b75c121f24b8381b5d8ebf0c26ab180c7c3871c99e",
+      "source_sha256": "6961aac6ffe6c41238f8d29c96180689f8537f93ef05090ddc851f8c80053717",
+      "generator_sha256": "940b09a38323baf2e54f43d6d8e2e9f8e7c59b6a3405da7c1ec823ee7af18696",
       "model_sha256": "fbae9257e1e05ffc727e951ef9b9c98418e6d79f1c9b6b13bd59f5c9028a1478",
       "dependencies": {
         "numpy": "2.4.6",
@@ -1400,12 +1468,7 @@
         "kokoro-onnx": "0.4.9",
         "onnxruntime": "1.31.1",
         "espeakng-loader": "0.2.4"
-      },
-      "source_line_id": "hopelessness-3-draft-11"
+      }
     }
-  },
-  "contentReview": {
-    "clinical": "pending",
-    "livedExperience": "pending"
   }
 }

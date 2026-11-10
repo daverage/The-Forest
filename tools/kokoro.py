@@ -15,7 +15,7 @@ WORK = ROOT / '_kokoro'
 PYTHON = WORK / '.venv' / ('Scripts/python.exe' if os.name == 'nt' else 'bin/python')
 MODELS = WORK / 'models'
 REPO = 'https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX/resolve/4685882'
-FILES = {'model_quantized.onnx':'onnx/model_quantized.onnx', **{f'{v}.bin':f'voices/{v}.bin' for v in ['af_nicole','bf_emma','am_puck']}}
+FILES = {'model_quantized.onnx':'onnx/model_quantized.onnx', **{f'{v}.bin':f'voices/{v}.bin' for v in ['bf_emma','bm_george','bf_isabella']}}
 
 def run(args, **kwargs):
     subprocess.run([str(x) for x in args], check=True, cwd=ROOT, **kwargs)

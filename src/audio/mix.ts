@@ -96,7 +96,9 @@ export function atmosphereMix(i: MixInput, tuning: Tuning): Mix {
 
   const muffle = smooth(a.heartbeatMuffleFrom / 100, 1, d);
   // Louder and closer as Distress rises; it fades almost to silence as relief grows and in the meadow.
-  const heartbeat = forest ** 2 * lerp(a.heartbeatCalm, a.heartbeatPeak, d) * fade(a.heartbeatRelief);
+  // The intensity sets how present the heartbeat is: 100 bpm (Gentle) to 140 bpm (Full) scales it from heartbeatScaleAtGentle to heartbeatScaleAtFull.
+  const beatScale = lerp(a.heartbeatScaleAtGentle, a.heartbeatScaleAtFull, clamp01((i.maxBpm - 100) / 40));
+  const heartbeat = forest ** 2 * lerp(a.heartbeatCalm, a.heartbeatPeak, d) * beatScale * fade(a.heartbeatRelief);
 
   return {
     drone,

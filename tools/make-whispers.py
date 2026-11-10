@@ -79,7 +79,8 @@ def speak(text: str, voice: str, wpm: int) -> np.ndarray:
 
 # --- Kokoro (82M-parameter neural voice, Apache-2.0) through ONNX Runtime ------------------------
 KOKORO_DIR = Path(__import__("os").environ.get("KOKORO_DIR", str(ROOT / "_kokoro/models")))
-KOKORO_VOICES = [("af_nicole", 0.82, 1.00), ("bf_emma", 0.80, 0.85), ("am_puck", 0.84, 0.75)]  # (voice, speed, gain)
+# All British (en-gb) so the stacked whisper has an English accent: a woman, a man and a second woman. (voice, speed, gain)
+KOKORO_VOICES = [("bf_emma", 0.82, 1.00), ("bm_george", 0.82, 0.85), ("bf_isabella", 0.82, 0.80)]
 _kokoro: dict = {}
 
 
@@ -91,7 +92,7 @@ def kokoro_speak(text: str, voice: str, speed: float) -> np.ndarray:
         _kokoro["sess"] = ort.InferenceSession(str(KOKORO_DIR / "model_quantized.onnx"))
         _kokoro["tok"] = Tokenizer()
     tok = _kokoro["tok"]
-    ids = tok.tokenize(tok.phonemize(text, "en-us"))[:509]
+    ids = tok.tokenize(tok.phonemize(text, "en-gb"))[:509]
     style = np.fromfile(KOKORO_DIR / f"{voice}.bin", dtype=np.float32).reshape(-1, 1, 256)[len(ids)]
     out = _kokoro["sess"].run(None, {"input_ids": np.array([[0, *ids, 0]], dtype=np.int64), "style": style, "speed": np.array([speed], dtype=np.float32)})[0]
     return signal.resample_poly(out.reshape(-1).astype(np.float64), SR, 24000)

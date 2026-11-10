@@ -45,7 +45,8 @@ export class PresenceFigure {
     tex.update();
     this.mat = new StandardMaterial("presenceMat", scene);
     this.mat.disableLighting = true;
-    this.mat.emissiveColor = new Color3(0.01, 0.015, 0.02);
+    // A cold pale grey, not black: a black shape disappears into a dark forest, and it was never noticed.
+    this.mat.emissiveColor = new Color3(p.colour[0], p.colour[1], p.colour[2]);
     this.mat.diffuseColor = Color3.Black();
     this.mat.opacityTexture = tex;
     this.mat.backFaceCulling = false;
