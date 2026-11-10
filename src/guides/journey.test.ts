@@ -22,7 +22,8 @@ describe("the whole journey (a bot walks it against the real rules)", () => {
     const r = simulate("steady", { seed: 2 });
     expect(Object.keys(r.guideAt)).toEqual(["support", "rabbit", "deer"]);
     const { support, rabbit, deer } = r.guideAt;
-    expect(support!).toBeLessThan(55); // the first one is there at 45 s, after the dread has had time to build
+    expect(support!).toBeGreaterThan(tuning.orientation.seconds + 30); // after the orientation seconds and the dread building
+    expect(support!).toBeLessThan(100);
     expect(rabbit! - support!).toBeGreaterThanOrEqual(tuning.guides.intro.secondAfterFollowSeconds);
     expect(deer! - rabbit!).toBeGreaterThanOrEqual(tuning.guides.intro.thirdAfterFollowSeconds - 0.1);
   });

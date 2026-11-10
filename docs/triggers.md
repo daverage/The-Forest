@@ -15,6 +15,8 @@ What fires each effect, from which number, and the test that pins it. Distress i
 | Way out | Distress at or below 5 for 8 s, all three followed once | once | `journey.test.ts` |
 | Anxiety-only end | after `anxietyMode.seconds` (180); fades over 9 s to a 95% dark panel (never fully black) | once | `GuideDirector.test.ts` (no guides), Playwright check |
 
+Orientation: for the first 20 s Distress is held at its start, only nature sounds play, and no effect fires; the fear elements then build over 25 s.
+
 ## Timeline (steady follower, seed 1)
 
 | Intensity | First guide | Second | Third | Way out |

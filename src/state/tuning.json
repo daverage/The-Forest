@@ -1,5 +1,11 @@
 {
   "$comment": "Every gameplay number lives here (GDD: Mechanics). Rates are per second. Change values here, not in code.",
+  "orientation": {
+    "$comment": "The first seconds are for finding your feet: only nature sounds, Distress held at its start. Then the fear elements arrive and build over dreadRampSeconds (audio) while Distress starts to climb.",
+    "seconds": 20,
+    "dreadRampSeconds": 25,
+    "birdEverySeconds": 7
+  },
   "distress": {
     "walkRise": 1.1,
     "stillDelaySeconds": 2,
@@ -171,7 +177,7 @@
     "personalSpace": 2.4,
     "personalSpaceSpeed": 3.2,
     "firstAppearMinDistress": 70,
-    "firstAppearMaxSeconds": 75
+    "firstAppearMaxSeconds": 95
   },
   "exit": {
     "$comment": "The way out opens when Distress has come down to distressBelow and stayed there for holdSeconds, and each guide has been followed at least once (Distress is the one measure; Light and harmony only colour the world).",
@@ -407,7 +413,7 @@
     "$comment": "What is audible, and how loud, at each Distress and Light (GDD: Music stems, Heartbeat, Discordant nursery rhymes). Placeholder sounds are synthesised in code; real recordings replace them without changing these rules. Levels are 0-1 before the master mix sliders. Relief (how far Light and the guides' harmony have come) takes the oppressive layers away: drone, strings, heartbeat, wind, night bed, creaks, rhymes and whispers all fall as it rises, so the sound lightens along with the forest.",
     "loopSeconds": 12,
     "stemSmoothSeconds": 1.5,
-    "introSeconds": 20,
+    "introSeconds": 8,
     "droneCalm": 0.35,
     "dronePeak": 0.8,
     "stringsFromDistress": 45,
@@ -749,7 +755,7 @@
   },
   "pacing": {
     "$comment": "Restraint: every one-off distress effect asks the EventPacer first (audio/pacer.ts). Nothing in the first startQuietSeconds; at least globalGap between any two effects (longer when calm, shorter at peak Distress); at least kindGap between two of the same kind; never the same kind twice running; all spaced helpedFactor times further when two guides are followed (twice that with all three) and further on gentler intensities.",
-    "startQuietSeconds": 25,
+    "startQuietSeconds": 40,
     "globalGapCalm": 48,
     "globalGapPeak": 18,
     "helpedFactor": 2.2,

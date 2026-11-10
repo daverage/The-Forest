@@ -289,13 +289,18 @@ export class AudioDirector {
     // Voices drop to about half volume while running, and glide rather than jump.
     // A little headroom when many whispers layer up, so they stay intense without clipping.
     const crowd = 1 / Math.sqrt(Math.max(1, this.voices.emitters.length / 2));
-    // Everything builds in over the first seconds rather than arriving at once; the heartbeat comes in later and slower still.
+    // Nature comes in first, over a few seconds. The fear elements (drone, strings, heartbeat, voices, rhymes, creaks) wait out the
+    // orientation seconds and then build slowly (the heartbeat later and slower still).
     this.introClock += dt;
+    const o = this.tuning.orientation;
     const intro = Math.min(1, this.introClock / this.tuning.atmosphere.introSeconds);
     const introEase = intro * intro * (3 - 2 * intro);
+    const dreadT = Math.min(1, Math.max(0, (this.introClock - o.seconds) / o.dreadRampSeconds));
+    const dread = dreadT * dreadT * (3 - 2 * dreadT);
     const gains = { ...DEFAULT_GAINS, ...extras.gains };
     gains.master *= introEase;
-    gains.heartbeat *= introEase * introEase;
+    for (const k of ["drone", "strings", "whispers", "echo", "rhymes", "creaks"] as const) gains[k] *= dread;
+    gains.heartbeat *= dread * dread;
     // The whispers lose their grip as Light and harmony rise (the deer also quietens them separately).
     const relief = extras.atmosphere ? reliefOf(extras.atmosphere.light, extras.atmosphere.harmony, this.tuning) : 0;
     const target = this.ceilingGain * crowd * gains.whispers * gains.master * (1 - this.tuning.atmosphere.whisperRelief * relief) * this.tuning.audio.voiceMakeup * (extras.running ? this.tuning.audio.runVoiceFactor : 1);
@@ -306,7 +311,7 @@ export class AudioDirector {
     // No chimes in the meadow: the guides are resting there and the birds and guitar carry the sound.
     this.updateGuideChimes(dt, extras.birdChorus ? {} : extras.guides ?? {}, extras.harmony ?? 0, extras.beacon ?? 0);
     this.updateBirds(dt, listener, extras.birdEverySeconds ?? null, extras.birdChorus ?? false);
-    const { spawned, ended } = this.voices.update(dt, listener, distress, (extras.voiceReduction ?? 0) + Math.floor(relief * 2));
+    const { spawned, ended } = this.voices.update(dt, listener, dread > 0.02 ? distress : 0, (extras.voiceReduction ?? 0) + Math.floor(relief * 2));
     for (const e of ended) this.playing.delete(e.id);
     for (const e of spawned) this.start(e, listener, distress, gains.echo);
     for (const e of this.voices.emitters) {

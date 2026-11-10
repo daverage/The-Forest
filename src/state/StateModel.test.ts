@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { beforeAll, afterAll, describe, expect, it } from "vitest";
 import { StateModel, type FrameInput, type GuideId } from "./StateModel";
 import { INTENSITY_PRESETS } from "./intensity";
 import tuning from "./tuning.json";
@@ -15,6 +15,16 @@ const frame = (over: Partial<FrameInput> = {}): FrameInput => ({
 const run = (m: StateModel, seconds: number, over: Partial<FrameInput> = {}) => {
   for (let i = 0; i < seconds; i++) m.update(frame(over));
 };
+
+// Most of these tests are about the rules once the experience is under way, so the orientation seconds (Distress held at its start) are
+// switched off here and tested on their own at the end.
+const orientationSeconds = tuning.orientation.seconds;
+beforeAll(() => {
+  (tuning.orientation as { seconds: number }).seconds = 0;
+});
+afterAll(() => {
+  (tuning.orientation as { seconds: number }).seconds = orientationSeconds;
+});
 
 describe("StateModel", () => {
   it("the dread is already there at the start, and builds as you walk alone", () => {
@@ -266,5 +276,17 @@ describe("StateModel: build-up and settling", () => {
     m.lightLocked = true;
     run(m, 60, {});
     expect(m.light).toBe(100);
+  });
+});
+
+describe("the orientation seconds", () => {
+  it("Distress holds at its start while the player finds their feet, then begins to climb", () => {
+    (tuning.orientation as { seconds: number }).seconds = 20;
+    const m = new StateModel(INTENSITY_PRESETS.standard);
+    run(m, 19);
+    expect(m.distress).toBe(tuning.distress.start);
+    run(m, 10);
+    expect(m.distress).toBeGreaterThan(tuning.distress.start + 5);
+    (tuning.orientation as { seconds: number }).seconds = 0;
   });
 });

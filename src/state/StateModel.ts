@@ -91,6 +91,9 @@ export class StateModel {
     return guidesOk && this.exitHoldSeconds >= t.holdSeconds;
   }
 
+  /** Seconds since the experience began (counted in updates). */
+  age = 0;
+
   update(input: FrameInput): void {
     const { dt } = input;
     const d = this.tuning.distress;
@@ -109,8 +112,14 @@ export class StateModel {
     const held = (["rabbit", "deer", "support"] as const).filter((id) => this.sinceFollowed[id] <= relief.graceSeconds);
     const helped = held.length;
 
+    // The orientation seconds: Distress holds at its start while the player finds their feet.
+    this.age += dt;
+    const orienting = this.age < this.tuning.orientation.seconds;
+
     let delta = 0;
-    if (input.running) {
+    if (orienting) {
+      delta = 0;
+    } else if (input.running) {
       delta -= d.runFall;
     } else if (this.stillSeconds > d.stillDelaySeconds) {
       delta += d.stillRise * speed * (helped > 0 ? relief.stillWithGuideFactor : 1);
@@ -119,7 +128,7 @@ export class StateModel {
       delta += d.walkRise * speed;
     }
 
-    let next = this.distress + delta * dt + input.chases * d.chaseSpike * speed;
+    let next = this.distress + delta * dt + (orienting ? 0 : input.chases * d.chaseSpike * speed);
 
     // Running only helps down to a floor; the support guide lowers that floor.
     if (input.running) {

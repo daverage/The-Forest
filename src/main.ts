@@ -469,7 +469,7 @@ async function start(options: BeginOptions): Promise<void> {
           applyPause();
         }
       }
-      const watchedBy = options.preview || (anxietyEnd && anxietyEnd.started) ? null : presence.update(dt, { distress: state.distress, helped: state.helped, field: fieldAmount });
+      const watchedBy = options.preview || state.age < tuning.orientation.seconds || (anxietyEnd && anxietyEnd.started) ? null : presence.update(dt, { distress: state.distress, helped: state.helped, field: fieldAmount });
       const pr = tuning.presence;
       const between = (r: readonly number[]) => r[0] + presenceRng() * (r[1] - r[0]);
       if (watchedBy === "behind") audio.music.presenceBehind(listener, between(pr.behind.bearingDeg), pr.behind.volume, between(pr.behind.distance));
@@ -515,6 +515,7 @@ async function start(options: BeginOptions): Promise<void> {
         if (g.visible) guideAudio[id] = { x: g.x, y: guideHeight[id], z: g.z, alpha: g.alpha };
       }
       let birdEverySeconds: number | null = null;
+      if (state.age < tuning.orientation.seconds + 10) birdEverySeconds = tuning.orientation.birdEverySeconds; // nature while the player finds their feet
       if (phase === "field") birdEverySeconds = tuning.atmosphere.meadow.birdEverySeconds;
       else if (fieldAmount > 0.3 || hopeAmount > 0.35) birdEverySeconds = tuning.atmosphere.meadow.birdEverySeconds * 1.5;
       else if (state.supportFactor > 0) birdEverySeconds = tuning.guides.support.chirpEverySeconds * (1 + 1.3 * (1 - state.supportFactor));
