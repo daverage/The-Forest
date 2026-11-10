@@ -20,7 +20,7 @@ const ROWS: Array<{ key: Key; label: string; show: (v: number) => string }> = [
 const LEVELS: Array<{ value: 1 | 2 | 3; text: string }> = [
   { value: 1, text: "Mildest: doubt and “what if”" },
   { value: 2, text: "Adds worth, rejection and guilt" },
-  { value: 3, text: "All of them, including hopelessness" },
+  { value: 3, text: "All of them, including panic and hopelessness" },
 ];
 
 export function buildCustomPanel(initial: CustomIntensity, onChange: (c: CustomIntensity) => void): HTMLElement {
@@ -38,10 +38,13 @@ export function buildCustomPanel(initial: CustomIntensity, onChange: (c: CustomI
         <input type="range" data-key="${r.key}" min="${range.min}" max="${range.max}" step="${range.step}" value="${values[r.key]}" /></label>`;
     }).join("")}`;
   for (const input of box.querySelectorAll<HTMLInputElement>('input[type="range"]')) {
+    const initialKey = input.dataset.key as Key;
+    input.setAttribute('aria-valuetext', ROWS.find(r => r.key === initialKey)!.show(values[initialKey]));
     input.addEventListener("input", () => {
       const key = input.dataset.key as Key;
       values[key] = Number(input.value);
       box.querySelector<HTMLOutputElement>(`output[data-out="${key}"]`)!.textContent = ROWS.find((r) => r.key === key)!.show(values[key]);
+      input.setAttribute('aria-valuetext', ROWS.find(r => r.key === key)!.show(values[key]));
       onChange({ ...values });
     });
   }

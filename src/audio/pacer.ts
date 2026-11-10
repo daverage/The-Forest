@@ -36,7 +36,7 @@ export class EventPacer {
   }
 
   /** How many times longer everything is spaced: more for a helped player, more on gentler intensities, less on Full. */
-  private stretch(): number {
+  spacingFactor(): number {
     const p = this.tuning.pacing;
     const helpedFactor = this.helped >= 3 ? p.helpedFactor * 2 : this.helped === 2 ? p.helpedFactor : this.helped === 1 ? 1 + (p.helpedFactor - 1) * 0.4 : 1;
     return helpedFactor / Math.min(1.25, Math.max(0.5, this.escalation));
@@ -46,11 +46,11 @@ export class EventPacer {
   globalGap(): number {
     const p = this.tuning.pacing;
     const d = clamp01(this.distress / 100);
-    return (p.globalGapCalm + (p.globalGapPeak - p.globalGapCalm) * d) * this.stretch();
+    return (p.globalGapCalm + (p.globalGapPeak - p.globalGapCalm) * d) * this.spacingFactor();
   }
 
   kindGap(kind: EventKind): number {
-    return this.tuning.pacing.kindGap[kind] * this.stretch();
+    return this.tuning.pacing.kindGap[kind] * this.spacingFactor();
   }
 
   /** Ask to do an effect now. If it is allowed, the pacer notes it and returns true. */
@@ -60,7 +60,8 @@ export class EventPacer {
     // The presence effects get first call: the background ones (rhyme, creak) wait a little longer after any effect, so a presence
     // (which only checks every few seconds) is not always beaten to the free slot.
     const wait = kind === "rhyme" || kind === "creak" ? this.globalGap() * 1.5 : this.globalGap();
-    if (this.clock - this.lastAny < wait) return false;
+    const recovery = this.lastKind ? p.quietAfter[this.lastKind] * this.spacingFactor() : 0;
+    if (this.clock - this.lastAny < Math.max(wait, recovery)) return false;
     const since = this.clock - (this.lastOfKind[kind] ?? -Infinity);
     if (since < this.kindGap(kind)) return false;
     // Never the same kind twice running, unless a long while has passed.

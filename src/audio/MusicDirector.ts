@@ -1,3 +1,4 @@
+import { RecordedPlaylist } from "./RecordedPlaylist";
 /**
  * The atmosphere (GDD: Audio design → Music stems, Heartbeat, Discordant nursery rhymes,
  * Ambience). Babylon adapter: it plays the placeholder beds and one-shots from `audio/synth`
@@ -54,12 +55,15 @@ interface Bed {
 
 export class MusicDirector {
   private readonly rng = createRng(2024);
-  private beds: Partial<Record<"drone" | "deep" | "strings" | "pad" | "wind" | "night", Bed>> = {};
+  private beds: Partial<Record<"drone" | "deep" | "strings" | "pad" | "wind" | "night" | "meadow", Bed>> = {};
   /** The meadow track (a recording of guitar), loaded when the way out opens. */
-  private track: { sound: StaticSound; level: number } | null = null;
-  private trackRequested = false;
+  private playlist: RecordedPlaylist | null = null;
+  private stopped = false;
+  private meadowRequested = false;
+  private suppliedEnabled = false;
   private ctx!: AudioContext;
   private hopeLevel = 0;
+  private voiceBedGain = 1;
   /** How many recorded sound-effect files loaded (the rest are synthesised). */
   recordedFiles = 0;
   private beatDry!: StaticSound;
@@ -99,9 +103,10 @@ export class MusicDirector {
   ) {}
 
   /** Builds the beds and the heartbeat (a second or so); rhymes and the guitar build in the background. */
-  async init(engine: AudioEngineV2, ctx: AudioContext): Promise<void> {
+  async init(engine: AudioEngineV2, ctx: AudioContext, supplied: ReadonlyMap<string, AudioBuffer> = new Map()): Promise<void> {
     this.engine = engine;
     this.ctx = ctx;
+    this.suppliedEnabled = supplied.size > 0;
     const a = this.tuning.atmosphere;
     this.musicBus = await engine.createBusAsync("music", { volume: a.musicVolume });
     this.heartbeatBus = await engine.createBusAsync("heartbeat", { volume: a.heartbeatVolume });
@@ -122,24 +127,13 @@ export class MusicDirector {
     // which is heard as a soft thump every time it comes round. The tail is crossfaded onto the head so the loop is continuous.
     const looped = (b: AudioBuffer | undefined, fadeSeconds = 1.5): AudioBuffer | undefined => {
       if (!b) return b;
-      const fade = Math.min(Math.floor(fadeSeconds * b.sampleRate), Math.floor(b.length / 3));
-      const out = ctx.createBuffer(b.numberOfChannels, b.length - fade, b.sampleRate);
-      for (let c = 0; c < b.numberOfChannels; c++) {
-        const src = b.getChannelData(c);
-        const dst = out.getChannelData(c);
-        dst.set(src.subarray(0, b.length - fade));
-        for (let i = 0; i < fade; i++) {
-          const t = (i / fade) * (Math.PI / 2);
-          dst[i] = src[i] * Math.sin(t) + src[b.length - fade + i] * Math.cos(t); // equal-power
-        }
-      }
-      return out;
+      return this.loopBuffer(b, fadeSeconds);
     };
     const loops: Array<["drone" | "strings" | "pad" | "wind", () => AudioBuffer]> = [
       ["drone", () => looped(amb.get("woodland-1"), 3) ?? toBuffer(synthDrone(sr, seconds))],
-      ["strings", () => toBuffer(synthStrings(sr, seconds))],
+      ["strings", () => looped(supplied.get("dark-strings"), 3) ?? toBuffer(synthStrings(sr, seconds))],
       ["pad", () => toBuffer(synthPad(sr, seconds))],
-      ["wind", () => looped(amb.get("wind")) ?? toBuffer(synthWind(sr, createRng(7), seconds))],
+      ["wind", () => looped(supplied.get("wind") ?? amb.get("wind")) ?? toBuffer(synthWind(sr, createRng(7), seconds))],
     ];
     for (const [name, make] of loops) {
       const sound = await engine.createSoundAsync(`bed-${name}`, make(), { loop: true, volume: 0, outBus: this.musicBus });
@@ -235,35 +229,38 @@ export class MusicDirector {
   }
 
   /** Fetch and decode the meadow track (a long recording, so only when the way out opens), then loop it with a crossfade. */
-  private async loadTrack(): Promise<void> {
+  private async loadTrack(index: number): Promise<{ sound: StaticSound; duration: number } | null> {
     const canOgg = document.createElement("audio").canPlayType('audio/ogg; codecs="opus"') !== "";
-    const base = new URL("audio/music/good-times", document.baseURI).href;
+    const stem = this.tuning.atmosphere.recordedPlaylist[index];
+    const base = new URL(stem, document.baseURI).href;
     const buffer = (await decodeAudioFile(this.ctx, new URL(`${base}.${canOgg ? "ogg" : "mp4"}`))) ?? (await decodeAudioFile(this.ctx, new URL(`${base}.${canOgg ? "mp4" : "ogg"}`)));
-    if (!buffer) {
-      this.trackRequested = false; // the synthesised guitar stays the fallback
-      console.warn("meadow track failed to load");
-      return;
-    }
-    const looping = this.crossfadeLoop(buffer, 6);
-    const sound = await this.engine.createSoundAsync("meadow-track", looping, { loop: true, volume: 0, outBus: this.musicBus });
-    sound.play();
-    this.track = { sound, level: 0 };
+    if (!buffer) return null;
+    const sound = await this.engine.createSoundAsync(`meadow-track-${index}`, buffer, { volume: 0, outBus: this.musicBus });
+    return { sound, duration: buffer.duration };
   }
 
-  /** The tail crossfaded onto the head (equal power), so a recording loops without a seam. */
-  private crossfadeLoop(b: AudioBuffer, fadeSeconds: number): AudioBuffer {
-    const fade = Math.min(Math.floor(fadeSeconds * b.sampleRate), Math.floor(b.length / 3));
+  private loopBuffer(b: AudioBuffer, seconds: number): AudioBuffer {
+    const fade = Math.min(Math.floor(seconds * b.sampleRate), Math.floor(b.length / 3));
     const out = this.ctx.createBuffer(b.numberOfChannels, b.length - fade, b.sampleRate);
     for (let c = 0; c < b.numberOfChannels; c++) {
-      const src = b.getChannelData(c);
-      const dst = out.getChannelData(c);
+      const src = b.getChannelData(c), dst = out.getChannelData(c);
       dst.set(src.subarray(0, b.length - fade));
       for (let i = 0; i < fade; i++) {
-        const t = (i / fade) * (Math.PI / 2);
+        const t = (i / fade) * Math.PI / 2;
         dst[i] = src[i] * Math.sin(t) + src[b.length - fade + i] * Math.cos(t);
       }
     }
     return out;
+  }
+
+  private async loadMeadowBed(): Promise<void> {
+    const base = new URL("audio/supplied/meadow-bed", document.baseURI).href;
+    const buffer = (await decodeAudioFile(this.ctx, new URL(`${base}.ogg`))) ?? (await decodeAudioFile(this.ctx, new URL(`${base}.mp4`)));
+    if (!buffer || this.stopped) return;
+    const sound = await this.engine.createSoundAsync("bed-meadow", this.loopBuffer(buffer, this.tuning.atmosphere.trackCrossfadeSeconds), { loop: true, volume: 0, outBus: this.musicBus });
+    if (this.stopped) { sound.dispose(); return; }
+    sound.play();
+    this.beds.meadow = { sound, current: 0 };
   }
 
   /** A built rhyme for this tune and variant, standing in a near variant, or Twinkle's, if it isn't built yet. */
@@ -272,7 +269,7 @@ export class MusicDirector {
     return (v && this.rhymes.get(`${tune}/${v}`)) || this.rhymes.get(`twinkle/${variantFor("twinkle", want) ?? "inTune"}`) || this.rhymes.get("twinkle/inTune");
   }
 
-  update(dt: number, input: MixInput, listener: Listener, distortion: number, gains: MixGains): void {
+  update(dt: number, input: MixInput, listener: Listener, distortion: number, gains: MixGains, voiceActive = false): void {
     const a = this.tuning.atmosphere;
     this.clock += dt;
     const mix = atmosphereMix(input, this.tuning);
@@ -304,17 +301,21 @@ export class MusicDirector {
     // Happier sound blends in from the edge of the forest: the recorded guitar track is loaded the first time it is wanted.
     const hope = input.hope ?? 0;
     this.hopeLevel += (hope - this.hopeLevel) * (1 - Math.exp(-dt / (a.hopeTrackFadeSeconds / 3)));
-    if (hope > 0.02 && !this.trackRequested) {
-      this.trackRequested = true;
-      void this.loadTrack();
+    if (hope > 0.02) {
+      this.playlist ??= new RecordedPlaylist(a.recordedPlaylist.length, a.trackCrossfadeSeconds, index => this.loadTrack(index));
+      if (this.suppliedEnabled && !this.meadowRequested) {
+        this.meadowRequested = true;
+        void this.loadMeadowBed().catch(() => undefined);
+      }
     }
-    if (this.track) {
-      this.track.level = this.hopeLevel ** 1.5 * a.hopeTrackVolume * gains.pad * gains.master;
-      this.track.sound.volume = this.track.level;
-    }
+    this.playlist?.update(dt, this.hopeLevel ** 1.5 * a.hopeTrackVolume * gains.pad * gains.master);
+    // Make room for the words rather than defeating the voice-intensity ceiling with extra gain.
+    const voiceTarget = voiceActive ? a.voiceBedDuck : 1;
+    const voiceSeconds = voiceTarget < this.voiceBedGain ? a.voiceDuckAttackSeconds : a.voiceDuckReleaseSeconds;
+    this.voiceBedGain += (voiceTarget - this.voiceBedGain) * (1 - Math.exp(-dt / voiceSeconds));
     // Beds glide to their targets.
     const k = 1 - Math.exp(-dt / a.stemSmoothSeconds);
-    for (const name of ["drone", "deep", "strings", "pad", "wind", "night"] as const) {
+    for (const name of ["drone", "deep", "strings", "pad", "wind", "night", "meadow"] as const) {
       const bed = this.beds[name];
       if (!bed) continue;
       // In the meadow the wind and the pad slowly swell and ease, so the bed never sits still.
@@ -324,7 +325,7 @@ export class MusicDirector {
       const swell = name === "wind" ? 1 + m.windSwell * input.field * Math.sin((this.clock / m.windSwellSeconds) * 2 * Math.PI) : name === "pad" ? 1 - padDepth * (0.5 + 0.5 * Math.sin((this.clock / m.padSwellSeconds) * 2 * Math.PI)) : 1;
       const duck = name === "pad" ? 1 - a.hopePadDuck * this.hopeLevel : 1;
       const woods = name === "drone" || name === "deep" ? a.woodlandGain : 1;
-      bed.current += (mix[name] * swell * duck * woods * this.hushLevel * gains[name === "deep" ? "drone" : name] * gains.master - bed.current) * k;
+      bed.current += ((name === "meadow" ? input.field * a.meadowBedVolume : mix[name]) * swell * duck * woods * (name === "meadow" ? 1 : this.voiceBedGain) * this.hushLevel * gains[name === "deep" ? "drone" : name === "meadow" ? "night" : name] * gains.master - bed.current) * k;
       bed.sound.volume = Math.max(0, bed.current);
     }
 
@@ -405,7 +406,7 @@ export class MusicDirector {
     // The payoff: in the meadow it is calm. Guitar phrases play one after another with rests between, and now and then a familiar tune
     // returns in tune. Never the same one twice running.
     this.guitarTimer -= dt;
-    if (mix.guitarAllowed && !this.track && !this.trackRequested && this.guitarTimer <= 0 && this.meadowSounds.length > 0) {
+    if (mix.guitarAllowed && (!this.playlist || this.playlist.fallback) && this.guitarTimer <= 0 && this.meadowSounds.length > 0) {
       const m = a.meadow;
       const wantTune = false; // no familiar tunes in the meadow: nothing that could sound like the anxious rhymes
       const pool = this.meadowSounds.map((x, i) => ({ x, i })).filter(({ x, i }) => x.tune === wantTune && i !== this.lastMeadow);
@@ -427,6 +428,8 @@ export class MusicDirector {
 
   /** Stop everything (Eject). */
   stopAll(): void {
+    this.stopped = true;
+    this.playlist?.dispose();
     for (const bed of Object.values(this.beds)) bed?.sound.stop();
     for (const s of [...this.rhymes.values(), ...this.creaks, ...this.presenceSounds, ...this.meadowSounds.map((m) => m.sound)]) s?.stop();
     this.playing = [];

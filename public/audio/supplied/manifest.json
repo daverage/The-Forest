@@ -1,0 +1,452 @@
+{
+  "enabled": true,
+  "formats": [
+    "ogg",
+    "mp4"
+  ],
+  "files": {
+    "step-leaves-0": "step-leaves-0",
+    "step-leaves-1": "step-leaves-1",
+    "step-leaves-2": "step-leaves-2",
+    "step-leaves-3": "step-leaves-3",
+    "step-leaves-4": "step-leaves-4",
+    "step-leaves-5": "step-leaves-5",
+    "step-leaves-6": "step-leaves-6",
+    "step-leaves-7": "step-leaves-7",
+    "step-grass-0": "step-grass-0",
+    "step-grass-1": "step-grass-1",
+    "step-grass-2": "step-grass-2",
+    "step-grass-3": "step-grass-3",
+    "step-grass-4": "step-grass-4",
+    "step-grass-5": "step-grass-5",
+    "step-grass-6": "step-grass-6",
+    "step-grass-7": "step-grass-7",
+    "bird-0": "bird-0",
+    "bird-1": "bird-1",
+    "bird-2": "bird-2",
+    "bird-3": "bird-3",
+    "bird-4": "bird-4",
+    "bird-5": "bird-5",
+    "bird-6": "bird-6",
+    "bird-7": "bird-7",
+    "wind": "wind",
+    "dark-strings": "dark-strings"
+  },
+  "records": [
+    {
+      "stem": "step-leaves-0",
+      "sources": [
+        "Footsteps_on_leaves__#1-1794304129759.wav"
+      ],
+      "start": 3.29,
+      "seconds": 0.55,
+      "inputLUFS": "-52.54",
+      "preparedOnly": false
+    },
+    {
+      "stem": "step-leaves-1",
+      "sources": [
+        "Footsteps_on_leaves__#1-1794304129759.wav"
+      ],
+      "start": 6.83,
+      "seconds": 0.55,
+      "inputLUFS": "-48.00",
+      "preparedOnly": false
+    },
+    {
+      "stem": "step-leaves-2",
+      "sources": [
+        "Footsteps_on_leaves__#2-1794304129776.wav"
+      ],
+      "start": 1.79,
+      "seconds": 0.55,
+      "inputLUFS": "-37.76",
+      "preparedOnly": false
+    },
+    {
+      "stem": "step-leaves-3",
+      "sources": [
+        "Footsteps_on_leaves__#2-1794304129776.wav"
+      ],
+      "start": 9.35,
+      "seconds": 0.55,
+      "inputLUFS": "-45.20",
+      "preparedOnly": false
+    },
+    {
+      "stem": "step-leaves-4",
+      "sources": [
+        "Footsteps_on_leaves__#3-1794304129778.wav"
+      ],
+      "start": 0.47,
+      "seconds": 0.55,
+      "inputLUFS": "-47.40",
+      "preparedOnly": false
+    },
+    {
+      "stem": "step-leaves-5",
+      "sources": [
+        "Footsteps_on_leaves__#3-1794304129778.wav"
+      ],
+      "start": 1.79,
+      "seconds": 0.55,
+      "inputLUFS": "-51.72",
+      "preparedOnly": false
+    },
+    {
+      "stem": "step-leaves-6",
+      "sources": [
+        "Footsteps_on_leaves__#4-1794304129723.wav"
+      ],
+      "start": 3.83,
+      "seconds": 0.55,
+      "inputLUFS": "-47.38",
+      "preparedOnly": false
+    },
+    {
+      "stem": "step-leaves-7",
+      "sources": [
+        "Footsteps_on_leaves__#4-1794304129723.wav"
+      ],
+      "start": 8.9,
+      "seconds": 0.55,
+      "inputLUFS": "-49.09",
+      "preparedOnly": false
+    },
+    {
+      "stem": "step-grass-0",
+      "sources": [
+        "Footsteps_on_grass_S_#1-1794304182543.wav"
+      ],
+      "start": 1.64,
+      "seconds": 0.55,
+      "inputLUFS": "-48.10",
+      "preparedOnly": false
+    },
+    {
+      "stem": "step-grass-1",
+      "sources": [
+        "Footsteps_on_grass_S_#1-1794304182543.wav"
+      ],
+      "start": 7.64,
+      "seconds": 0.55,
+      "inputLUFS": "-49.16",
+      "preparedOnly": false
+    },
+    {
+      "stem": "step-grass-2",
+      "sources": [
+        "Footsteps_on_grass_S_#2-1794304186140.wav"
+      ],
+      "start": 6.44,
+      "seconds": 0.55,
+      "inputLUFS": "-45.60",
+      "preparedOnly": false
+    },
+    {
+      "stem": "step-grass-3",
+      "sources": [
+        "Footsteps_on_grass_S_#2-1794304186140.wav"
+      ],
+      "start": 9.08,
+      "seconds": 0.55,
+      "inputLUFS": "-45.50",
+      "preparedOnly": false
+    },
+    {
+      "stem": "step-grass-4",
+      "sources": [
+        "Footsteps_on_grass_S_#3-1794304185913.wav"
+      ],
+      "start": 0,
+      "seconds": 0.55,
+      "inputLUFS": "-57.98",
+      "preparedOnly": false
+    },
+    {
+      "stem": "step-grass-5",
+      "sources": [
+        "Footsteps_on_grass_S_#3-1794304185913.wav"
+      ],
+      "start": 1.28,
+      "seconds": 0.55,
+      "inputLUFS": "-56.00",
+      "preparedOnly": false
+    },
+    {
+      "stem": "step-grass-6",
+      "sources": [
+        "Footsteps_on_grass_S_#4-1794304185872.wav"
+      ],
+      "start": 5.69,
+      "seconds": 0.55,
+      "inputLUFS": "-45.89",
+      "preparedOnly": false
+    },
+    {
+      "stem": "step-grass-7",
+      "sources": [
+        "Footsteps_on_grass_S_#4-1794304185872.wav"
+      ],
+      "start": 6.98,
+      "seconds": 0.55,
+      "inputLUFS": "-46.55",
+      "preparedOnly": false
+    },
+    {
+      "stem": "bird-0",
+      "sources": [
+        "Individual_bird_call_#1-1794304290592.wav"
+      ],
+      "start": 8.27,
+      "seconds": 3.0,
+      "inputLUFS": "-22.00",
+      "preparedOnly": false
+    },
+    {
+      "stem": "bird-1",
+      "sources": [
+        "Individual_bird_call_#1-1794304290592.wav"
+      ],
+      "start": 17.48,
+      "seconds": 3.0,
+      "inputLUFS": "-24.21",
+      "preparedOnly": false
+    },
+    {
+      "stem": "bird-2",
+      "sources": [
+        "Individual_bird_call_#2-1794304290290.wav"
+      ],
+      "start": 17.12,
+      "seconds": 3.0,
+      "inputLUFS": "-44.60",
+      "preparedOnly": false
+    },
+    {
+      "stem": "bird-3",
+      "sources": [
+        "Individual_bird_call_#2-1794304290290.wav"
+      ],
+      "start": 21.53,
+      "seconds": 3.0,
+      "inputLUFS": "-38.75",
+      "preparedOnly": false
+    },
+    {
+      "stem": "bird-4",
+      "sources": [
+        "Individual_bird_call_#3-1794304298370.wav"
+      ],
+      "start": 13.1,
+      "seconds": 3.0,
+      "inputLUFS": "-30.53",
+      "preparedOnly": false
+    },
+    {
+      "stem": "bird-5",
+      "sources": [
+        "Individual_bird_call_#3-1794304298370.wav"
+      ],
+      "start": 24.08,
+      "seconds": 3.0,
+      "inputLUFS": "-32.68",
+      "preparedOnly": false
+    },
+    {
+      "stem": "bird-6",
+      "sources": [
+        "Individual_bird_call_#4-1794304290127.wav"
+      ],
+      "start": 12.5,
+      "seconds": 3.0,
+      "inputLUFS": "-48.51",
+      "preparedOnly": false
+    },
+    {
+      "stem": "bird-7",
+      "sources": [
+        "Individual_bird_call_#4-1794304290127.wav"
+      ],
+      "start": 24.08,
+      "seconds": 3.0,
+      "inputLUFS": "-44.78",
+      "preparedOnly": false
+    },
+    {
+      "stem": "wind",
+      "sources": [
+        "Wind_in_branches_Not_#1-1794304511208.wav",
+        "Wind_in_branches_Not_#2-1794304515525.wav"
+      ],
+      "start": 0,
+      "seconds": 57.0,
+      "inputLUFS": "-42.85",
+      "preparedOnly": false
+    },
+    {
+      "stem": "dark-strings",
+      "sources": [
+        "Dark_pad_or_string_b_#1-1794304469648.wav",
+        "Dark_pad_or_string_b_#2-1794304471625.wav"
+      ],
+      "start": 0,
+      "seconds": 57.0,
+      "inputLUFS": "-33.71",
+      "preparedOnly": false
+    },
+    {
+      "stem": "meadow-bed",
+      "sources": [
+        "60_s_or_more_(90_to__#1-1794304245237.wav",
+        "60_s_or_more_(90_to__#2-1794304245365.wav",
+        "60_s_or_more_(90_to__#3-1794304245305.wav",
+        "60_s_or_more_(90_to__#4-1794304245308.wav"
+      ],
+      "start": 0,
+      "seconds": 111.0,
+      "inputLUFS": "-45.25",
+      "preparedOnly": false
+    },
+    {
+      "stem": "breath-0",
+      "sources": [
+        "Held_breath_and_rele_#1-1794304345067.wav"
+      ],
+      "start": 0,
+      "seconds": 4.0,
+      "inputLUFS": "-54.88",
+      "preparedOnly": true
+    },
+    {
+      "stem": "breath-1",
+      "sources": [
+        "Held_breath_and_rele_#2-1794304345064.wav"
+      ],
+      "start": 0,
+      "seconds": 4.0,
+      "inputLUFS": "-57.52",
+      "preparedOnly": true
+    },
+    {
+      "stem": "breath-2",
+      "sources": [
+        "Held_breath_and_rele_#3-1794304345117.wav"
+      ],
+      "start": 0,
+      "seconds": 4.0,
+      "inputLUFS": "-56.34",
+      "preparedOnly": true
+    },
+    {
+      "stem": "breath-3",
+      "sources": [
+        "Held_breath_and_rele_#4-1794304345018.wav"
+      ],
+      "start": 0,
+      "seconds": 4.0,
+      "inputLUFS": "-51.17",
+      "preparedOnly": true
+    },
+    {
+      "stem": "rustle-0",
+      "sources": [
+        "Swallow,_clothing_ru_#1-1794304386996.wav"
+      ],
+      "start": 0,
+      "seconds": 2.0,
+      "inputLUFS": "-56.40",
+      "preparedOnly": true
+    },
+    {
+      "stem": "rustle-1",
+      "sources": [
+        "Swallow,_clothing_ru_#2-1794304387005.wav"
+      ],
+      "start": 0,
+      "seconds": 2.0,
+      "inputLUFS": "-60.17",
+      "preparedOnly": true
+    },
+    {
+      "stem": "rustle-2",
+      "sources": [
+        "Swallow,_clothing_ru_#3-1794304392682.wav"
+      ],
+      "start": 0,
+      "seconds": 2.0,
+      "inputLUFS": "-53.06",
+      "preparedOnly": true
+    },
+    {
+      "stem": "rustle-3",
+      "sources": [
+        "Swallow,_clothing_ru_#4-1794304386999.wav"
+      ],
+      "start": 0,
+      "seconds": 2.0,
+      "inputLUFS": "-57.66",
+      "preparedOnly": true
+    },
+    {
+      "stem": "ring-0",
+      "sources": [
+        "Faint_high_ringing_V_#1-1794304428059.wav"
+      ],
+      "start": 0,
+      "seconds": 2.2,
+      "inputLUFS": "-51.91",
+      "preparedOnly": true
+    },
+    {
+      "stem": "ring-1",
+      "sources": [
+        "Faint_high_ringing_V_#2-1794304428055.wav"
+      ],
+      "start": 0,
+      "seconds": 2.2,
+      "inputLUFS": "-54.17",
+      "preparedOnly": true
+    },
+    {
+      "stem": "ring-2",
+      "sources": [
+        "Faint_high_ringing_V_#3-1794304428120.wav"
+      ],
+      "start": 0,
+      "seconds": 2.2,
+      "inputLUFS": "-56.31",
+      "preparedOnly": true
+    },
+    {
+      "stem": "ring-3",
+      "sources": [
+        "Faint_high_ringing_V_#4-1794304427950.wav"
+      ],
+      "start": 0,
+      "seconds": 2.2,
+      "inputLUFS": "-46.19",
+      "preparedOnly": true
+    },
+    {
+      "stem": "happy-guitar",
+      "sources": [
+        "andriig-happy-happy-guitar-music-618748.mp3"
+      ],
+      "start": 0,
+      "seconds": 134.712,
+      "inputLUFS": "-13.82",
+      "preparedOnly": false
+    },
+    {
+      "stem": "classical-piano",
+      "sources": [
+        "andriih-classical-classical-piano-590653.mp3"
+      ],
+      "start": 0,
+      "seconds": 137.587,
+      "inputLUFS": "-15.56",
+      "preparedOnly": false
+    }
+  ]
+}

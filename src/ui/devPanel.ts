@@ -23,7 +23,7 @@ export function createDevPanel(
   params: DevParams,
   onIntensity: (name: IntensityName) => void,
   actions: { summonNextGuide: () => void; skipToTheWayOut: () => void },
-): void {
+): () => void {
   // Bottom-right, so it never covers the Pause (top left) or Eject (top right) buttons.
   const container = document.createElement("div");
   container.style.cssText = "position:fixed;right:8px;bottom:8px;width:260px;z-index:5;";
@@ -64,4 +64,5 @@ export function createDevPanel(
   r.addBinding(params.readout, "spread", { readonly: true, format: (v: number) => v.toFixed(1) });
   r.addBinding(params.readout, "fps", { readonly: true, format: (v: number) => v.toFixed(0) });
   r.addBinding(params.readout, "quality", { readonly: true, format: (v: number) => v.toFixed(0) });
+  return () => { pane.dispose(); container.remove(); };
 }

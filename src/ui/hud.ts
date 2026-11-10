@@ -1,3 +1,4 @@
+import { mountScreen, focusHeading } from "./screen";
 /**
  * Pause and Eject (GDD: Responsible design → Get-outs during play).
  * Eject is an always-visible button with a word label, never asks "are you
@@ -36,6 +37,8 @@ export interface HudHandlers {
 export interface Hud {
   /** Open the pause menu (idempotent). */
   pause: () => void;
+  eject: () => void;
+  dispose: () => void;
   /** Bring the pause menu back (after the settings screen is closed). */
   showMenu: () => void;
   /** Offer a calm "finish" button (shown in the meadow, never earlier). */
@@ -47,6 +50,10 @@ export interface Hud {
 }
 
 export function createHud(root: HTMLElement, handlers: HudHandlers): Hud {
+  const abort = new AbortController();
+  const timers: number[] = [];
+  let ended = false;
+  let menuPage: ReturnType<typeof mountScreen> | null = null;
   const bar = document.createElement("div");
   bar.className = "hud";
   bar.innerHTML = `
@@ -85,23 +92,39 @@ export function createHud(root: HTMLElement, handlers: HudHandlers): Hud {
   };
   let paused = false;
   const pause = () => {
-    if (paused) return;
+    if (paused || ended) return;
     paused = true;
+    const pauseButton = bar.querySelector<HTMLButtonElement>('#pause-btn')!;
+    pauseButton.disabled = true; pauseButton.textContent = 'Paused';
     menu.hidden = false;
     const current = handlers.currentIntensity();
     for (const r of menu.querySelectorAll<HTMLInputElement>('input[name="pause-intensity"]')) r.checked = r.value === current;
     syncCustom(current);
     handlers.onPause();
-    menu.querySelector<HTMLButtonElement>("#resume-btn")!.focus();
+    menuPage = mountScreen(root, menu, { name: "pause", keepHud: true, onClose: resume });
   };
   const resume = () => {
     if (!paused) return;
     paused = false;
+    const pauseButton = bar.querySelector<HTMLButtonElement>('#pause-btn')!;
+    pauseButton.disabled = false; pauseButton.textContent = 'Pause';
     menu.hidden = true;
+    menuPage?.dispose(); menuPage = null;
     handlers.onResume();
+    bar.querySelector<HTMLButtonElement>('#pause-btn')?.focus();
+  };
+  const dispose = () => {
+    ended = true;
+    abort.abort();
+    for (const timer of timers) window.clearTimeout(timer);
+    menuPage?.dispose(); menuPage = null;
+    bar.remove(); menu.remove(); endCard.remove();
+    root.querySelectorAll('.check-in').forEach(node => node.remove());
   };
   const eject = () => {
+    if (ended) return;
     paused = false;
+    dispose();
     menu.hidden = true;
     bar.remove();
     handlers.onEject();
@@ -115,6 +138,9 @@ export function createHud(root: HTMLElement, handlers: HudHandlers): Hud {
   menu.querySelector("#menu-light-btn")!.addEventListener("click", () => {
     paused = false;
     menu.hidden = true;
+    menuPage?.dispose(); menuPage = null;
+    const pauseButton = bar.querySelector<HTMLButtonElement>('#pause-btn')!;
+    pauseButton.disabled = false; pauseButton.textContent = 'Pause';
     handlers.onGoToLight();
     handlers.onResume();
   });
@@ -131,11 +157,11 @@ export function createHud(root: HTMLElement, handlers: HudHandlers): Hud {
 
   // Esc opens Pause (not Eject); so does leaving the tab.
   window.addEventListener("keydown", (e) => {
-    if (e.key === "Escape") (paused ? resume : pause)();
-  });
+    if (!e.defaultPrevented && e.key === "Escape" && root.dataset.view === 'experience') pause();
+  }, { signal: abort.signal });
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) pause();
-  });
+  }, { signal: abort.signal });
 
   // Finishing is always the player's choice. In the meadow a quiet end card appears, with "Finish" and "Stay a little
   // longer"; nothing ends by itself (no timers). If they stay, a small button remains so the way out is always there.
@@ -145,6 +171,8 @@ export function createHud(root: HTMLElement, handlers: HudHandlers): Hud {
   finish.textContent = "I'm ready to finish";
   finish.hidden = true;
   const finishNow = () => {
+    if (ended) return;
+    dispose();
     finish.hidden = true;
     endCard.hidden = true;
     bar.remove();
@@ -160,7 +188,7 @@ export function createHud(root: HTMLElement, handlers: HudHandlers): Hud {
   endCard.setAttribute("aria-labelledby", "end-title");
   endCard.innerHTML = `
     <h2 id="end-title">You found the way out.</h2>
-    <p>Help is real, and it works. It has to be chosen again and again, and you did that just now by following.</p>
+    <p>You can rest here for as long as you like. When you are ready, there are ways to find support.</p>
     <div class="actions">
       <button type="button" id="end-finish">Finish</button>
       <button type="button" id="end-stay">Stay a little longer</button>
@@ -190,11 +218,11 @@ export function createHud(root: HTMLElement, handlers: HudHandlers): Hud {
     note.setAttribute("role", "status");
     note.textContent = "You can stop whenever you like. Eject is top right.";
     root.appendChild(note);
-    window.setTimeout(() => note.classList.add("fade"), 12000);
-    window.setTimeout(() => note.remove(), 14000);
+    timers.push(window.setTimeout(() => note.classList.add("fade"), 12000));
+    timers.push(window.setTimeout(() => note.remove(), 14000));
   };
 
   if (handlers.lightButton === false) menu.querySelector<HTMLElement>("#menu-light-btn")!.hidden = true;
 
-  return { pause, showFinish, showCheckIn, finish: finishNow, showMenu: () => (menu.hidden = false) };
+  return { pause, eject, dispose, showFinish, showCheckIn, finish: finishNow, showMenu: () => { menu.hidden = false; focusHeading(menu); } };
 }

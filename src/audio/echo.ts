@@ -1,8 +1,8 @@
 /**
  * How much echo a whisper gets (GDD: Voice character). Pure maths.
  *
- * Every voice plays its dry take and, underneath, an echo-and-reverb take. Far voices are
- * mostly echo; a voice on your shoulder is nearly dry and intimate but still has a tail; and as
+ * Every voice plays its dry take and, underneath, an echo-and-reverb take. Far voices have
+ * more echo while their words stay intelligible; a voice on your shoulder is nearly dry and intimate but still has a tail; and as
  * Distress rises the whole space gets bigger and emptier. Because the echo always plays on past
  * the end of the words, a voice is never abrupt and gone.
  */

@@ -8,7 +8,7 @@ export type PresetName = "gentle" | "standard" | "full";
 /** The three presets, or the player's own mix of the same dials ("custom"). */
 export type IntensityName = PresetName | "custom";
 
-export type VoiceTheme = "worth" | "rejection" | "guilt" | "doubt" | "whatif" | "hopelessness";
+export type VoiceTheme = "worth" | "rejection" | "guilt" | "doubt" | "whatif" | "hopelessness" | "panic";
 
 export interface IntensitySettings {
   voiceThemes: readonly VoiceTheme[];
@@ -60,7 +60,7 @@ export const INTENSITY_PRESETS: Readonly<Record<PresetName, IntensitySettings>> 
     autoEase: false,
   },
   full: {
-    voiceThemes: ["doubt", "whatif", "worth", "rejection", "guilt", "hopelessness"],
+    voiceThemes: ["doubt", "whatif", "worth", "rejection", "guilt", "hopelessness", "panic"],
     maxVoices: 6,
     voiceCeilingDb: 0,
     maxHeartbeatBpm: 140,

@@ -64,7 +64,7 @@ export class PresenceFigure {
   }
 
   /** Every frame: keep it at the edge of the view, wherever the player turns. */
-  update(dt: number, yaw: number, reducedMotion: boolean, allowed: boolean): void {
+  update(dt: number, yaw: number, reducedMotion: boolean, allowed: boolean, strength = 1): void {
     if (!allowed || reducedMotion) this.state.dismiss();
     this.state.update(dt);
     const visible = this.state.visible && this.state.alpha > 0.002;
@@ -78,6 +78,6 @@ export class PresenceFigure {
     const bearing = yaw + this.state.side * halfWide * p.edgeFraction;
     const pos = this.camera.position;
     this.mesh.position.set(pos.x + Math.sin(bearing) * this.state.distance, p.height / 2, pos.z + Math.cos(bearing) * this.state.distance);
-    this.mat.alpha = p.alpha * this.state.alpha;
+    this.mat.alpha = p.alpha * this.state.alpha * Math.max(0, Math.min(1, strength));
   }
 }

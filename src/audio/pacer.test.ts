@@ -79,3 +79,15 @@ describe("EventPacer: effects are used, not overused", () => {
     expect(count).toBeGreaterThan(8); // still enough to matter
   });
 });
+
+it("protects the quiet after a visual glimpse from a competing rhyme or creak", () => {
+  const p = make();
+  p.setContext(100, 0, 1);
+  advance(p, 60);
+  expect(p.request("peripheral")).toBe(true);
+  advance(p, 54);
+  expect(p.request("rhyme")).toBe(false);
+  expect(p.request("creak")).toBe(false);
+  advance(p, 2);
+  expect(p.request("rhyme")).toBe(true);
+});

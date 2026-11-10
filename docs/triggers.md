@@ -6,8 +6,8 @@ What fires each effect, from which number, and the test that pins it. Distress i
 |---|---|---|---|
 | Whisper voices | Distress up; none once the way out opens | `VoiceDirector` pacing by intensity | `VoiceDirector.test.ts` |
 | Heartbeat | always; 62 to 140 bpm with Distress, capped by intensity | n/a | `mix.test.ts` |
-| Rhymes, creaks | Distress up, not in meadow | `EventPacer`: nothing in the first 25 s; gaps 48 s calm to 18 s peak; rhyme 34 s, creak 30 s; x2.2 with two guides, more with three | `pacer.test.ts` |
-| Behind-sound, hush, peripheral presence | Distress 22+, not in meadow, not all three guides | chance 0.12 to 0.5 each 6 s check, then the pacer; behind 52 s, hush 105 s, peripheral 85 s | `presence.test.ts` |
+| Rhymes, creaks | Distress up, not in meadow | `EventPacer`: nothing in the first 40 s; base gaps 70 s calm to 32 s peak; rhyme 34 s, creak 30 s; x2.2 with two guides, more with three | `pacer.test.ts` |
+| Behind-sound, hush, peripheral presence | Distress 22+, not in meadow, not all three guides | chance 0.3 to 0.55 each ~6 s check, then the pacer; shared 60–90 s rest growing 15 s per recurrence (base cap 150 s); calmer states, help and Gentle extend it; behind 75 s, hush/peripheral 120 s kind gaps; visual lasts 6–7 s | `presence.test.ts` |
 | Blur, fringing, sway, edge static | scale with Distress, capped by intensity, in three slow waves (31, 43, 53 s) | continuous, never below two thirds | `edgeStatic.test.ts`, `VisualDirector.test.ts` |
 | First guide (fox) | at least `intensity.guideFirstAppearSeconds` AND Distress at `guides.firstAppearMinDistress` (70), or at `firstAppearMaxSeconds` (75) | once | `GuideDirector.test.ts` |
 | Second and third guide | after 14 s, then 18 s, of walking after the one before | drains when not following | `GuideDirector.test.ts`, `journey.test.ts` |
@@ -32,3 +32,8 @@ Edge static now sizes its canvas to the orientation (108x192 portrait, 192x108 l
 
 ## Known gaps
 The bot rarely keeps with all three guides at once (they are 12 to 23 m apart), which is why the way out takes longer than the earlier promise of about three minutes.
+
+## Watcher restraint (10 Nov 2026)
+The shadow is softer (opacity 0.5), smaller (2.6 m tall), and slightly further inside the edge (0.86 of the half-view angle), so a brief appearance has a chance of being noticed without becoming a standing figure. Fade in 2.2 s, linger 2–3 s, fade out 1.8 s. Gentle halves its opacity and the behind-sound volume. A directional subtitle accompanies the visual.
+
+Watcher events share a rest even when switching between sound, hush and shadow; the same watcher kind never repeats consecutively. After a shadow, competing one-off effects must wait at least 55 s from its onset at Standard, scaled for intensity/help. This protects roughly 48 s of quiet after the glimpse ends. The minute-long watcher rest is never shortened on Full. Across 20 seeds at each intensity, the ten-minute peak-Distress scheduler stress test permits at most seven watcher events.

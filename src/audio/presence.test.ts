@@ -4,13 +4,13 @@ import { PresenceDirector, type PresenceKind } from "./presence";
 import { createRng } from "./rng";
 import tuning from "../state/tuning.json";
 
-function run(seconds: number, input: { distress: number; helped: number; field: number }, seed = 3) {
+function run(seconds: number, input: { distress: number; helped: number; field: number }, seed = 3, escalation = 1) {
   const pacer = new EventPacer(tuning);
   const d = new PresenceDirector(tuning, pacer, createRng(seed));
   const events: Array<{ t: number; kind: PresenceKind }> = [];
   for (let t = 0; t < seconds; t += 0.5) {
     pacer.update(0.5);
-    pacer.setContext(input.distress, input.helped, 1);
+    pacer.setContext(input.distress, input.helped, escalation);
     const e = d.update(0.5, input);
     if (e) events.push({ t, kind: e });
   }
@@ -49,5 +49,16 @@ describe("the feeling of being watched", () => {
   it("is spaced at least as far apart as the pacer's global gap", () => {
     const e = run(1800, { distress: 90, helped: 0, field: 0 });
     for (let i = 1; i < e.length; i++) expect(e[i].t - e[i - 1].t).toBeGreaterThanOrEqual(tuning.pacing.globalGapPeak - 0.6);
+  });
+});
+
+describe("watcher restraint", () => {
+  it("leaves at least a minute between watcher events, even when their kinds differ", () => {
+    for (const escalation of [0.5, 1, 1.25]) for (let seed = 1; seed <= 20; seed++) {
+      const events = run(600, { distress: 100, helped: 0, field: 0 }, seed, escalation);
+      expect(events.length).toBeGreaterThan(0);
+      expect(events.length).toBeLessThanOrEqual(7);
+      for (let i = 1; i < events.length; i++) expect(events[i].t - events[i - 1].t).toBeGreaterThanOrEqual(60);
+    }
   });
 });

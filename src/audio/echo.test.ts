@@ -5,14 +5,14 @@ import tuning from "../state/tuning.json";
 describe("echoLevels", () => {
   it("there is always some echo, even for a voice on your shoulder at rest", () => {
     const e = echoLevels(0.4, 0, tuning);
-    expect(e.wet).toBeGreaterThan(0.25);
+    expect(e.wet).toBeGreaterThan(0);
     expect(e.dry).toBeGreaterThan(0.8); // still intimate and mostly dry
   });
 
-  it("far voices are mostly echo", () => {
+  it("far voices have more space but the words remain stronger than the echo", () => {
     const far = echoLevels(12, 30, tuning);
-    expect(far.amount).toBeGreaterThan(0.75);
-    expect(far.wet).toBeGreaterThan(far.dry * 0.9);
+    expect(far.amount).toBeGreaterThan(echoLevels(0.4, 30, tuning).amount);
+    expect(far.wet).toBeLessThan(far.dry);
   });
 
   it("the echo grows with distance and with Distress", () => {

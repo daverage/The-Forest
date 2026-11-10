@@ -21,6 +21,7 @@ export interface AnxietyEnd {
   /** 0 to 1: how far the fade has gone, for fading the sound with it. */
   progress: (elapsedSinceStart: number) => number;
   readonly started: boolean;
+  dispose: () => void;
 }
 
 export const ANXIETY_END_MESSAGE = {
@@ -39,13 +40,23 @@ export function createAnxietyEnd(root: HTMLElement, o: AnxietyEndOptions): Anxie
   root.appendChild(shade);
 
   let started = false;
+  let disposed = false;
+  let timer = 0;
+  let card: HTMLElement | null = null;
+  const dispose = () => {
+    disposed = true;
+    window.clearTimeout(timer);
+    card?.remove();
+    shade.remove();
+  };
   const start = () => {
-    if (started) return;
+    if (started || disposed) return;
     started = true;
     // Never fully black: the scene stays faintly there under the shade.
     shade.style.backgroundColor = `rgba(2, 3, 4, ${Math.min(0.97, o.endAlpha)})`;
-    window.setTimeout(() => {
-      const card = document.createElement("section");
+    timer = window.setTimeout(() => {
+      if (disposed) return;
+      card = document.createElement("section");
       card.className = "panel anxiety-end";
       card.setAttribute("role", "dialog");
       card.setAttribute("aria-labelledby", "anxiety-end-title");
@@ -58,8 +69,7 @@ export function createAnxietyEnd(root: HTMLElement, o: AnxietyEndOptions): Anxie
         </div>`;
       root.appendChild(card);
       card.querySelector("#anxiety-help")!.addEventListener("click", () => {
-        card.remove();
-        shade.remove();
+        dispose();
         o.onSeeHelp();
       });
       card.querySelector("#anxiety-again")!.addEventListener("click", o.onStartAgain);
@@ -69,6 +79,7 @@ export function createAnxietyEnd(root: HTMLElement, o: AnxietyEndOptions): Anxie
 
   return {
     start,
+    dispose,
     progress: (t) => Math.min(1, Math.max(0, t / o.fadeSeconds)),
     get started() {
       return started;

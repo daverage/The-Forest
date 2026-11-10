@@ -3,10 +3,11 @@
  * `public/audio/amb/manifest.json` names the files; anything missing keeps its synthesised
  * stand-in, so the experience always works.
  */
-import { chooseFormat, decodeAudioFile } from "./realVoices";
+import { formatOrder, decodeAudioFile } from "./realVoices";
 
 export interface AmbienceManifest {
   formats: string[];
+  enabled?: boolean;
   files: Record<string, string>;
 }
 
@@ -18,12 +19,15 @@ export async function loadAmbience(ctx: BaseAudioContext, directoryUrl: string):
     if (!res.ok) return found;
     const manifest = (await res.json()) as AmbienceManifest;
     const canOgg = typeof document !== "undefined" && document.createElement("audio").canPlayType('audio/ogg; codecs="opus"') !== "";
-    const format = chooseFormat(manifest.formats ?? [], canOgg);
-    if (!format) return found;
+    if (manifest.enabled === false) return found;
+    const formats = formatOrder(manifest.formats ?? [], canOgg);
+    if (formats.length === 0) return found;
     await Promise.all(
       Object.entries(manifest.files).map(async ([key, stem]) => {
-        const buffer = await decodeAudioFile(ctx, new URL(`${stem}.${format}`, directoryUrl));
-        if (buffer) found.set(key, buffer); // otherwise this sound keeps its synthesised stand-in
+        for (const format of formats) {
+          const buffer = await decodeAudioFile(ctx, new URL(`${stem}.${format}`, directoryUrl));
+          if (buffer) { found.set(key, buffer); break; }
+        } // otherwise this sound keeps its synthesised stand-in
       }),
     );
   } catch {

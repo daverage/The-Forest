@@ -1,0 +1,350 @@
+[
+  {
+    "file": "bird-0.mp4",
+    "LUFS": -23.06,
+    "peakDBTP": -6.38,
+    "location": "public/audio/supplied"
+  },
+  {
+    "file": "bird-0.ogg",
+    "LUFS": -22.96,
+    "peakDBTP": -5.84,
+    "location": "public/audio/supplied"
+  },
+  {
+    "file": "bird-1.mp4",
+    "LUFS": -23.06,
+    "peakDBTP": -8.15,
+    "location": "public/audio/supplied"
+  },
+  {
+    "file": "bird-1.ogg",
+    "LUFS": -22.94,
+    "peakDBTP": -7.95,
+    "location": "public/audio/supplied"
+  },
+  {
+    "file": "bird-2.mp4",
+    "LUFS": -23.02,
+    "peakDBTP": -10.46,
+    "location": "public/audio/supplied"
+  },
+  {
+    "file": "bird-2.ogg",
+    "LUFS": -23.0,
+    "peakDBTP": -10.29,
+    "location": "public/audio/supplied"
+  },
+  {
+    "file": "bird-3.mp4",
+    "LUFS": -23.1,
+    "peakDBTP": -11.68,
+    "location": "public/audio/supplied"
+  },
+  {
+    "file": "bird-3.ogg",
+    "LUFS": -23.0,
+    "peakDBTP": -11.16,
+    "location": "public/audio/supplied"
+  },
+  {
+    "file": "bird-4.mp4",
+    "LUFS": -23.07,
+    "peakDBTP": -5.45,
+    "location": "public/audio/supplied"
+  },
+  {
+    "file": "bird-4.ogg",
+    "LUFS": -23.12,
+    "peakDBTP": -4.54,
+    "location": "public/audio/supplied"
+  },
+  {
+    "file": "bird-5.mp4",
+    "LUFS": -23.05,
+    "peakDBTP": -6.51,
+    "location": "public/audio/supplied"
+  },
+  {
+    "file": "bird-5.ogg",
+    "LUFS": -22.83,
+    "peakDBTP": -6.19,
+    "location": "public/audio/supplied"
+  },
+  {
+    "file": "bird-6.mp4",
+    "LUFS": -23.02,
+    "peakDBTP": -9.32,
+    "location": "public/audio/supplied"
+  },
+  {
+    "file": "bird-6.ogg",
+    "LUFS": -23.06,
+    "peakDBTP": -8.92,
+    "location": "public/audio/supplied"
+  },
+  {
+    "file": "bird-7.mp4",
+    "LUFS": -23.06,
+    "peakDBTP": -6.66,
+    "location": "public/audio/supplied"
+  },
+  {
+    "file": "bird-7.ogg",
+    "LUFS": -22.91,
+    "peakDBTP": -7.12,
+    "location": "public/audio/supplied"
+  },
+  {
+    "file": "classical-piano.mp4",
+    "LUFS": -23.03,
+    "peakDBTP": -6.97,
+    "location": "public/audio/supplied"
+  },
+  {
+    "file": "classical-piano.ogg",
+    "LUFS": -23.0,
+    "peakDBTP": -7.2,
+    "location": "public/audio/supplied"
+  },
+  {
+    "file": "dark-strings.mp4",
+    "LUFS": -23.02,
+    "peakDBTP": -5.54,
+    "location": "public/audio/supplied"
+  },
+  {
+    "file": "dark-strings.ogg",
+    "LUFS": -23.0,
+    "peakDBTP": -5.6,
+    "location": "public/audio/supplied"
+  },
+  {
+    "file": "happy-guitar.mp4",
+    "LUFS": -23.04,
+    "peakDBTP": -8.88,
+    "location": "public/audio/supplied"
+  },
+  {
+    "file": "happy-guitar.ogg",
+    "LUFS": -23.0,
+    "peakDBTP": -8.07,
+    "location": "public/audio/supplied"
+  },
+  {
+    "file": "meadow-bed.mp4",
+    "LUFS": -23.01,
+    "peakDBTP": -3.7,
+    "location": "public/audio/supplied"
+  },
+  {
+    "file": "meadow-bed.ogg",
+    "LUFS": -23.05,
+    "peakDBTP": -4.17,
+    "location": "public/audio/supplied"
+  },
+  {
+    "file": "step-grass-0.mp4",
+    "LUFS": -23.2,
+    "peakDBTP": -5.73,
+    "location": "public/audio/supplied"
+  },
+  {
+    "file": "step-grass-0.ogg",
+    "LUFS": -22.95,
+    "peakDBTP": -4.87,
+    "location": "public/audio/supplied"
+  },
+  {
+    "file": "step-grass-1.mp4",
+    "LUFS": -23.12,
+    "peakDBTP": -3.7,
+    "location": "public/audio/supplied"
+  },
+  {
+    "file": "step-grass-1.ogg",
+    "LUFS": -23.0,
+    "peakDBTP": -2.45,
+    "location": "public/audio/supplied"
+  },
+  {
+    "file": "step-grass-2.mp4",
+    "LUFS": -24.25,
+    "peakDBTP": -3.55,
+    "location": "public/audio/supplied"
+  },
+  {
+    "file": "step-grass-2.ogg",
+    "LUFS": -24.6,
+    "peakDBTP": -2.67,
+    "location": "public/audio/supplied"
+  },
+  {
+    "file": "step-grass-3.mp4",
+    "LUFS": -23.15,
+    "peakDBTP": -4.99,
+    "location": "public/audio/supplied"
+  },
+  {
+    "file": "step-grass-3.ogg",
+    "LUFS": -22.95,
+    "peakDBTP": -4.31,
+    "location": "public/audio/supplied"
+  },
+  {
+    "file": "step-grass-4.mp4",
+    "LUFS": -25.76,
+    "peakDBTP": -3.37,
+    "location": "public/audio/supplied"
+  },
+  {
+    "file": "step-grass-4.ogg",
+    "LUFS": -25.48,
+    "peakDBTP": -2.36,
+    "location": "public/audio/supplied"
+  },
+  {
+    "file": "step-grass-5.mp4",
+    "LUFS": -23.0,
+    "peakDBTP": -3.66,
+    "location": "public/audio/supplied"
+  },
+  {
+    "file": "step-grass-5.ogg",
+    "LUFS": -23.15,
+    "peakDBTP": -3.19,
+    "location": "public/audio/supplied"
+  },
+  {
+    "file": "step-grass-6.mp4",
+    "LUFS": -22.99,
+    "peakDBTP": -9.3,
+    "location": "public/audio/supplied"
+  },
+  {
+    "file": "step-grass-6.ogg",
+    "LUFS": -23.03,
+    "peakDBTP": -9.5,
+    "location": "public/audio/supplied"
+  },
+  {
+    "file": "step-grass-7.mp4",
+    "LUFS": -22.95,
+    "peakDBTP": -10.58,
+    "location": "public/audio/supplied"
+  },
+  {
+    "file": "step-grass-7.ogg",
+    "LUFS": -23.0,
+    "peakDBTP": -7.85,
+    "location": "public/audio/supplied"
+  },
+  {
+    "file": "step-leaves-0.mp4",
+    "LUFS": -23.07,
+    "peakDBTP": -3.81,
+    "location": "public/audio/supplied"
+  },
+  {
+    "file": "step-leaves-0.ogg",
+    "LUFS": -23.09,
+    "peakDBTP": -2.58,
+    "location": "public/audio/supplied"
+  },
+  {
+    "file": "step-leaves-1.mp4",
+    "LUFS": -23.2,
+    "peakDBTP": -6.83,
+    "location": "public/audio/supplied"
+  },
+  {
+    "file": "step-leaves-1.ogg",
+    "LUFS": -23.04,
+    "peakDBTP": -6.81,
+    "location": "public/audio/supplied"
+  },
+  {
+    "file": "step-leaves-2.mp4",
+    "LUFS": -23.03,
+    "peakDBTP": -4.32,
+    "location": "public/audio/supplied"
+  },
+  {
+    "file": "step-leaves-2.ogg",
+    "LUFS": -23.09,
+    "peakDBTP": -4.11,
+    "location": "public/audio/supplied"
+  },
+  {
+    "file": "step-leaves-3.mp4",
+    "LUFS": -23.85,
+    "peakDBTP": -2.58,
+    "location": "public/audio/supplied"
+  },
+  {
+    "file": "step-leaves-3.ogg",
+    "LUFS": -23.9,
+    "peakDBTP": -2.07,
+    "location": "public/audio/supplied"
+  },
+  {
+    "file": "step-leaves-4.mp4",
+    "LUFS": -22.96,
+    "peakDBTP": -4.59,
+    "location": "public/audio/supplied"
+  },
+  {
+    "file": "step-leaves-4.ogg",
+    "LUFS": -23.03,
+    "peakDBTP": -4.41,
+    "location": "public/audio/supplied"
+  },
+  {
+    "file": "step-leaves-5.mp4",
+    "LUFS": -23.02,
+    "peakDBTP": -3.49,
+    "location": "public/audio/supplied"
+  },
+  {
+    "file": "step-leaves-5.ogg",
+    "LUFS": -23.08,
+    "peakDBTP": -3.53,
+    "location": "public/audio/supplied"
+  },
+  {
+    "file": "step-leaves-6.mp4",
+    "LUFS": -23.18,
+    "peakDBTP": -4.09,
+    "location": "public/audio/supplied"
+  },
+  {
+    "file": "step-leaves-6.ogg",
+    "LUFS": -23.04,
+    "peakDBTP": -3.08,
+    "location": "public/audio/supplied"
+  },
+  {
+    "file": "step-leaves-7.mp4",
+    "LUFS": -23.19,
+    "peakDBTP": -4.42,
+    "location": "public/audio/supplied"
+  },
+  {
+    "file": "step-leaves-7.ogg",
+    "LUFS": -22.99,
+    "peakDBTP": -3.27,
+    "location": "public/audio/supplied"
+  },
+  {
+    "file": "wind.mp4",
+    "LUFS": -24.02,
+    "peakDBTP": -2.76,
+    "location": "public/audio/supplied"
+  },
+  {
+    "file": "wind.ogg",
+    "LUFS": -25.17,
+    "peakDBTP": -2.93,
+    "location": "public/audio/supplied"
+  }
+]

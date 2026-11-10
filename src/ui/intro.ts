@@ -1,3 +1,4 @@
+import { mountScreen, focusHeading } from "./screen";
 /**
  * The cards before the forest (GDD: The opening and Learning the controls): headphones, then "imagine your worst fear"
  * (Standard and Full only, because it asks a vulnerable person to bring their own fear in), then how to move for the
@@ -19,12 +20,11 @@ export function controlsText(touch: boolean): { how: string; hint: string } {
     : { how: "Press the up arrow (or W) to walk. Use left and right (or A and D) to turn.", hint: "Hold Shift to run. You can also drag with the mouse to look around." };
 }
 
-export function showIntro(root: HTMLElement, intensity: IntensityName, worstFear: boolean, touch: boolean, onDone: () => void): void {
+export function showIntro(root: HTMLElement, intensity: IntensityName, worstFear: boolean, touch: boolean, onDone: () => void, onCancel: () => void = onDone): void {
   const cards = introCards(intensity, worstFear);
   const screen = document.createElement("section");
   screen.className = "intro";
-  screen.setAttribute("role", "dialog");
-  root.appendChild(screen);
+  let page: ReturnType<typeof mountScreen> | null = null;
   let i = 0;
   const render = () => {
     const card = cards[i];
@@ -32,24 +32,26 @@ export function showIntro(root: HTMLElement, intensity: IntensityName, worstFear
     const c = controlsText(touch);
     const body =
       card === "headphones"
-        ? `<h2>Headphones, please.</h2><p>Sound is a big part of this. If you can, use headphones and find a quiet place.</p>`
+        ? `<h1>Headphones can help.</h1><p>Sound is a big part of this. If you can, use headphones and find a quiet place.</p>`
         : card === "worstFear"
-          ? `<h2>Before you start</h2><p>If you like, begin by imagining your worst fear in the world. You don't have to.</p>`
-          : `<h2>How to move</h2><p>${c.how}</p><p class="small">${c.hint}</p>
+          ? `<h1>Before you start</h1><p>If it feels comfortable, you can think of something that worries you. You do not have to bring anything personal to mind.</p>`
+          : `<h1>How to move</h1><p>${c.how}</p><p class="small">${c.hint}</p>
              <div class="demo ${touch ? "touch" : "keys"}" aria-hidden="true"><span class="dot"></span></div>
              <p class="small">You can leave at any time with <strong>Eject</strong> at the top right. You'll be taken somewhere calm.</p>`;
-    screen.innerHTML = `<div class="panel intro-card">${body}<div class="actions"><button type="button" id="intro-next">${last ? "I'm ready" : "Continue"}</button></div></div>`;
+    screen.innerHTML = `<div class="panel intro-card">${body}<div class="actions"><button type="button" id="intro-next">${last ? "I'm ready" : "Continue"}</button><button type="button" id="intro-cancel">Not today · find support</button></div></div>`;
+    if (!page) page = mountScreen(root,screen,{ name:'intro',replace:true,onClose:onCancel });
+    screen.querySelector('#intro-cancel')!.addEventListener('click',() => page?.close());
     const next = screen.querySelector<HTMLButtonElement>("#intro-next")!;
     next.addEventListener("click", () => {
       if (last) {
-        screen.remove();
+        page?.dispose();
         onDone();
       } else {
         i += 1;
         render();
       }
     });
-    next.focus();
+    focusHeading(screen);
   };
   render();
 }

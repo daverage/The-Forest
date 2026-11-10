@@ -13,6 +13,8 @@ const RIGHT = ["ArrowRight", "d", "D"];
 
 export class InputSources {
   private readonly keys = new Set<string>();
+  private readonly abort = new AbortController();
+  private enabled = true;
   /** The silent preview walks by itself (nobody is at the controls). */
   autoWalk = false;
   private touch: { id: number; startX: number; startY: number; x: number; y: number } | null = null;
@@ -22,36 +24,40 @@ export class InputSources {
     private readonly tuning: Tuning,
   ) {
     window.addEventListener("keydown", (e) => {
+      if (!this.enabled || (document.getElementById('ui')?.dataset.view && document.getElementById('ui')!.dataset.view !== 'experience')) return;
       const t = e.target as HTMLElement | null;
       if (t && ["INPUT", "SELECT", "TEXTAREA"].includes(t.tagName)) return;
       this.keys.add(e.key);
       if (e.key.startsWith("Arrow")) e.preventDefault();
-    });
-    window.addEventListener("keyup", (e) => this.keys.delete(e.key));
-    window.addEventListener("blur", () => this.reset());
+    }, { signal: this.abort.signal });
+    window.addEventListener("keyup", (e) => this.keys.delete(e.key), { signal: this.abort.signal });
+    window.addEventListener("blur", () => this.reset(), { signal: this.abort.signal });
 
     // One thumb: hold anywhere to walk, slide sideways to turn.
     canvas.addEventListener("pointerdown", (e) => {
-      if (e.pointerType !== "touch" || this.touch) return;
+      if (!this.enabled || e.pointerType !== "touch" || this.touch) return;
       try {
         canvas.setPointerCapture(e.pointerId);
       } catch {
         /* capture is a nicety; the touch still works without it */
       }
       this.touch = { id: e.pointerId, startX: e.clientX, startY: e.clientY, x: e.clientX, y: e.clientY };
-    });
+    }, { signal: this.abort.signal });
     canvas.addEventListener("pointermove", (e) => {
       if (this.touch && e.pointerId === this.touch.id) {
         this.touch.x = e.clientX;
         this.touch.y = e.clientY;
       }
-    });
+    }, { signal: this.abort.signal });
     const end = (e: PointerEvent) => {
       if (this.touch && e.pointerId === this.touch.id) this.touch = null;
     };
-    canvas.addEventListener("pointerup", end);
-    canvas.addEventListener("pointercancel", end);
+    canvas.addEventListener("pointerup", end, { signal: this.abort.signal });
+    canvas.addEventListener("pointercancel", end, { signal: this.abort.signal });
   }
+
+  setEnabled(enabled: boolean): void { this.enabled = enabled; if (!enabled) this.reset(); }
+  dispose(): void { this.abort.abort(); this.setEnabled(false); }
 
   /** Forget held keys and touches (used on pause). */
   reset(): void {
@@ -66,6 +72,7 @@ export class InputSources {
   read(): { input: MoveInput; turnDegPerSecond: number } {
     const c = this.tuning.controls;
     const any = (names: string[]) => names.some((n) => this.keys.has(n));
+    if (!this.enabled) return { input: { forward: 0, turn: 0, run: false }, turnDegPerSecond: c.turnDegreesPerSecond };
     if (this.autoWalk) return { input: { forward: 1, turn: 0, run: false }, turnDegPerSecond: c.turnDegreesPerSecond };
     if (this.touch) {
       const turn = touchTurn(this.touch.x - this.touch.startX, window.innerWidth, this.tuning);

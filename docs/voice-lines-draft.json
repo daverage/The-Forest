@@ -1,0 +1,380 @@
+[
+  {
+    "theme": "doubt",
+    "level": 1,
+    "text": "Did you lock it?",
+    "id": "doubt-1-draft-01"
+  },
+  {
+    "theme": "doubt",
+    "level": 1,
+    "text": "You didn't check properly.",
+    "id": "doubt-1-draft-02"
+  },
+  {
+    "theme": "doubt",
+    "level": 1,
+    "text": "Just once more.",
+    "id": "doubt-1-draft-03"
+  },
+  {
+    "theme": "doubt",
+    "level": 1,
+    "text": "Was that really okay?",
+    "id": "doubt-1-draft-04"
+  },
+  {
+    "theme": "doubt",
+    "level": 1,
+    "text": "You can't be certain.",
+    "id": "doubt-1-draft-05"
+  },
+  {
+    "theme": "whatif",
+    "level": 1,
+    "text": "What if you missed something?",
+    "id": "whatif-1-draft-01"
+  },
+  {
+    "theme": "whatif",
+    "level": 1,
+    "text": "What if it's already too late?",
+    "id": "whatif-1-draft-02"
+  },
+  {
+    "theme": "whatif",
+    "level": 1,
+    "text": "What if you can't stop thinking?",
+    "id": "whatif-1-draft-03"
+  },
+  {
+    "theme": "whatif",
+    "level": 1,
+    "text": "What if they notice?",
+    "id": "whatif-1-draft-04"
+  },
+  {
+    "theme": "worth",
+    "level": 2,
+    "text": "Nobody would notice if you stayed quiet.",
+    "id": "worth-2-draft-01"
+  },
+  {
+    "theme": "worth",
+    "level": 2,
+    "text": "You always get it wrong.",
+    "id": "worth-2-draft-02"
+  },
+  {
+    "theme": "worth",
+    "level": 2,
+    "text": "They talk about you when you leave.",
+    "id": "worth-2-draft-03"
+  },
+  {
+    "theme": "worth",
+    "level": 2,
+    "text": "You're too much.",
+    "id": "worth-2-draft-04"
+  },
+  {
+    "theme": "worth",
+    "level": 2,
+    "text": "You're not enough.",
+    "id": "worth-2-draft-05"
+  },
+  {
+    "theme": "guilt",
+    "level": 2,
+    "text": "You should have known.",
+    "id": "guilt-2-draft-01"
+  },
+  {
+    "theme": "guilt",
+    "level": 2,
+    "text": "You let everyone down.",
+    "id": "guilt-2-draft-02"
+  },
+  {
+    "theme": "guilt",
+    "level": 2,
+    "text": "You never learn.",
+    "id": "guilt-2-draft-03"
+  },
+  {
+    "theme": "guilt",
+    "level": 2,
+    "text": "You always make it worse.",
+    "id": "guilt-2-draft-04"
+  },
+  {
+    "theme": "hopelessness",
+    "level": 3,
+    "text": "It's never going to change.",
+    "id": "hopelessness-3-draft-01"
+  },
+  {
+    "theme": "hopelessness",
+    "level": 3,
+    "text": "This is just who you are.",
+    "id": "hopelessness-3-draft-02"
+  },
+  {
+    "theme": "hopelessness",
+    "level": 3,
+    "text": "There's no point trying.",
+    "id": "hopelessness-3-draft-03"
+  },
+  {
+    "theme": "hopelessness",
+    "level": 3,
+    "text": "You've been here before.",
+    "id": "hopelessness-3-draft-04"
+  },
+  {
+    "theme": "hopelessness",
+    "level": 3,
+    "text": "Nothing helps.",
+    "id": "hopelessness-3-draft-05"
+  },
+  {
+    "theme": "hopelessness",
+    "level": 3,
+    "text": "You'll always be stuck.",
+    "id": "hopelessness-3-draft-06"
+  },
+  {
+    "theme": "panic",
+    "level": 3,
+    "text": "Something is wrong with you.",
+    "id": "panic-3-draft-01"
+  },
+  {
+    "theme": "panic",
+    "level": 3,
+    "text": "Your heart is going too fast.",
+    "id": "panic-3-draft-02"
+  },
+  {
+    "theme": "panic",
+    "level": 3,
+    "text": "You can't breathe properly.",
+    "id": "panic-3-draft-03"
+  },
+  {
+    "theme": "panic",
+    "level": 3,
+    "text": "You're losing control.",
+    "id": "panic-3-draft-04"
+  },
+  {
+    "theme": "panic",
+    "level": 3,
+    "text": "Everyone can see.",
+    "id": "panic-3-draft-05"
+  },
+  {
+    "theme": "doubt",
+    "level": 1,
+    "text": "Did you turn it off?",
+    "id": "doubt-1-draft-06"
+  },
+  {
+    "theme": "doubt",
+    "level": 1,
+    "text": "Are you sure you're sure?",
+    "id": "doubt-1-draft-07"
+  },
+  {
+    "theme": "whatif",
+    "level": 1,
+    "text": "What if it was you?",
+    "id": "whatif-1-draft-05"
+  },
+  {
+    "theme": "doubt",
+    "level": 1,
+    "text": "Check once more.",
+    "id": "doubt-1-draft-08"
+  },
+  {
+    "theme": "whatif",
+    "level": 1,
+    "text": "What if you said the wrong thing?",
+    "id": "whatif-1-draft-06"
+  },
+  {
+    "theme": "doubt",
+    "level": 1,
+    "text": "Was that right?",
+    "id": "doubt-1-draft-09"
+  },
+  {
+    "theme": "doubt",
+    "level": 1,
+    "text": "Did you really?",
+    "id": "doubt-1-draft-10"
+  },
+  {
+    "theme": "whatif",
+    "level": 1,
+    "text": "What if it's not over?",
+    "id": "whatif-1-draft-07"
+  },
+  {
+    "theme": "worth",
+    "level": 2,
+    "text": "Why can't you just be normal?",
+    "id": "worth-2-draft-06"
+  },
+  {
+    "theme": "rejection",
+    "level": 2,
+    "text": "They're talking about you.",
+    "id": "rejection-2-draft-01"
+  },
+  {
+    "theme": "worth",
+    "level": 2,
+    "text": "You're not good enough.",
+    "id": "worth-2-draft-07"
+  },
+  {
+    "theme": "worth",
+    "level": 2,
+    "text": "Everyone can see it.",
+    "id": "worth-2-draft-08"
+  },
+  {
+    "theme": "guilt",
+    "level": 2,
+    "text": "You should have known better.",
+    "id": "guilt-2-draft-05"
+  },
+  {
+    "theme": "worth",
+    "level": 2,
+    "text": "What kind of person thinks that?",
+    "id": "worth-2-draft-09"
+  },
+  {
+    "theme": "rejection",
+    "level": 2,
+    "text": "They're only being kind.",
+    "id": "rejection-2-draft-02"
+  },
+  {
+    "theme": "worth",
+    "level": 2,
+    "text": "You embarrass yourself.",
+    "id": "worth-2-draft-10"
+  },
+  {
+    "theme": "rejection",
+    "level": 2,
+    "text": "Why would anyone like you?",
+    "id": "rejection-2-draft-03"
+  },
+  {
+    "theme": "worth",
+    "level": 2,
+    "text": "You're pretending.",
+    "id": "worth-2-draft-11"
+  },
+  {
+    "theme": "worth",
+    "level": 2,
+    "text": "They'll find out what you're really like.",
+    "id": "worth-2-draft-12"
+  },
+  {
+    "theme": "rejection",
+    "level": 2,
+    "text": "They don't really want you here.",
+    "id": "rejection-2-draft-04"
+  },
+  {
+    "theme": "worth",
+    "level": 2,
+    "text": "You can't cope with this.",
+    "id": "worth-2-draft-13"
+  },
+  {
+    "theme": "worth",
+    "level": 2,
+    "text": "Something's wrong.",
+    "id": "worth-2-draft-14"
+  },
+  {
+    "theme": "worth",
+    "level": 2,
+    "text": "Something terrible is going to happen.",
+    "id": "worth-2-draft-15"
+  },
+  {
+    "theme": "worth",
+    "level": 2,
+    "text": "It's all going to fall apart.",
+    "id": "worth-2-draft-16"
+  },
+  {
+    "theme": "worth",
+    "level": 2,
+    "text": "You'll get it wrong again.",
+    "id": "worth-2-draft-17"
+  },
+  {
+    "theme": "guilt",
+    "level": 2,
+    "text": "You should have done more.",
+    "id": "guilt-2-draft-06"
+  },
+  {
+    "theme": "rejection",
+    "level": 2,
+    "text": "You don't belong here.",
+    "id": "rejection-2-draft-05"
+  },
+  {
+    "theme": "rejection",
+    "level": 2,
+    "text": "They're laughing at you.",
+    "id": "rejection-2-draft-06"
+  },
+  {
+    "theme": "worth",
+    "level": 2,
+    "text": "You can't trust yourself.",
+    "id": "worth-2-draft-18"
+  },
+  {
+    "theme": "hopelessness",
+    "level": 3,
+    "text": "It won't ever get better.",
+    "id": "hopelessness-3-draft-07"
+  },
+  {
+    "theme": "hopelessness",
+    "level": 3,
+    "text": "You've tried before and it didn't work.",
+    "id": "hopelessness-3-draft-08"
+  },
+  {
+    "theme": "hopelessness",
+    "level": 3,
+    "text": "Nothing will change.",
+    "id": "hopelessness-3-draft-09"
+  },
+  {
+    "theme": "hopelessness",
+    "level": 3,
+    "text": "You'll always feel like this.",
+    "id": "hopelessness-3-draft-10"
+  },
+  {
+    "theme": "hopelessness",
+    "level": 3,
+    "text": "There's no way out of this.",
+    "id": "hopelessness-3-draft-11"
+  }
+]

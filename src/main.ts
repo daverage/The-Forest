@@ -1,3 +1,4 @@
+import { mountScreen } from "./ui/screen";
 /**
  * Engine boot, scene creation and the game loop (GDD: Architecture).
  * Systems live in their own folders (player/, audio/, visual/, world/); this
@@ -11,6 +12,7 @@ import { Vector3 } from "@babylonjs/core/Maths/math.vector";
 import { Color3, Color4 } from "@babylonjs/core/Maths/math.color";
 import type { FreeCameraMouseInput } from "@babylonjs/core/Cameras/Inputs/freeCameraMouseInput";
 
+import { enterEdge, restoreJourney } from "./world/journey";
 import { StateModel, type GuideId } from "./state/StateModel";
 import tuning from "./state/tuning.json";
 import { capForPlatform, settingsFor, type CustomIntensity, type IntensityName, type Platform } from "./state/intensity";
@@ -39,7 +41,6 @@ import { createHud } from "./ui/hud";
 import { watchOrientation } from "./ui/orientation";
 import type { DevParams } from "./ui/devPanel";
 import { showTitle, type BeginOptions } from "./ui/title";
-import helplines from "./ui/helplines.json";
 import { showCredits } from "./ui/credits";
 import { showIntro } from "./ui/intro";
 import { PresenceDirector } from "./audio/presence";
@@ -54,7 +55,8 @@ import { track, type AnalyticsEvent } from "./ui/analytics";
 import { describeDirection } from "./audio/direction";
 
 const canvas = document.getElementById("scene") as HTMLCanvasElement;
-const engine = new Engine(canvas, true, { stencil: false, audioEngine: false });
+// The information pages also work when WebGL is unavailable.
+let engine: Engine;
 
 const tileCfg: TileConfig = {
   tileSize: tuning.world.tileSize,
@@ -115,6 +117,8 @@ function count(e: AnalyticsEvent): void {
   );
 }
 
+let startupVersion = 0;
+
 async function start(options: BeginOptions): Promise<void> {
   const ui = document.getElementById("ui")!;
   if (options.custom) {
@@ -141,23 +145,39 @@ async function start(options: BeginOptions): Promise<void> {
   }
 
   // Building the sound takes a moment (it is all made in code), so say so.
-  ui.innerHTML = '<section class="panel"><p>Preparing the forest…</p></section>';
+  let cancelled = false;
+  const loading = document.createElement('section');
+  loading.className = 'panel';
+  loading.innerHTML = '<h1>Preparing the forest…</h1><p role="status">Loading the picture and sound. You can leave at any time.</p><button type="button">Not today · find support</button>';
+  const cancelStartup = () => {
+    cancelled = true; startupVersion++;
+    showAftercare(ui,{ helpOnly:true,onStartAgain:openTitle });
+  };
+  const loadingPage = mountScreen(ui,loading,{ name:'loading',replace:true,onClose:cancelStartup });
+  loading.querySelector('button')!.addEventListener('click',() => loadingPage.close());
+  engine ??= new Engine(canvas, true, { stencil: false, audioEngine: false });
   const { scene, camera, light, scenery } = createForest();
   const state = new StateModel(intensityFor(options.intensity));
   const audio = new AudioDirector(state.intensity, tuning, platform === "mobile");
   // The start button is the user gesture that unlocks Web Audio (GDD: Mobile limits).
   await audio.init(camera);
-  ui.innerHTML = "";
+  if (cancelled) { audio.stopAll(); scene.dispose(); return; }
+  loadingPage.dispose();
   const touch = window.matchMedia("(pointer: coarse)").matches;
   const saved = options.resume ? loadProgress(storage) : null;
   // The cards before the forest: headphones, the worst-fear card (Standard and Full), how to move. Nothing is heard meanwhile.
   if (!options.preview && !options.resume) {
     audio.setPaused(true);
-    await new Promise<void>((done) => showIntro(ui, options.intensity, intensityFor(options.intensity).showWorstFearCard, touch, done));
+    await new Promise<void>((done) => showIntro(ui, options.intensity, intensityFor(options.intensity).showWorstFearCard, touch, done, () => { cancelled = true; done(); }));
+    if (cancelled) { audio.stopAll(); scene.dispose(); showAftercare(ui,{ helpOnly:true,onStartAgain:openTitle }); return; }
     audio.setPaused(false);
   }
   if (options.preview) audio.setPaused(true); // a preview is silent: no voices, no sound at all
   else count({ event: "started", intensity: options.intensity });
+  ui.dataset.view = 'experience';
+  const session = new AbortController();
+  let removeOrientation = () => {};
+  let removeDevPanel = () => {};
   const gaze = new GazeChecker(tuning);
   const inputs = new InputSources(canvas, tuning);
   inputs.autoWalk = !!options.preview;
@@ -217,10 +237,10 @@ async function start(options: BeginOptions): Promise<void> {
   const applyPause = () => {
     const paused = menuPaused || rotatePaused;
     audio.setPaused(paused);
-    if (paused) inputs.reset();
+    inputs.setEnabled(!paused);
   };
-  canvas.addEventListener("pointerdown", () => (dragging = true));
-  window.addEventListener("pointerup", () => (dragging = false));
+  canvas.addEventListener("pointerdown", () => (dragging = true), { signal:session.signal });
+  window.addEventListener("pointerup", () => (dragging = false), { signal:session.signal });
   const pitchLimit = (tuning.controls.pitchLimitDegrees * Math.PI) / 180;
 
   let currentIntensity: IntensityName = options.intensity;
@@ -239,13 +259,14 @@ async function start(options: BeginOptions): Promise<void> {
   };
   applySettings(settings);
 
-  // Picking up an unfinished visit: Light and harmony as they were, and the guides that had arrived are there again.
   if (saved) {
-    state.light = saved.light;
-    state.harmony = saved.harmony;
-    for (let i = 0; i < saved.guides; i++) {
-      state.everFollowed.add(GUIDE_ORDER[i]);
-      guides.summonNext({ x: camera.position.x, z: camera.position.z, yaw: camera.rotation.y });
+    ({ phase, edge } = restoreJourney(saved, state, guides, { x: camera.position.x, z: camera.position.z, yaw: camera.rotation.y }));
+    if (edge) {
+      audio.voices.setSilent(true);
+      visLight = state.light;
+      visDistress = state.distress;
+      hopeAmount = 1;
+      fieldAmount = phase === "field" ? 1 : 0;
     }
   }
 
@@ -254,21 +275,34 @@ async function start(options: BeginOptions): Promise<void> {
     if (finished) clearProgress(storage);
     else saveProgress(storage, { intensity: currentIntensity, guides: guides.summonedCount, light: state.light, harmony: state.harmony, phase, savedAt: Date.now(), finished: false });
   };
-  const aftercareOptions = () => ({ anxietyOnly: anxietyMode, onCredits: () => showCredits(ui, () => (ui.querySelector<HTMLElement>(".aftercare")!.hidden = false)) });
+  const aftercareOptions = () => ({ anxietyOnly: anxietyMode, onStartAgain: () => { clearProgress(storage); openTitle(); } });
 
-  /** "Go to the light" (Pause) and the tuning panel's skip: Light full, every guide counted as followed, hold time served, so the way out opens. */
+  /** Explicit safety exit: open the way immediately, independently of the earned exit timer. */
   const goToTheLight = () => {
-    state.light = 100;
-    state.exitHoldSeconds = tuning.exit.holdSeconds + 1;
-    for (const id of GUIDE_ORDER) state.everFollowed.add(id);
+    if (edge) return;
+    const pose = { x: camera.position.x, z: camera.position.z, yaw: camera.rotation.y };
+    while (!guides.allSummoned) guides.summonNext(pose);
     state.harmony = 1;
+    edge = enterEdge(state, guides, { x: camera.position.x, z: camera.position.z, yaw: camera.rotation.y });
+    phase = "edge";
+    audio.voices.setSilent(true);
+    refreshTiles(camera.position.x, camera.position.z, true);
   };
 
+  const stopExperience = () => {
+    anxietyEnd?.dispose();
+    menuPaused = true;
+    audio.stopAll();
+    audio.stopPreview();
+    engine.stopRenderLoop();
+    inputs.dispose(); session.abort();
+    removeOrientation(); removeDevPanel(); edgeStatic.dispose();
+    subtitleBox.remove(); hud.dispose(); scene.dispose();
+    delete (window as unknown as { __forest?: unknown }).__forest;
+  };
   const hud = createHud(ui, {
     onFinish: () => {
-      menuPaused = true;
-      audio.stopAll();
-      engine.stopRenderLoop();
+      stopExperience();
       endProgress(true);
       if (!options.preview) count({ event: "finished", intensity: currentIntensity, minutes: elapsed / 60 });
     },
@@ -281,15 +315,13 @@ async function start(options: BeginOptions): Promise<void> {
       applyPause();
     },
     onEject: () => {
-      menuPaused = true;
-      audio.stopAll();
-      engine.stopRenderLoop();
+      stopExperience();
       endProgress(false);
       if (!options.preview) count({ event: "ejected", intensity: currentIntensity, phase, minutes: elapsed / 60 });
     },
     onSettings: () => showSettings(ui, settings, storage, {
       onChange: applySettings,
-      onClose: () => hud.showMenu(),
+      onClose: () => { audio.stopPreview(); hud.showMenu(); },
       onPreview: (kind) => audio.preview(kind, kind === "voices" ? settings.volumeVoices : kind === "heartbeat" ? settings.volumeHeartbeat : kind === "music" ? settings.volumeMusic : settings.volumeAmbience),
     }),
     onIntensity: (name) => {
@@ -315,7 +347,7 @@ async function start(options: BeginOptions): Promise<void> {
     onStay: () => guides.setPlaying(true),
     aftercare: aftercareOptions,
   });
-  watchOrientation(ui, {
+  removeOrientation = watchOrientation(ui, {
     onPortrait: () => {
       rotatePaused = true;
       applyPause();
@@ -338,7 +370,8 @@ async function start(options: BeginOptions): Promise<void> {
   };
   if (import.meta.env.DEV || options.devPanel) {
     const { createDevPanel } = await import("./ui/devPanel");
-    createDevPanel(
+    if (session.signal.aborted) return;
+    removeDevPanel = createDevPanel(
       dev,
       (name) => {
         state.intensity = intensityFor(name);
@@ -472,19 +505,21 @@ async function start(options: BeginOptions): Promise<void> {
       const watchedBy = options.preview || state.age < tuning.orientation.seconds || (anxietyEnd && anxietyEnd.started) ? null : presence.update(dt, { distress: state.distress, helped: state.helped, field: fieldAmount });
       const pr = tuning.presence;
       const between = (r: readonly number[]) => r[0] + presenceRng() * (r[1] - r[0]);
-      if (watchedBy === "behind") audio.music.presenceBehind(listener, between(pr.behind.bearingDeg), pr.behind.volume, between(pr.behind.distance));
+      const presenceStrength = Math.min(1, state.intensity.escalationSpeed);
+      if (watchedBy === "behind") audio.music.presenceBehind(listener, between(pr.behind.bearingDeg), pr.behind.volume * presenceStrength, between(pr.behind.distance));
       else if (watchedBy === "hush") audio.music.hush();
-      else if (watchedBy === "peripheral") presenceFigure.show(presenceRng() < 0.5 ? -1 : 1, between(pr.peripheral.distance), between(pr.peripheral.lingerSeconds));
-      presenceFigure.update(dt, camera.rotation.y, reducedNow(), fieldAmount < 0.3 && state.helped < 3);
+      else if (watchedBy === "peripheral" && !reducedNow()) {
+        const side = presenceRng() < 0.5 ? -1 : 1;
+        presenceFigure.show(side, between(pr.peripheral.distance), between(pr.peripheral.lingerSeconds));
+        audio.music.cues.push({ text: "a faint shadow at the edge of your view", bearing: pose.yaw + side * Math.PI / 2 });
+      }
+      presenceFigure.update(dt, camera.rotation.y, reducedNow(), fieldAmount < 0.3 && state.helped < 3, presenceStrength);
 
       // The way out: once the exit unlocks, the edge appears ahead along the guides' path.
       if (!edge && state.exitUnlocked) {
         // The guides have been leading along one way all along; the edge appears ahead on it.
-        edge = { ox: pose.x, oz: pose.z, heading: guides.pathHeading };
-        guides.setWinding(false); // from here the way runs straight, into the meadow
+        edge = enterEdge(state, guides, pose);
         phase = "edge";
-        state.settleTarget = tuning.edge.distressAtEdge;
-        state.lightLocked = true;
         audio.voices.setSilent(true); // the meadow has no voices (see VoiceDirector.setSilent)
         refreshTiles(pose.x, pose.z, true);
       }
@@ -572,9 +607,14 @@ async function start(options: BeginOptions): Promise<void> {
         if (previewSeconds >= tuning.preview.seconds && !previewEnded) {
           previewEnded = true;
           menuPaused = true;
-          ui.querySelector(".hud")?.remove();
-          ui.insertAdjacentHTML("beforeend", `<section class="panel"><h2>That was a silent look at the forest.</h2><p>In the experience there are voices, a heartbeat and music. If you'd like to go on, you choose how intense it is.</p><div class="actions"><button type="button" id="preview-done">Choose how intense it is</button><a class="button" href="${helplines.fallback.url}" target="_blank" rel="noopener">Not today</a></div></section>`);
-          ui.querySelector("#preview-done")!.addEventListener("click", () => location.reload());
+          stopExperience();
+          const previewPage = document.createElement('section');
+          previewPage.className = 'panel';
+          previewPage.innerHTML = `<h1>A quiet look at the forest</h1><p>That preview had no sound. The experience includes whispers, a heartbeat and music. You can choose how intense it is before starting.</p><div class="actions"><button id="preview-done" type="button">Back to the start</button><button id="preview-help" type="button">Find support</button></div>`;
+          mountScreen(ui,previewPage,{ name:'preview-end',replace:true });
+          previewPage.querySelector('#preview-done')!.addEventListener('click',openTitle);
+          previewPage.querySelector('#preview-help')!.addEventListener('click',() => showAftercare(ui,{helpOnly:true,onStartAgain:openTitle}));
+          return;
         }
       }
 
@@ -638,16 +678,31 @@ async function start(options: BeginOptions): Promise<void> {
   });
 }
 
-window.addEventListener("resize", () => engine.resize());
+window.addEventListener("resize", () => engine?.resize());
 // Offline: after the first visit the experience can be played again with no network (only in a production build, only on a secure page).
 if (import.meta.env.PROD && "serviceWorker" in navigator && window.isSecureContext) {
   window.addEventListener("load", () => void navigator.serviceWorker.register("./sw.js").catch(() => undefined));
 }
 const ui = document.getElementById("ui")!;
 
+async function begin(options: BeginOptions): Promise<void> {
+  const version = ++startupVersion;
+  try { await start(options); }
+  catch (error) {
+    if (version !== startupVersion) return;
+    console.error('Unable to prepare the experience',error);
+    engine?.stopRenderLoop();
+    const page = document.createElement('section'); page.className = 'panel';
+    page.innerHTML = '<h1>The forest could not load</h1><p>You can try again, or find support without starting the experience.</p><div class="actions"><button id="load-retry" type="button">Try again</button><button id="load-help" type="button">Find support</button></div>';
+    mountScreen(ui,page,{name:'load-error',replace:true});
+    page.querySelector('#load-retry')!.addEventListener('click',() => location.reload());
+    page.querySelector('#load-help')!.addEventListener('click',() => showAftercare(ui,{helpOnly:true,onStartAgain:openTitle}));
+  }
+}
+
 function openTitle(): void {
   showTitle(ui, {
-    onBegin: (options) => void start(options),
+    onBegin: (options) => void begin(options),
     onSettings: () => showSettings(ui, settings, storage, { onChange: (next) => (settings = next), onClose: openTitle }),
     onCredits: () => showCredits(ui, openTitle),
   }, custom, (c) => {
@@ -661,12 +716,11 @@ function openTitle(): void {
 const unfinished = loadProgress(storage);
 if (resumable(unfinished, Date.now())) {
   showAftercare(ui, {
-    onContinue: () => void start({ intensity: unfinished!.intensity, devPanel: false, resume: true }),
+    onContinue: () => void begin({ intensity: unfinished!.intensity, devPanel: false, resume: true }),
     onStartAgain: () => {
       clearProgress(storage);
       openTitle();
     },
-    onCredits: () => showCredits(ui, () => (ui.querySelector<HTMLElement>(".aftercare")!.hidden = false)),
   });
 } else {
   openTitle();

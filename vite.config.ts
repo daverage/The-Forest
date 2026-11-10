@@ -26,7 +26,8 @@ function offlineWorker(): Plugin {
             const rel = relative(outDir, full).split("\\").join("/");
             // Audio ships in two formats (Opus in Ogg, and AAC in .mp4 for Safari); a device uses one, so only the Ogg is stored ahead
             // of time. The .mp4 copies are cached the first time a device asks for them.
-            if (!rel.endsWith(".map") && !rel.endsWith(".mp4") && rel !== "sw.js") files.push(rel);
+            const lazyMeadow = /^audio\/supplied\/(happy-guitar|classical-piano|meadow-bed)\./.test(rel);
+            if (!lazyMeadow && !rel.endsWith(".map") && !rel.endsWith(".mp4") && rel !== "sw.js") files.push(rel);
           }
         }
       };

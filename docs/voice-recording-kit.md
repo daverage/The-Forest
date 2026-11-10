@@ -1,6 +1,6 @@
 # Voice recording kit
 
-> **Stand-in in place:** the 18 current lines already exist as generated whispers (`tools/make-whispers.py`, speaker `t`), so the experience has intelligible whispered words now. Real recordings still beat them; add them with the same names and they take over line by line (see `docs/audio-plan.md`).
+> **Stand-in in place:** all 81 runtime lines now exist as generated whispers (`tools/make-whispers.py`, speaker `t`), so the experience has intelligible whispered words now. Real recordings still beat them; add them with the same names and they take over line by line (see `docs/audio-plan.md`).
 
 Everything needed to start recording the whispers. Real voices are the biggest single thing missing from the experience (see `docs/audio-plan.md`).
 
@@ -17,9 +17,9 @@ The voices are whispers: spooky, echoey, neither male nor female, like your own 
 
 ## How many lines are needed
 
-Lines are 1 to 4 seconds. At the peak a new whisper starts about every second, so the "no repeat within 90 s" rule needs plenty of distinct lines (not takes). Aim for **at least 20 at level 1, 40 at level 2 and 15 at level 3**. We have 18, so the lines below are drafts to grow the bank.
+Lines are 1 to 4 seconds. At the peak a new whisper starts about every second, so the "no repeat within 90 s" rule needs plenty of distinct lines (not takes). Aim for **at least 20 at level 1, 40 at level 2 and 15 at level 3**. The runtime bank now contains 81 generated lines: 24 at level 1, 39 at level 2 and 18 at level 3. Clinical and lived-experience review remains outstanding.
 
-## The current 18 lines (in the code now)
+## The original 18 lines
 
 | id | theme | level | line |
 | --- | --- | --- | --- |
@@ -44,62 +44,11 @@ Lines are 1 to 4 seconds. At the peak a new whisper starts about every second, s
 
 Level 1 is the mildest (doubt, "what if"), level 2 adds worth, rejection and guilt, level 3 (hopelessness) is only heard at the highest Distress and only at Full intensity.
 
-## Draft additional lines: NOT yet approved, do not record yet
+## Additional draft lines
 
-**These are drafts. They are not in the code. They need review by a clinician and by people with lived experience (the GDD suggests OCD-UK and Mind) before anyone records them.** Reviewers may cut, soften or replace any of them.
+The consolidated list is now [Draft extra voice lines](voice-lines-draft.md), with a machine-readable bank in `voice-lines-draft.json`. It contains 63 distinct extras after removing the conflicting “You’re a burden” line. The owner requested their integration for testing; clinical and lived-experience review remains outstanding.
 
-Rules every line must follow (GDD: Voice script rules): ordinary intrusive and anxious thoughts only (worthlessness, doubt, guilt, catastrophe, "you're making it up", "what if you did it wrong"). **Nothing about suicide, self-harm, methods, sexual content, or violence towards named people.** Taboo themes may be gestured at ("what kind of person thinks that?"), never stated. Lines avoid "burden" and "better off without you" because of their link to suicidal thinking.
-
-**Level 1: doubt and "what if" (about 12)**
-
-- Did you lock it?
-- Did you turn it off?
-- Are you sure you're sure?
-- You didn't check properly.
-- What if you missed something?
-- What if it was you?
-- Check once more.
-- You can't be certain.
-- What if you said the wrong thing?
-- Was that right?
-- Did you really?
-- What if it's not over?
-
-**Level 2: worth, rejection, guilt, catastrophe (about 24)**
-
-- You always get it wrong.
-- Why can't you just be normal?
-- They're talking about you.
-- You're too much.
-- You're not good enough.
-- Everyone can see it.
-- You let everyone down.
-- You should have known better.
-- What kind of person thinks that?
-- They're only being kind.
-- You embarrass yourself.
-- Why would anyone like you?
-- You're pretending.
-- They'll find out what you're really like.
-- They don't really want you here.
-- You can't cope with this.
-- Something's wrong.
-- Something terrible is going to happen.
-- It's all going to fall apart.
-- You'll get it wrong again.
-- You should have done more.
-- You don't belong here.
-- They're laughing at you.
-- You can't trust yourself.
-
-**Level 3: hopelessness (about 6)**
-
-- It won't ever get better.
-- You've tried before and it didn't work.
-- Nothing will change.
-- You'll always feel like this.
-- There's no way out of this.
-- This is just who you are.
+For local Kokoro generation and separate review previews, see [Kokoro regeneration](kokoro-regeneration.md). The runtime bank contains the 18 original lines above plus the 63 additional lines.
 
 ## How to record well
 

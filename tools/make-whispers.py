@@ -13,10 +13,11 @@ This is a stand-in until real recordings exist (docs/voice-recording-kit.md). It
 deterministic for a given engine/model. Needs numpy, scipy, espeakng-loader and ffmpeg;
 Kokoro also needs kokoro-onnx and model/voice files in KOKORO_DIR (see CLAUDE.md).
 
-    v/bin/python tools/make-whispers.py            # all lines
-    v/bin/python tools/make-whispers.py --spectrogram doubt-1-01   # also write a PNG to check it is a whisper
+    npm run voices:setup                         # prepare _kokoro environment and models
+    npm run voices:generate                      # regenerate the current runtime bank
+    npm run voices:preview -- --only doubt-1-draft-01  # isolated local draft preview
 """
-import argparse, ctypes, json, subprocess, sys, tempfile, wave
+import argparse, ctypes, hashlib, importlib.metadata, json, re, shutil, subprocess, sys, tempfile, wave
 from pathlib import Path
 
 import numpy as np
@@ -77,7 +78,7 @@ def speak(text: str, voice: str, wpm: int) -> np.ndarray:
 
 
 # --- Kokoro (82M-parameter neural voice, Apache-2.0) through ONNX Runtime ------------------------
-KOKORO_DIR = Path(__import__("os").environ.get("KOKORO_DIR", "/tmp/tts/models"))
+KOKORO_DIR = Path(__import__("os").environ.get("KOKORO_DIR", str(ROOT / "_kokoro/models")))
 KOKORO_VOICES = [("af_nicole", 0.82, 1.00), ("bf_emma", 0.80, 0.85), ("am_puck", 0.84, 0.75)]  # (voice, speed, gain)
 _kokoro: dict = {}
 
@@ -329,6 +330,7 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--spectrogram", help="line id to also write a spectrogram PNG for (into the temp dir)")
     ap.add_argument("--only", help="only this line id")
+    ap.add_argument("--lines", type=Path, default=LINES, help="JSON line bank (non-runtime banks must write outside public/)")
     ap.add_argument("--engine", choices=["espeak", "kokoro"], default="kokoro")
     ap.add_argument("--out-dir", type=Path, help="write audio and manifest here (default: public/audio/voices)")
     args = ap.parse_args()
@@ -338,7 +340,16 @@ def main() -> None:
     if args.out_dir:
         OUT = args.out_dir
 
-    lines = json.loads(LINES.read_text())
+    lines = json.loads(args.lines.read_text())
+    if args.lines.resolve() != (ROOT / "src/audio/voiceLines.json").resolve() and (OUT.resolve() == ROOT / "public" or ROOT / "public" in OUT.resolve().parents):
+        ap.error("custom/draft banks must write outside public/; use --out-dir _kokoro/preview")
+    ids = set()
+    if not isinstance(lines, list): ap.error("line bank must be a JSON list")
+    for line in lines:
+        if not isinstance(line, dict) or not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", str(line.get("id", ""))) or not isinstance(line.get("text"), str) or not line["text"].strip():
+            ap.error("every line needs a safe, unique id and non-empty text")
+        if line["id"] in ids: ap.error(f"duplicate line id: {line['id']}")
+        ids.add(line["id"])
     if args.only and not any(line["id"] == args.only for line in lines):
         ap.error(f"unknown line id: {args.only}")
     OUT.mkdir(parents=True, exist_ok=True)
@@ -349,13 +360,31 @@ def main() -> None:
         "lines": {},
     }
     manifest_path = OUT / "manifest.json"
+    existing = json.loads(manifest_path.read_text()) if manifest_path.exists() else {}
+    manifest["contentReview"] = existing.get("contentReview", {"clinical": "pending", "livedExperience": "pending"})
     if args.only and manifest_path.exists():
         manifest["lines"].update(json.loads(manifest_path.read_text())["lines"])
+    manifest["generation"] = {}
+    if args.only and manifest_path.exists():
+        manifest["generation"].update(json.loads(manifest_path.read_text()).get("generation", {}))
+    generator_hash = hashlib.sha256(Path(__file__).read_bytes()).hexdigest()
+    model = KOKORO_DIR / "model_quantized.onnx"
+    model_hash = hashlib.sha256(model.read_bytes()).hexdigest() if ENGINE == "kokoro" and model.is_file() else None
+    source_hash = hashlib.sha256(args.lines.read_bytes()).hexdigest()
+    dependencies = {}
+    for package in ["numpy", "scipy", "kokoro-onnx", "onnxruntime", "espeakng-loader"]:
+        try: dependencies[package] = importlib.metadata.version(package)
+        except importlib.metadata.PackageNotFoundError: pass
     generated = 0
+    destination = OUT
+    # Stage everything first: failed generation must not leave a partially replaced runtime bank.
     with tempfile.TemporaryDirectory() as tmp:
+        OUT = Path(tmp) / "encoded"
+        OUT.mkdir()
         for line in lines:
             if args.only and line["id"] != args.only:
                 continue
+            print(f"Generating {line['id']}…", flush=True)
             seed = sum(ord(c) for c in line["id"]) * 977
             rng = np.random.default_rng(seed)
             performance = whisper_stack(line["text"], rng)
@@ -367,15 +396,24 @@ def main() -> None:
                 write_wav(wav, audio)
                 encode(wav, f"{stem}{suffix}")
             manifest["lines"][line["id"]] = {"dry": stem, "wet": f"{stem}-wet"}
+            manifest["generation"][line["id"]] = {
+                "engine": ENGINE, "text": line["text"], "source_sha256": source_hash,
+                "generator_sha256": generator_hash, "model_sha256": model_hash, "dependencies": dependencies,
+            }
             generated += 1
-            print(f"{line['id']:<20} {len(dry) / SR:4.1f}s dry  periodicity {periodicity(dry):.2f}  {line['text']}")
+            print(f"{line['id']:<20} {len(dry) / SR:4.1f}s dry  periodicity {periodicity(dry):.2f}  {line['text']}", flush=True)
             if args.spectrogram == line["id"]:
                 png = Path(tmp) / f"{line['id']}.png"
                 spectrogram_png(dry, png, f"{line['id']} (dry)")
                 target = Path("/tmp") / f"{line['id']}.png"
                 target.write_bytes(png.read_bytes())
                 print("spectrogram:", target)
-    manifest_path.write_text(json.dumps(manifest, indent=2) + "\n")
+        for file in OUT.iterdir():
+            shutil.copy2(file, destination / file.name)
+    OUT = destination
+    temporary_manifest = manifest_path.with_suffix(".json.tmp")
+    temporary_manifest.write_text(json.dumps(manifest, indent=2) + "\n")
+    temporary_manifest.replace(manifest_path)
     print(f"wrote {generated} lines to {OUT}")
 
 

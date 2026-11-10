@@ -24,7 +24,7 @@ rmSync(out, { recursive: true, force: true });
 mkdirSync(join(out, "assets"), { recursive: true });
 writeFileSync(
   join(out, "index.html"),
-  `<title>The Forest</title>\n<style>\n${css}\n</style>\n<canvas id="scene" aria-hidden="true"></canvas>\n<div id="ui" role="application"></div>\n${tags.join("\n")}\n`,
+  `${head.match(/<title>([\s\S]*?)<\/title>/)?.[0] ?? "<title>The Forest — Sound effects by elevenlabs.io</title>"}\n<style>\n${css}\n</style>\n<canvas id="scene" aria-hidden="true"></canvas>\n<main id="ui" aria-label="The Forest"></main>\n${tags.join("\n")}\n`,
 );
 
 const files = [];

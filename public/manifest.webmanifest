@@ -1,6 +1,6 @@
 {
-  "name": "The Forest",
-  "short_name": "The Forest",
+  "name": "The Forest \u2014 Sound effects by elevenlabs.io",
+  "short_name": "The Forest \u00b7 elevenlabs.io",
   "description": "An experience about anxiety, OCD and intrusive thoughts, and the way out.",
   "start_url": "./",
   "scope": "./",
@@ -9,7 +9,16 @@
   "background_color": "#0f1416",
   "theme_color": "#0f1416",
   "icons": [
-    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
-    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
   ]
 }

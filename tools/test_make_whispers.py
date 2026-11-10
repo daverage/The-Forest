@@ -157,6 +157,38 @@ class WhisperTests(unittest.TestCase):
                 whispers.main()
             self.assertEqual(before, manifest.read_bytes())
 
+class GenerationRoutingTests(unittest.TestCase):
+    def test_custom_bank_cannot_write_to_public_audio(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            lines=Path(tmp)/'lines.json'
+            lines.write_text(json.dumps([{'id':'draft-first','text':'Are you sure?'}]))
+            with patch.object(whispers,'OUT',whispers.ROOT/'public/audio/voices'), \
+                    patch('sys.argv',['make-whispers.py','--lines',str(lines)]), \
+                    patch.object(whispers,'whisper_stack') as synth, \
+                    contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
+                whispers.main()
+            synth.assert_not_called()
+
+    def test_failed_generation_preserves_existing_audio_and_manifest(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            directory=Path(tmp)
+            lines=directory/'lines.json'
+            lines.write_text(json.dumps([{'id':'first','text':'Are you sure?'},{'id':'second','text':'Check again.'}]))
+            manifest=directory/'manifest.json'
+            manifest.write_text('{"lines":{"first":{"dry":"original"}}}')
+            audio=directory/'voice-t-first.ogg'
+            audio.write_bytes(b'original audio')
+            before=manifest.read_bytes()
+            def encode_stub(wav,stem):
+                for ext in ['ogg','mp4']:(whispers.OUT/f'{stem}.{ext}').write_bytes(b'staged audio')
+            with patch.object(whispers,'OUT',directory),patch.object(whispers,'LINES',lines), \
+                    patch.object(whispers,'whisper_stack',side_effect=[vowel(0.2),RuntimeError('generation failed')]), \
+                    patch.object(whispers,'encode',side_effect=encode_stub), \
+                    patch('sys.argv',['make-whispers.py']),contextlib.redirect_stdout(io.StringIO()),self.assertRaises(RuntimeError):
+                whispers.main()
+            self.assertEqual(audio.read_bytes(),b'original audio')
+            self.assertEqual(manifest.read_bytes(),before)
+
 
 if __name__ == "__main__":
     unittest.main()

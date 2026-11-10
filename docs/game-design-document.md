@@ -2,7 +2,11 @@
 
 Nov 9, 2026 · @Andrzej
 
+**UI revision, 10 November 2026:** information screens now use opaque, scrollable pages with keyboard focus management and copyright attribution. Help is available without starting WebGL or the experience. The optional personal-worry card uses gentler wording instead of asking for the visitor's “worst fear”. Aftercare explains the animal metaphor without prescribing a combination of treatment or claiming the visitor is safe. These changes supersede older literal UI wording below; the original film description remains historical. See [the UI review](ui-ux-review-2026-11-10.md) for fixes, official contact sources and outstanding verification.
+
 ## Overview
+
+**Voice playtest revision, 10 November 2026:** the quiet 20-second opening remains. Speech now enters independently of the long atmosphere fade and is level-normalised on load. Low/moderate distress uses separated single phrases; overlapping voices build above distress 60 with at least 1.5 seconds between starts. This supersedes earlier density/spacing descriptions below. See [the playback diagnosis](voice-playback-fix-2026-11-10.md) for measurements and remaining listening checks.
 
 The Forest is a short first-person walk through an endless dark wood (about five minutes of forest, then as long as the player likes in a sunlit meadow, then aftercare), built for the browser on phone and desktop. It does two jobs: it lets people who have never had anxiety, OCD or intrusive thoughts feel what it is like, and it tells people who live with them that there is a way out, but it takes help and it takes choosing that help again and again.
 
@@ -656,3 +660,33 @@ Every one-off distress effect (a nursery rhyme, a creak, a sound behind you, the
 **The sense of being watched** now gets first call at a free slot (rhymes and creaks wait 1.5 times as long), fires 30% to 70% of its checks depending on Distress, the sound behind is louder and the edge presence stronger. At the worst of it that is up to about one every 45 seconds, never with all three guides followed and never in the meadow.
 
 **Setting up another machine.** `tools/setup.mjs` (`npm run setup`, `npm run setup:fix`) checks that every asset group is present, installs packages and generates what can be generated; `docs/laptop-setup.md` lists what is not in the repository.
+
+## Supplied audio and review fixes (10 November 2026)
+
+See `docs/sound-wishlist.md` for the new normalised audio inventory and the confirmed free-plan status of the ElevenLabs effects. Two supplied Pixabay guitar/piano recordings extend the meadow music after Good Times with crossfades, loaded only when needed. Separate footsteps and bird calls, wind, dark strings and meadow ambience are wired to replace synthesis for the owner-confirmed non-commercial release, with elevenlabs.io title attribution. Breathing, swallowing/clothing and high ringing are prepared only, with no new mechanics enabled. No new voice lines were added.
+
+All eight findings in `docs/review-2026-11-10.md` now have implementation fixes and regression coverage where applicable. Continue restores the saved phase rather than exact coordinates; the Pause safety skip directly opens the edge; intensity changes fade/stop forbidden and excess voices on the audio clock.
+
+## Watcher: a glimpse, then space (10 November 2026)
+
+The presence should be subtle but noticeable, and infrequent enough to retain its impact. The peripheral smudge now fades in over 2.2 s, holds 2–3 s and fades out over 1.8 s: six to seven seconds total. It is smaller and softer, slightly further inside the view so it can register, still without a face or limbs. Gentle halves the visual opacity and behind-sound level; Reduce motion suppresses the visual.
+
+All watcher variants share a random 60–90 s rest, growing by 15 s after each recurrence up to a 150 s base cap, extended further for lower Distress, following guides and Gentle. Full never shortens that minute minimum. Watcher kinds do not repeat consecutively. The shared one-off pacer now spaces all effects by 70 s when calm to 32 s at peak before intensity/help scaling; rhymes and creaks wait 1.5 times that gap. After the visual presence, it protects 55 s from onset at Standard from any competing one-off effect. No new effects were added; a directional visual subtitle was added. These values replace earlier watcher pacing descriptions and still need a visual playtest for noticeability.
+
+## Whisper intelligibility and real-clip overlap (10 November 2026)
+
+Playtesting found the voices too distant and sequential. The six-metre inverse-distance gain was 0.25 before the voice bus ceiling, dry/echo mix and source level; it is now 0.8 (reference distance 3 m, rolloff 0.25), while the original HRTF bearings and near/shoulder placement remain. The direct words stay stronger than their echo. Voice-bus intensity ceilings, allowed themes and phone count limits still apply.
+
+The loader removes the dry recording's leading/trailing padding, preserving 30 ms before and 80 ms after the spoken content; the wet take loses the same leading offset so its echo remains aligned and its tail survives. Durations therefore represent actual spoken phrases. When Distress reaches 35 and more than one voice is wanted, the scheduler packs starts to fit the real phrase duration and wanted count (0.85 fill factor), rather than relying only on a gap that left short phrases sequential. Early low-Distress lines remain sparse. Forest beds ease to half level under audible active voices and recover over 1.5 s; voices at zero volume do not duck them. Meadow music is unaffected.
+
+Regression tests reproduce the previous 0.25 distance gain and absence of Gentle overlap with 1.1 s phrases. Tests also cover silence trimming, echo alignment, voice ceilings and theme/count caps. The subjective mix still needs listening on headphones and phone speakers.
+
+## Kokoro regeneration workspace (10 November 2026)
+
+The extra voice drafts are consolidated in `docs/voice-lines-draft.json` and its readable Markdown table: 63 distinct extras, with the conflicting “You're a burden” line removed. These remain review drafts. The recording kit links to that canonical bank instead of carrying a different list. Current runtime dialogue stays at 18 lines.
+
+`npm run voices:setup` prepares the ignored `_kokoro/` environment and models; `voices:generate` regenerates the current bank, while `voices:preview` generates the extra drafts only into `_kokoro/preview`. `voices:test` runs the DSP and CLI regression tests. The generator stages output until rendering succeeds, preserves unrelated manifest entries on `--only`, and records source/model/generator hashes and dependency versions per generated line. See `docs/kokoro-regeneration.md`.
+
+## Additional whispers integrated (10 November 2026, owner request)
+
+All 63 generated extras are integrated with the original 18: 81 runtime lines, each with dry/echo takes in Opus and AAC (324 files). Runtime IDs use the existing theme-level-number convention; the preview-to-runtime mapping is in `docs/voice-lines-draft.md`. Regeneration now uses the full 81-line runtime bank. Local previews keep their separate stable preview IDs. Panic is supported as a Full-only theme, with its five lines gated to level 3 at peak Distress; Gentle and Standard do not select them. Clinical and lived-experience review remains outstanding.

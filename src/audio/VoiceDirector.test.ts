@@ -22,6 +22,12 @@ function simulate(d: VoiceDirector, seconds: number, distress: number) {
 }
 
 describe("VoiceDirector", () => {
+  it("introduces sparse whispers below distress 30 without a continuous stream", () => {
+    const { all, maxActive } = simulate(make(), 60, 25);
+    expect(all.length).toBeGreaterThan(0);
+    expect(all.length).toBeLessThanOrEqual(8);
+    expect(maxActive).toBe(1);
+  });
   it("stays silent below the start Distress", () => {
     expect(simulate(make(), 60, 0).all).toHaveLength(0);
   });
@@ -65,10 +71,10 @@ describe("VoiceDirector", () => {
   });
 
   it("does not repeat a line within 90 s while fresh lines remain", () => {
-    const { all } = simulate(make(INTENSITY_PRESETS.full), 25, 35);
+    const { all } = simulate(make(INTENSITY_PRESETS.full), 50, 35);
     const ids = all.map((e) => e.line.id);
     // Fewer lines are used in this window than the bank holds, so no repeats at all.
-    expect(ids.length).toBeGreaterThan(5);
+    expect(ids.length).toBeGreaterThan(3);
     expect(new Set(ids).size).toBe(ids.length);
   });
 
@@ -199,10 +205,19 @@ describe("voices really do overlap as Distress rises", () => {
     return sum / n;
   }
 
-  it("a spiral has several whispers at once, not one at a time", () => {
-    expect(averageActive(INTENSITY_PRESETS.standard, 60)).toBeGreaterThan(1.8);
-    expect(averageActive(INTENSITY_PRESETS.standard, 100)).toBeGreaterThan(3.2);
-    expect(averageActive(INTENSITY_PRESETS.full, 100)).toBeGreaterThan(4.5);
+  it("reserves overlapping voices for high distress and limits the start rate", () => {
+    expect(averageActive(INTENSITY_PRESETS.standard, 60)).toBeLessThan(1);
+    expect(averageActive(INTENSITY_PRESETS.standard, 100)).toBeGreaterThan(1.5);
+    expect(averageActive(INTENSITY_PRESETS.full, 100)).toBeGreaterThan(1.5);
+    const d=make(INTENSITY_PRESETS.full);
+    let sinceLast=Infinity;
+    for (let t=0;t<120;t+=0.05) {
+      sinceLast+=0.05;
+      if (d.update(0.05,here,100).spawned.length) {
+        expect(sinceLast).toBeGreaterThanOrEqual(tuning.voices.minStartGapSeconds-0.001);
+        sinceLast=0;
+      }
+    }
   });
 
   it("Gentle layers at most two, and does reach two when Distress is high", () => {
@@ -226,4 +241,36 @@ describe("silence (the way out and the meadow)", () => {
     expect(spawned).toBe(0);
     expect(d.emitters).toHaveLength(0);
   });
+});
+
+describe("lowering intensity during a line", () => {
+  it("retires forbidden themes and excess long-running voices immediately", () => {
+    const d = new VoiceDirector(INTENSITY_PRESETS.full, tuning, createRng(2), () => 30);
+    simulate(d, 12, 100);
+    expect(d.emitters.length).toBeGreaterThan(2);
+    d.setIntensity(INTENSITY_PRESETS.gentle);
+    expect(d.emitters.length).toBeLessThanOrEqual(2);
+    expect(d.emitters.every(e => INTENSITY_PRESETS.gentle.voiceThemes.includes(e.line.theme))).toBe(true);
+  });
+});
+
+it("leaves breathing room between short Gentle phrases at moderate distress", () => {
+  const d = new VoiceDirector(INTENSITY_PRESETS.gentle, tuning, createRng(7), () => 1.1);
+  let samples = 0, overlapping = 0;
+  for (let t=0;t<60;t+=0.05) {
+    d.update(0.05,here,65);
+    if (t>10) { samples++; if (d.emitters.length === 2) overlapping++; }
+  }
+  expect(overlapping/samples).toBe(0);
+});
+
+it("uses the expanded bank while keeping panic lines exclusive to Full at peak distress", () => {
+  expect(VOICE_LINES).toHaveLength(81);
+  expect(new Set(VOICE_LINES.map(line => line.id)).size).toBe(81);
+  expect(new Set(VOICE_LINES.map(line => line.text)).size).toBe(81);
+  for (const preset of [INTENSITY_PRESETS.gentle,INTENSITY_PRESETS.standard]) {
+    expect(simulate(make(preset),600,100).all.some(e => e.line.theme === 'panic')).toBe(false);
+  }
+  expect(simulate(make(INTENSITY_PRESETS.full),600,60).all.some(e => e.line.theme === 'panic')).toBe(false);
+  expect(simulate(make(INTENSITY_PRESETS.full),600,100).all.some(e => e.line.theme === 'panic')).toBe(true);
 });

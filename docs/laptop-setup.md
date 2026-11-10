@@ -36,7 +36,7 @@ On a phone on the same network, open the address Vite prints under "Network". Ti
 | What | Why it matters | What to do |
 | --- | --- | --- |
 | `raw-assets/` (raw downloads, the owner's Hare, Doe, Fox, Butterfly and rabbit source files, the Low Poly Nature Pack and Gobkit zips) | Only needed to regenerate models, flowers, the butterfly or textures. The compressed results are committed | Copy these from your downloads if you want to rebuild a model. Otherwise ignore |
-| Kokoro voice model files | Only to regenerate the whispers | `onnx-community/Kokoro-82M-v1.0-ONNX` on Hugging Face: `model_quantized.onnx` and the `.bin` voices into the folder named by `KOKORO_DIR` (see `tools/make-whispers.py`) |
+| Kokoro voice model files | Only to regenerate the whispers | `npm run voices:setup` creates `_kokoro/` and obtains the model and voices. Then use `npm run voices:generate`; see `docs/kokoro-regeneration.md` |
 | The original `Good-Times-chosic.com_.mp3` and the two `Ominous_woodland_*.wav` files | The encoded copies are committed (`public/audio/music/good-times.*`, `public/audio/amb/woodland-*.*`). Only needed to re-encode | Keep your copies. To re-encode: `ffmpeg -i in.mp3 -af loudnorm=I=-20:TP=-2:LRA=11,aresample=48000 -ac 1 -ar 48000 -c:a libopus -b:a 80k public/audio/music/good-times.ogg` (and the same with `-c:a aac -f mp4 -movflags +faststart` for the `.mp4`); woodland files use `-ac 2 -b:a 64k` and `I=-26` |
 | Analytics address | Counting is off unless set | Put `VITE_ANALYTICS_URL=https://...` in a `.env` file (never committed) |
 | The Claude preview page and its publishing | A temporary test page | Not needed on the laptop. To rebuild a hostable copy: `npm run build` then `node tools/package-artifact.mjs <folder>` |

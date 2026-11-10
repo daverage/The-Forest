@@ -22,6 +22,9 @@ export interface PresenceInput {
 
 export class PresenceDirector {
   private timer: number;
+  private rest = 0;
+  private occurrences = 0;
+  private lastKind: PresenceKind | null = null;
 
   constructor(
     private readonly tuning: Tuning,
@@ -34,13 +37,15 @@ export class PresenceDirector {
   /** Returns what should happen now, or null (usually null). */
   update(dt: number, input: PresenceInput): PresenceKind | null {
     const p = this.tuning.presence;
+    this.rest = Math.max(0, this.rest - dt);
+    if (this.rest > 0) return null;
     if (input.field > 0.3 || input.distress < p.fromDistress || input.helped >= 3) return null;
     this.timer -= dt;
     if (this.timer > 0) return null;
     this.timer = p.checkSeconds * (0.8 + 0.4 * this.rng());
     const d = Math.min(1, Math.max(0, (input.distress - p.fromDistress) / (100 - p.fromDistress)));
     if (this.rng() > p.chanceAtLow + (p.chanceAtPeak - p.chanceAtLow) * d) return null;
-    const kinds = Object.keys(p.weights) as PresenceKind[];
+    const kinds = (Object.keys(p.weights) as PresenceKind[]).filter(kind => kind !== this.lastKind);
     const total = kinds.reduce((s, k) => s + p.weights[k], 0);
     let r = this.rng() * total;
     let pick = kinds[kinds.length - 1];
@@ -51,6 +56,13 @@ export class PresenceDirector {
         break;
       }
     }
-    return this.pacer.request(pick) ? pick : null;
+    if (!this.pacer.request(pick)) return null;
+    // All three kinds share one rest: swapping a sound for a shadow must not bypass it.
+    // Each recurrence earns more quiet time rather than becoming a familiar background rhythm.
+    const [lo, hi] = p.restSeconds;
+    this.rest = Math.min(p.maxRestSeconds, lo + (hi - lo) * this.rng() + this.occurrences * p.restGrowthSeconds) * (1 + (1 - d) * p.calmRestExtraFactor) * Math.max(1, this.pacer.spacingFactor());
+    this.occurrences++;
+    this.lastKind = pick;
+    return pick;
   }
 }

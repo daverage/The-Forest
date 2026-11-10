@@ -75,8 +75,17 @@ export class VoiceDirector {
     private readonly lines: readonly VoiceLine[] = VOICE_LINES,
   ) {}
 
-  setIntensity(settings: IntensitySettings): void {
+  setIntensity(settings: IntensitySettings): Emitter[] {
     this.intensity = settings;
+    const removed: Emitter[] = [];
+    let kept = 0;
+    for (let i = 0; i < this.emitters.length;) {
+      const e = this.emitters[i];
+      if (!settings.voiceThemes.includes(e.line.theme) || kept >= settings.maxVoices) {
+        removed.push(...this.emitters.splice(i, 1));
+      } else { kept++; i++; }
+    }
+    return removed;
   }
 
   /**
@@ -102,11 +111,11 @@ export class VoiceDirector {
 
   /** How many voices may be active at this Distress (1 → intensity cap). */
   targetVoices(distress: number, reduction = 0): number {
-    const t = clamp01(distress / 100);
+    const t = clamp01((distress - this.tuning.voices.overlapFromDistress) / (100 - this.tuning.voices.overlapFromDistress));
     return Math.max(1, Math.round(lerp(1, this.intensity.maxVoices, t)) - reduction);
   }
 
-  /** Seconds between a voice's lines (8 s calm → 1 s at peak). With several voices, new ones start every gap ÷ voices. */
+  /** Base spacing between starts; early phrases also reserve silence after their words. */
   gapSeconds(distress: number): number {
     const v = this.tuning.voices;
     return lerp(v.gapMaxSeconds, v.gapMinSeconds, clamp01(distress / 100));
@@ -149,11 +158,15 @@ export class VoiceDirector {
       const e = this.spawn(listener, distress, reduction);
       if (e) {
         spawned.push(e);
+        const wanted = this.targetVoices(distress, reduction);
+        const ordinary = (this.gapSeconds(distress) / wanted) * (0.85 + 0.3 * this.rng());
+        // Short real phrases must overlap too. Counting long padded buffers in tests hid serial playback.
+        const packed = e.duration / wanted * this.tuning.voices.overlapFillRatio;
         this.spawnTimer = this.murmur
           ? lerp(this.tuning.voices.murmurGapMin, this.tuning.voices.murmurGapMax, this.rng())
-          : // The gap is per voice, so with several voices wanted a new one starts sooner and they
-            // genuinely overlap (otherwise the count is a ceiling that is never reached).
-            (this.gapSeconds(distress) / Math.max(1, this.targetVoices(distress, reduction))) * (0.7 + 0.6 * this.rng());
+          : wanted > 1 && distress >= this.tuning.voices.overlapFromDistress
+            ? Math.max(this.tuning.voices.minStartGapSeconds, Math.min(ordinary, packed))
+            : Math.max(ordinary, e.duration + this.tuning.voices.quietBetweenSeconds);
       }
     }
     return { spawned, ended };

@@ -1,3 +1,4 @@
+import { mountScreen } from "./screen";
 /**
  * Title screen and content note (GDD: Responsible design → Before you start). The full content note, an intensity
  * choice, a short silent preview, settings, credits, and "Not today" (which goes to the help page).
@@ -5,7 +6,7 @@
  */
 import type { CustomIntensity, IntensityName } from "../state/intensity";
 import { buildCustomPanel } from "./customPanel";
-import helplines from "./helplines.json";
+import { showAftercare } from "./aftercare";
 
 export interface BeginOptions {
   intensity: IntensityName;
@@ -28,10 +29,11 @@ export interface TitleHandlers {
 }
 
 export function showTitle(root: HTMLElement, handlers: TitleHandlers, custom: CustomIntensity, onCustomChange: (c: CustomIntensity) => void): void {
-  root.innerHTML = `
+  const screen = document.createElement("section");
+  screen.innerHTML = `
     <section class="panel title" aria-labelledby="title">
-      <h1 id="title">The Forest</h1>
-      <p><strong>Please use headphones.</strong></p>
+      <h1 id="title">The Forest <span class="small">— Sound effects by elevenlabs.io</span></h1>
+      <p><strong>Headphones are recommended.</strong></p>
       <p>This is an experience, not a game. It tries to show what anxiety, panic and
          intrusive thoughts can feel like from the inside.</p>
       <p>You will walk through a dark forest that seems to have no end. Whispering voices
@@ -40,7 +42,7 @@ export function showTitle(root: HTMLElement, handlers: TitleHandlers, custom: Cu
          at higher intensities, fill with static at the edges. It is meant to be uncomfortable.</p>
       <p>There are no jump scares and no flashing lights. You can't fail. You can stop at any
          time with <strong>Eject</strong> (top right), and you'll always be taken somewhere calm.
-         It takes about five to ten minutes.</p>
+         Following the animals usually takes about three to four minutes. You can stay in the meadow for as long as you like.</p>
       <p><strong>It may not be right for you if:</strong></p>
       <ul>
         <li>you're struggling right now, or have recently been in crisis</li>
@@ -55,17 +57,17 @@ export function showTitle(root: HTMLElement, handlers: TitleHandlers, custom: Cu
         <label><input type="radio" name="mode" value="journey" checked />
           <span><strong>The whole experience</strong>: the dread, and then the help that eases it. About three to four minutes.</span></label>
         <label><input type="radio" name="mode" value="anxiety" />
-          <span><strong>Only the anxiety</strong>: about three minutes, with nothing to follow and no way out. It ends quietly, with a message about the people who live with this every day.</span></label>
+          <span><strong>Only the anxiety</strong>: about three minutes, without the guides or meadow. You can still pause or leave at any time. It ends quietly, with a message about the people who live with this every day.</span></label>
       </fieldset>
 
       <fieldset class="intensity">
         <legend>How intense should it be?</legend>
         <label><input type="radio" name="intensity" value="gentle" checked />
-          <span><strong>Gentle</strong>: mild voices, a calm heartbeat. Best for a first time.</span></label>
+          <span><strong>Gentle</strong>: fewer voices and softer effects. A gentler place to start.</span></label>
         <label><input type="radio" name="intensity" value="standard" />
           <span><strong>Standard</strong>: harsher voices, more at once.</span></label>
         <label><input type="radio" name="intensity" value="full" />
-          <span><strong>Full</strong>: the closest picture of a bad day.</span></label>
+          <span><strong>Full</strong>: stronger voices and effects, including panic and hopelessness.</span></label>
         <label><input type="radio" name="intensity" value="custom" />
           <span><strong>Custom</strong>: choose each one yourself.</span></label>
         <div id="custom-slot" hidden></div>
@@ -75,7 +77,7 @@ export function showTitle(root: HTMLElement, handlers: TitleHandlers, custom: Cu
       <div class="actions">
         <button id="begin" type="button">Choose this and begin</button>
         <button id="preview" type="button">Watch a short silent preview</button>
-        <a class="button" id="not-today" href="${helplines.fallback.url}" target="_blank" rel="noopener">Not today</a>
+        <button class="button" id="not-today" type="button">Not today · find support</button>
       </div>
       <div class="actions">
         <button id="settings" type="button">Settings</button>
@@ -83,9 +85,10 @@ export function showTitle(root: HTMLElement, handlers: TitleHandlers, custom: Cu
       </div>
 
       <label class="small dev"><input type="checkbox" id="dev-panel" /> Show tuning panel (for testing)</label>
-      <p class="small privacy">We count how many people begin and finish, and nothing else: no cookies, no names, nothing about your device. If your browser says Do Not Track, we don't count you.</p>
+      <p class="small privacy">Your settings and unfinished progress are saved on this device when storage is available. Anonymous usage counts are off unless this site's host enables them, and respect Do Not Track. External support links have their own privacy policies.</p>
     </section>`;
 
+  const page = mountScreen(root, screen, { name: "title", replace: true });
   let currentCustom = custom;
   const slot = root.querySelector<HTMLElement>("#custom-slot")!;
   slot.appendChild(buildCustomPanel(custom, (c) => {
@@ -100,17 +103,21 @@ export function showTitle(root: HTMLElement, handlers: TitleHandlers, custom: Cu
     const intensity = root.querySelector<HTMLInputElement>('input[name="intensity"]:checked')!.value as IntensityName;
     const devPanel = root.querySelector<HTMLInputElement>("#dev-panel")!.checked;
     const mode = root.querySelector<HTMLInputElement>('input[name="mode"]:checked')?.value === "anxiety" ? "anxiety" : "journey";
-    root.innerHTML = "";
+    page.dispose();
     handlers.onBegin({ intensity, devPanel, custom: currentCustom, mode, ...extra });
   };
+  root.querySelector("#not-today")!.addEventListener("click", () => {
+    page.dispose();
+    showAftercare(root, { helpOnly: true, onStartAgain: () => showTitle(root, handlers, currentCustom, onCustomChange) });
+  });
   root.querySelector("#begin")!.addEventListener("click", () => begin({}));
   root.querySelector("#preview")!.addEventListener("click", () => begin({ intensity: "gentle", preview: true, mode: "journey" }));
   root.querySelector("#settings")!.addEventListener("click", () => {
-    root.innerHTML = "";
+    page.dispose();
     handlers.onSettings();
   });
   root.querySelector("#credits")!.addEventListener("click", () => {
-    root.innerHTML = "";
+    page.dispose();
     handlers.onCredits();
   });
 }

@@ -17,3 +17,6 @@ coverage/
 # Python virtualenv for tools/make-whispers.py (platform-specific, ~280 MB)
 .venv*/
 __pycache__/
+
+# Local Kokoro models, environment and draft audio previews.
+/_kokoro/

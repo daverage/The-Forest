@@ -1,3 +1,4 @@
+import { mountScreen } from "./screen";
 /**
  * The settings screen (GDD: Controls, platforms and accessibility). Opened from the title screen and from Pause.
  * Plain words only: "turning speed", "how wide the picture is", never "sensitivity" or "FOV". Changes apply at once
@@ -15,45 +16,56 @@ export interface SettingsHandlers {
 
 const slider = (id: string, label: string, min: number, max: number, step: number, value: number, hint = "") => `
   <label class="row" for="${id}"><span>${label}</span>
-    <input type="range" id="${id}" min="${min}" max="${max}" step="${step}" value="${value}" /></label>
-  ${hint ? `<p class="small hint">${hint}</p>` : ""}`;
+    <input type="range" id="${id}" min="${min}" max="${max}" step="${step}" value="${value}" ${hint ? `aria-describedby="${id}-hint"` : ""} /></label>
+  ${hint ? `<p class="small hint" id="${id}-hint">${hint}</p>` : ""}`;
 
 const toggle = (id: string, label: string, checked: boolean, hint = "") => `
-  <label class="row check" for="${id}"><input type="checkbox" id="${id}" ${checked ? "checked" : ""} /><span>${label}</span></label>
-  ${hint ? `<p class="small hint">${hint}</p>` : ""}`;
+  <label class="row check" for="${id}"><input type="checkbox" id="${id}" ${checked ? "checked" : ""} ${hint ? `aria-describedby="${id}-hint"` : ""} /><span>${label}</span></label>
+  ${hint ? `<p class="small hint" id="${id}-hint">${hint}</p>` : ""}`;
 
 export function showSettings(root: HTMLElement, current: Settings, store: KeyValueStore | null, handlers: SettingsHandlers): void {
   const s: Settings = { ...current };
   const screen = document.createElement("section");
   screen.className = "panel settings";
-  screen.setAttribute("role", "dialog");
   screen.setAttribute("aria-labelledby", "settings-title");
   screen.innerHTML = `
     <h2 id="settings-title">Settings</h2>
-    <h3>Sound</h3>
+    <h2>Sound</h2><p class="small">Changes are saved on this device when storage is available. ${handlers.onPreview ? 'Changing a volume plays a short sample.' : 'Sound samples are available in Settings once the experience has started.'}</p>
     ${slider("s-voices", "Voices", 0, 1, 0.05, s.volumeVoices)}
     ${slider("s-music", "Music", 0, 1, 0.05, s.volumeMusic)}
-    ${slider("s-ambience", "Sounds of the forest", 0, 1, 0.05, s.volumeAmbience)}
+    ${slider("s-ambience", "Surrounding sounds", 0, 1, 0.05, s.volumeAmbience)}
     ${slider("s-heart", "Heartbeat", 0, 1, 0.05, s.volumeHeartbeat)}
-    ${toggle("s-mono", "One speaker only (mono)", s.monoAudio, "Plays the same sound in both ears. Where a voice is will be shown on screen.")}
-    ${toggle("s-subtitles", "Show what the voices say, and where they are", s.subtitles, "Off by default, because reading takes you out of it. Turn it on if you can't hear the voices.")}
-    <h3>Picture</h3>
-    <label class="row" for="s-motion"><span>Reduce movement and flicker</span>
+    ${toggle("s-mono", "Mono audio (same mix in both ears)", s.monoAudio, "Removes stereo separation. Turn on subtitles to read the voices and their direction.")}
+    ${toggle("s-subtitles", "Show what the voices say, and where they are", s.subtitles, "Includes spoken words and their direction. Turn this on if you prefer to read or cannot hear the audio.")}
+    <h2>Picture</h2>
+    <label class="row" for="s-motion"><span>Reduce visual effects and movement</span>
       <select id="s-motion">
         <option value="system"${s.reduceMotion === "system" ? " selected" : ""}>Follow my device</option>
         <option value="on"${s.reduceMotion === "on" ? " selected" : ""}>On</option>
         <option value="off"${s.reduceMotion === "off" ? " selected" : ""}>Off</option>
       </select></label>
-    <p class="small hint">On: no blurring, no grain, no static at the edges, no swaying trees, no beams of light.</p>
+    <p class="small hint">On: removes blur, grain and static at the edges, and reduces movement in the scenery. Walking and some animation remain.</p>
     ${slider("s-fov", "How wide the picture is", 60, 90, 1, s.fieldOfView, "Wider shows more at the sides.")}
-    <h3>Moving</h3>
+    <h2>Moving</h2>
     ${slider("s-turn", "Turning speed", 0.5, 2, 0.05, s.turningSpeed)}
     ${toggle("s-assist", "Help me follow the animals", s.assistedFollow, "On: an animal counts as followed from a little further away. Off: you have to stay closer.")}
     <div class="actions">
-      <button type="button" id="s-reset">Put everything back as it was</button>
+      <button type="button" id="s-reset">Reset to default settings</button>
       <button type="button" id="s-done">Done</button>
     </div>`;
-  root.appendChild(screen);
+  const page = mountScreen(root, screen, { name: "settings", keepHud: true, onClose: handlers.onClose });
+  for (const range of screen.querySelectorAll<HTMLInputElement>('input[type="range"]')) {
+    const output = document.createElement('output');
+    output.htmlFor = range.id;
+    output.className = 'slider-value';
+    const show = () => {
+      const value = Number(range.value);
+      const text = range.max === '1' ? `${Math.round(value * 100)}%` : range.id === 's-fov' ? `${value} degrees` : `${value.toFixed(2)} times`;
+      output.textContent = text;
+      range.setAttribute('aria-valuetext',text);
+    };
+    range.after(output); show(); range.addEventListener('input',show);
+  }
 
   const apply = () => {
     saveSettings(store, s);
@@ -90,12 +102,10 @@ export function showSettings(root: HTMLElement, current: Settings, store: KeyVal
   screen.querySelector("#s-reset")!.addEventListener("click", () => {
     Object.assign(s, DEFAULT_SETTINGS);
     apply();
-    screen.remove();
+    page.dispose();
     showSettings(root, s, store, handlers);
   });
   screen.querySelector("#s-done")!.addEventListener("click", () => {
-    screen.remove();
-    handlers.onClose();
+    page.close();
   });
-  screen.querySelector<HTMLElement>("#s-done")!.focus();
 }

@@ -9,11 +9,11 @@ export interface OrientationHandlers {
   onLandscape: () => void;
 }
 
-export function watchOrientation(root: HTMLElement, handlers: OrientationHandlers): void {
+export function watchOrientation(root: HTMLElement, handlers: OrientationHandlers): () => void {
   // A phone: a touch screen whose pointer is coarse, or any touch device whose short side is phone-sized (some in-app
   // browsers and embedded pages do not report a coarse pointer).
   const isPhone = window.matchMedia("(pointer: coarse)").matches || (navigator.maxTouchPoints > 0 && Math.min(window.innerWidth, window.innerHeight) < 700);
-  if (!isPhone) return;
+  if (!isPhone) return () => undefined;
 
   let dismissed = false;
   let shown = false;
@@ -30,6 +30,7 @@ export function watchOrientation(root: HTMLElement, handlers: OrientationHandler
   root.appendChild(card);
 
   const check = () => {
+    if (root.querySelector('[data-screen]') && root.dataset.view !== 'experience') return;
     const portrait = window.innerHeight > window.innerWidth;
     if (portrait && !dismissed && !shown) {
       shown = true;
@@ -47,5 +48,12 @@ export function watchOrientation(root: HTMLElement, handlers: OrientationHandler
   });
   window.addEventListener("resize", check);
   window.addEventListener("orientationchange", check);
+  root.addEventListener('screenchange', check);
   check();
+  return () => {
+    window.removeEventListener('resize',check);
+    window.removeEventListener('orientationchange',check);
+    root.removeEventListener('screenchange',check);
+    card.remove();
+  };
 }

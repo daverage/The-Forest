@@ -13,13 +13,16 @@ import type { Camera } from "@babylonjs/core/Cameras/camera";
 import { VoiceDirector, emitterPosition, type Emitter, type Listener } from "./VoiceDirector";
 import { synthWhisper } from "./whisper";
 import { synthChime } from "./chime";
+import { synthHeartbeat } from "./synth/beds";
 import { synthChirp } from "./birdsong";
 import { synthFootstep, type Surface } from "./synth/footsteps";
 import { EventPacer } from "./pacer";
 import { BIRD_KINDS, pickBird, synthBird, type BirdKind } from "./synth/meadow";
 import { MusicDirector, DEFAULT_GAINS, type MixGains } from "./MusicDirector";
+import { loadAmbience } from "./ambienceFiles";
 import { loadRealVoices } from "./realVoices";
 import { reliefOf, type MixInput } from "./mix";
+import { prepareVoiceBuffer } from "./voiceBuffer";
 import { echoLevels } from "./echo";
 import { createRng } from "./rng";
 import { VOICE_LINES, type VoiceLine } from "./voiceLines";
@@ -65,7 +68,9 @@ export class AudioDirector {
   private voicesBus!: AudioBus;
   /** How many voice files were loaded (the rest are synthesised). For the tuning panel. */
   realVoiceFiles = 0;
-  private previewTimer = 0;
+  private readonly previewBuffers: Partial<Record<'voices' | 'music' | 'ambience' | 'heartbeat', AudioBuffer>> = {};
+  private previewSource: AudioBufferSourceNode | null = null;
+  private previewGain: GainNode | null = null;
   private introClock = 0;
   private readonly sounds = new Map<string, StaticSound>();
   private readonly durations = new Map<string, number>();
@@ -115,7 +120,12 @@ export class AudioDirector {
     await this.engine.unlockAsync();
     this.engine.listener.attach(camera);
 
-    await this.music.init(this.engine, this.ctx);
+    const supplied = await loadAmbience(this.ctx, new URL("audio/supplied/", document.baseURI).href);
+    await this.music.init(this.engine, this.ctx, supplied);
+    const beat = synthHeartbeat(this.ctx.sampleRate,false);
+    const beatBuffer = this.ctx.createBuffer(1,beat.length,this.ctx.sampleRate);
+    beatBuffer.copyToChannel(beat as Float32Array<ArrayBuffer>,0);
+    this.previewBuffers.heartbeat = beatBuffer;
     this.ceilingGain = dbToGain(this.intensity.voiceCeilingDb);
     this.busGain = this.ceilingGain;
     this.voicesBus = await this.engine.createBusAsync("voices", { volume: this.busGain });
@@ -129,6 +139,7 @@ export class AudioDirector {
       const samples = synthChime(ctx.sampleRate, pitches[id]);
       const buffer = ctx.createBuffer(1, samples.length, ctx.sampleRate);
       buffer.copyToChannel(samples as Float32Array<ArrayBuffer>, 0);
+      if (id === 'support') this.previewBuffers.music = buffer;
       const sound = await this.engine.createSoundAsync(`chime-${id}`, buffer, {
         spatialEnabled: true,
         spatialPanningModel: this.mobile && id !== "support" ? "equalpower" : "HRTF",
@@ -148,6 +159,7 @@ export class AudioDirector {
       const samples = synthChirp(ctx.sampleRate, birdRng);
       const buffer = ctx.createBuffer(1, samples.length, ctx.sampleRate);
       buffer.copyToChannel(samples as Float32Array<ArrayBuffer>, 0);
+      if (i === 0) this.previewBuffers.ambience = buffer;
       this.birds.push(
         await this.engine.createSoundAsync(`bird-${i}`, buffer, {
           spatialEnabled: true,
@@ -159,14 +171,23 @@ export class AudioDirector {
         }),
       );
     }
-    // Footsteps: four of each, so a walk never repeats one step.
+    // Recorded birds replace placeholders, without pretending to know the generated species.
+    const birdBuffers = [...supplied].filter(([key]) => key.startsWith("bird-")).map(([, buffer]) => buffer);
+    if (birdBuffers.length > 0) {
+      this.previewBuffers.ambience = birdBuffers[0];
+      for (const bird of this.birds) bird.dispose();
+      this.birds = await Promise.all(birdBuffers.map((buffer, i) => this.engine.createSoundAsync(`recorded-bird-${i}`, buffer, {
+        spatialEnabled: true, spatialPanningModel: "equalpower", spatialDistanceModel: "inverse", spatialMinDistance: 3, spatialRolloffFactor: 0.4, outBus: ambienceBus,
+      })));
+    }
+    // Footsteps: separate cuts, so their rhythm always follows the player's movement.
     const stepRng = createRng(31337);
     for (const surface of ["leaves", "grass"] as const) {
-      for (let i = 0; i < 4; i++) {
+      for (let i = 0; i < (supplied.has(`step-${surface}-0`) ? 8 : 4); i++) {
         const samples = synthFootstep(surface, ctx.sampleRate, stepRng);
         const buffer = ctx.createBuffer(1, samples.length, ctx.sampleRate);
         buffer.copyToChannel(samples as Float32Array<ArrayBuffer>, 0);
-        this.steps[surface].push(await this.engine.createSoundAsync(`step-${surface}-${i}`, buffer, { outBus: ambienceBus }));
+        this.steps[surface].push(await this.engine.createSoundAsync(`step-${surface}-${i}`, supplied.get(`step-${surface}-${i}`) ?? buffer, { outBus: ambienceBus }));
       }
     }
     const meadowRng = createRng(909);
@@ -178,13 +199,22 @@ export class AudioDirector {
         buffer.copyToChannel(samples as Float32Array<ArrayBuffer>, 0);
         list.push(await this.engine.createSoundAsync(`meadow-${kind}-${v}`, buffer, { spatialEnabled: true, spatialPanningModel: "equalpower", spatialDistanceModel: "inverse", spatialMinDistance: 3, spatialRolloffFactor: 0.35, outBus: ambienceBus }));
       }
-      this.meadowBirds.set(kind, list);
+      if (birdBuffers.length > 0) {
+        for (const bird of list) bird.dispose();
+        this.meadowBirds.set(kind, this.birds);
+      } else this.meadowBirds.set(kind, list);
     }
     // Recorded or generated voice files where there are any; the synthesised whisper otherwise.
     const real = await loadRealVoices(this.ctx, new URL("audio/voices/", document.baseURI).href);
     this.realVoiceFiles = real.size;
     const rng = createRng(12345);
     for (const line of VOICE_LINES) {
+      const dry = real.get(`${line.id}:dry`);
+      if (dry) {
+        const ready = prepareVoiceBuffer(ctx, dry, real.get(`${line.id}:wet`), this.tuning);
+        real.set(`${line.id}:dry`, ready.dry);
+        if (ready.wet) real.set(`${line.id}:wet`, ready.wet);
+      }
       for (const wet of [false, true]) {
         let buffer = real.get(`${line.id}:${wet ? "wet" : "dry"}`);
         if (!buffer) {
@@ -193,13 +223,14 @@ export class AudioDirector {
           buffer = ctx.createBuffer(1, samples.length, ctx.sampleRate);
           buffer.copyToChannel(samples as Float32Array<ArrayBuffer>, 0);
         }
+        if (!wet && line.level === 1 && !this.previewBuffers.voices) this.previewBuffers.voices = buffer;
         const sound = await this.engine.createSoundAsync(`${line.id}-${wet ? "wet" : "dry"}`, buffer, {
           spatialEnabled: true,
           // The dry take is placed precisely (HRTF); the diffuse echo does not need it (budget: GDD Mobile limits).
           spatialPanningModel: wet ? "equalpower" : "HRTF",
           spatialDistanceModel: "inverse",
-          spatialMinDistance: 1,
-          spatialRolloffFactor: 0.6,
+          spatialMinDistance: this.tuning.voices.spatialMinDistance,
+          spatialRolloffFactor: this.tuning.voices.spatialRolloff,
           outBus: this.voicesBus,
         });
         this.sounds.set(this.key(line, wet), sound);
@@ -225,9 +256,24 @@ export class AudioDirector {
 
   setIntensity(settings: IntensitySettings): void {
     this.intensity = settings;
-    this.voices.setIntensity(settings);
+    const removed = this.voices.setIntensity(settings);
+    const retire = new Set(removed.map(e => e.line.id));
+    for (const line of VOICE_LINES) if (!settings.voiceThemes.includes(line.theme)) retire.add(line.id);
+    // Include echo tails whose dry emitter already ended. Schedule stops on the audio clock,
+    // so the two-second promise also holds while the render loop is paused.
+    const duration = this.tuning.safety.pauseFadeMs / 1000;
+    for (const line of VOICE_LINES) if (retire.has(line.id)) {
+      for (const wet of [false, true]) {
+        const sound = this.sounds.get(this.key(line, wet));
+        sound?.setVolume(0, { duration });
+        sound?.stop({ waitTime: duration });
+      }
+    }
+    for (const e of removed) this.playing.delete(e.id);
     // update() glides the bus to the new ceiling within a second or so (GDD: within 2 s).
     this.ceilingGain = dbToGain(settings.voiceCeilingDb);
+    this.busGain = Math.min(this.busGain, this.ceilingGain);
+    this.voicesBus?.setVolume(this.busGain, { duration: this.tuning.safety.pauseFadeMs / 1000 });
   }
 
   /** Pause fades everything out within 300 ms, not a hard cut (GDD: Safety features). */
@@ -242,40 +288,42 @@ export class AudioDirector {
    * come back for about two seconds so the player can hear what a slider does. Uses the volumes already applied.
    */
   preview(kind: "voices" | "music" | "ambience" | "heartbeat", level: number): void {
-    const main = this.engine.defaultMainBus ?? this.voicesBus;
-    main.setVolume(1, { duration: 0.1 });
-    window.clearTimeout(this.previewTimer);
-    this.previewTimer = window.setTimeout(() => {
-      if (this.paused) main.setVolume(0, { duration: this.tuning.safety.pauseFadeMs / 1000 });
-    }, 2200);
-    if (kind === "voices") {
-      const line = VOICE_LINES.find((l) => l.level === 1) ?? VOICE_LINES[0];
-      const dry = this.sounds.get(this.key(line, false));
-      const wet = this.sounds.get(this.key(line, true));
-      this.voicesBus.volume = 0.35 * level;
-      for (const s of [dry, wet]) {
-        if (!s) continue;
-        s.spatial.position.set(0, 1.6, 2);
-        s.volume = s === dry ? 0.8 : 0.4;
-        s.play();
-      }
-    } else if (kind === "music") {
-      const c = this.chimes.get("support");
-      if (c) {
-        c.sound.volume = 1;
-        c.sound.play();
-      }
-    } else if (kind === "ambience") {
-      const b = this.meadowBirds.get(BIRD_KINDS[0])?.[0];
-      if (b) {
-        b.volume = 0.8;
-        b.play();
-      }
-    } else this.music.previewBeat(level);
+    this.stopPreview();
+    const buffer = this.previewBuffers[kind];
+    if (!buffer || level <= 0) return;
+    // Isolated from the paused experience: a sample must never unmute the forest.
+    const source = this.ctx.createBufferSource();
+    const gain = this.ctx.createGain();
+    const now = this.ctx.currentTime;
+    const p = this.tuning.audio.preview;
+    const volume = kind === 'voices' ? Math.min(this.ceilingGain,p.voiceGain * level)
+      : kind === 'music' ? this.tuning.audio.chimeVolume * level
+      : kind === 'ambience' ? this.tuning.audio.birdVolume * level : this.tuning.atmosphere.heartbeatVolume * level;
+    source.buffer = buffer;
+    source.connect(gain); gain.connect(this.ctx.destination);
+    gain.gain.setValueAtTime(0,now);
+    gain.gain.linearRampToValueAtTime(volume,now+p.fadeSeconds);
+    gain.gain.setValueAtTime(volume,now+p.seconds-p.fadeSeconds);
+    gain.gain.linearRampToValueAtTime(0,now+p.seconds);
+    source.onended = () => { source.disconnect(); gain.disconnect(); if (this.previewSource === source) { this.previewSource = null; this.previewGain = null; } };
+    this.previewSource = source; this.previewGain = gain;
+    source.start(); source.stop(now+p.seconds);
+  }
+
+  stopPreview(): void {
+    if (!this.previewSource) return;
+    const source = this.previewSource, gain = this.previewGain;
+    this.previewSource = null; this.previewGain = null;
+    const now = this.ctx.currentTime;
+    gain?.gain.cancelScheduledValues(now);
+    gain?.gain.setValueAtTime(gain.gain.value,now);
+    gain?.gain.linearRampToValueAtTime(0,now+this.tuning.audio.preview.fadeSeconds);
+    source.stop(now+this.tuning.audio.preview.fadeSeconds);
   }
 
   /** Stops every voice and fades out (Eject). */
   stopAll(): void {
+    this.stopPreview();
     this.setPaused(true);
     this.music.stopAll();
     for (const s of this.sounds.values()) s.stop(); // including any echo still ringing
@@ -299,15 +347,19 @@ export class AudioDirector {
     const dread = dreadT * dreadT * (3 - 2 * dreadT);
     const gains = { ...DEFAULT_GAINS, ...extras.gains };
     gains.master *= introEase;
-    for (const k of ["drone", "strings", "whispers", "echo", "rhymes", "creaks"] as const) gains[k] *= dread;
+    for (const k of ["drone", "strings", "echo", "rhymes", "creaks"] as const) gains[k] *= dread;
+    // A short phrase cannot fade in over the 25-second atmosphere ramp: its words
+    // would finish before becoming audible. The bus glides up after orientation,
+    // ahead of the first phrase; distance, intensity and the slider still apply.
+    gains.whispers *= this.introClock > o.seconds ? 1 : 0;
     gains.heartbeat *= dread * dread;
     // The whispers lose their grip as Light and harmony rise (the deer also quietens them separately).
     const relief = extras.atmosphere ? reliefOf(extras.atmosphere.light, extras.atmosphere.harmony, this.tuning) : 0;
-    const target = this.ceilingGain * crowd * gains.whispers * gains.master * (1 - this.tuning.atmosphere.whisperRelief * relief) * this.tuning.audio.voiceMakeup * (extras.running ? this.tuning.audio.runVoiceFactor : 1);
+    const target = Math.min(this.ceilingGain, this.ceilingGain * crowd * gains.whispers * gains.master * (1 - this.tuning.atmosphere.whisperRelief * relief) * this.tuning.audio.voiceMakeup * (extras.running ? this.tuning.audio.runVoiceFactor : 1));
     this.busGain += (target - this.busGain) * (1 - Math.exp(-dt / this.tuning.audio.busSmoothSeconds));
-    this.voicesBus.volume = this.busGain;
+    this.voicesBus.volume = Math.min(this.ceilingGain, this.busGain);
 
-    if (extras.atmosphere) this.music.update(dt, extras.atmosphere, listener, this.intensity.rhymeDistortion, gains);
+    if (extras.atmosphere) this.music.update(dt, extras.atmosphere, listener, this.intensity.rhymeDistortion, gains, gains.whispers > 0 && this.voices.emitters.length > 0);
     // No chimes in the meadow: the guides are resting there and the birds and guitar carry the sound.
     this.updateGuideChimes(dt, extras.birdChorus ? {} : extras.guides ?? {}, extras.harmony ?? 0, extras.beacon ?? 0);
     this.updateBirds(dt, listener, extras.birdEverySeconds ?? null, extras.birdChorus ?? false);
