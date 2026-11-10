@@ -14,12 +14,13 @@ import type { StaticSound } from "@babylonjs/core/AudioV2/abstractAudio/staticSo
 
 import { atmosphereMix, type Mix, type MixInput } from "./mix";
 import { loadAmbience } from "./ambienceFiles";
+import { decodeAudioFile } from "./realVoices";
 import { createRng, type Rng } from "./rng";
 import { synthRustle, synthTwig } from "./synth/presence";
 import type { EventPacer } from "./pacer";
 import { synthCreak, synthDrone, synthHeartbeat, synthPad, synthStrings, synthWind } from "./synth/beds";
-import { guitarPhrase, reverb } from "./synth/meadow";
-import { GUITAR_RECIPE, RHYME_RECIPES, RHYME_TUNES, pickTune, rhymeVariantFor, startMelody, variantFor, type RhymeTune, type RhymeVariant } from "./synth/melody";
+import { guitarPhrase } from "./synth/meadow";
+import { RHYME_RECIPES, RHYME_TUNES, pickTune, rhymeVariantFor, startMelody, variantFor, type RhymeTune, type RhymeVariant } from "./synth/melody";
 import type { Tuning } from "../state/StateModel";
 import type { Listener } from "./VoiceDirector";
 
@@ -53,7 +54,12 @@ interface Bed {
 
 export class MusicDirector {
   private readonly rng = createRng(2024);
-  private beds: Partial<Record<"drone" | "strings" | "pad" | "wind" | "night", Bed>> = {};
+  private beds: Partial<Record<"drone" | "deep" | "strings" | "pad" | "wind" | "night", Bed>> = {};
+  /** The meadow track (a recording of guitar), loaded when the way out opens. */
+  private track: { sound: StaticSound; level: number } | null = null;
+  private trackRequested = false;
+  private ctx!: AudioContext;
+  private hopeLevel = 0;
   /** How many recorded sound-effect files loaded (the rest are synthesised). */
   recordedFiles = 0;
   private beatDry!: StaticSound;
@@ -95,6 +101,7 @@ export class MusicDirector {
   /** Builds the beds and the heartbeat (a second or so); rhymes and the guitar build in the background. */
   async init(engine: AudioEngineV2, ctx: AudioContext): Promise<void> {
     this.engine = engine;
+    this.ctx = ctx;
     const a = this.tuning.atmosphere;
     this.musicBus = await engine.createBusAsync("music", { volume: a.musicVolume });
     this.heartbeatBus = await engine.createBusAsync("heartbeat", { volume: a.heartbeatVolume });
@@ -129,7 +136,7 @@ export class MusicDirector {
       return out;
     };
     const loops: Array<["drone" | "strings" | "pad" | "wind", () => AudioBuffer]> = [
-      ["drone", () => toBuffer(synthDrone(sr, seconds))],
+      ["drone", () => looped(amb.get("woodland-1"), 3) ?? toBuffer(synthDrone(sr, seconds))],
       ["strings", () => toBuffer(synthStrings(sr, seconds))],
       ["pad", () => toBuffer(synthPad(sr, seconds))],
       ["wind", () => looped(amb.get("wind")) ?? toBuffer(synthWind(sr, createRng(7), seconds))],
@@ -139,6 +146,12 @@ export class MusicDirector {
       sound.play();
       this.beds[name] = { sound, current: 0 };
       await tick(); // keep the page alive while the beds are built
+    }
+    const deepBuf = looped(amb.get("woodland-2"), 3);
+    if (deepBuf) {
+      const sound = await engine.createSoundAsync("bed-deep", deepBuf, { loop: true, volume: 0, outBus: this.musicBus });
+      sound.play();
+      this.beds.deep = { sound, current: 0 };
     }
     const night = looped(amb.get("forest-night"), 3);
     if (night) {
@@ -219,15 +232,38 @@ export class MusicDirector {
       this.meadowSounds.push({ sound: await this.engine.createSoundAsync(`meadow-phrase-${i}`, toBuffer(samples), { ...this.spatial(), outBus: this.musicBus }), seconds: samples.length / sr, tune: false });
       await tick();
     }
-    for (const name of Object.keys(RHYME_TUNES) as RhymeTune[]) {
-      const g = startMelody(RHYME_TUNES[name].notes, sr, GUITAR_RECIPE, createRng(77 + name.length));
-      for (let i = 0; i < g.steps; i++) {
-        g.step(i);
-        if (i % 3 === 2) await tick();
-      }
-      const samples = reverb(g.finish(), sr, 0.3, 2);
-      this.meadowSounds.push({ sound: await this.engine.createSoundAsync(`meadow-tune-${name}`, toBuffer(samples), { ...this.spatial(), outBus: this.musicBus }), seconds: samples.length / sr, tune: true });
+  }
+
+  /** Fetch and decode the meadow track (a long recording, so only when the way out opens), then loop it with a crossfade. */
+  private async loadTrack(): Promise<void> {
+    const canOgg = document.createElement("audio").canPlayType('audio/ogg; codecs="opus"') !== "";
+    const base = new URL("audio/music/good-times", document.baseURI).href;
+    const buffer = (await decodeAudioFile(this.ctx, new URL(`${base}.${canOgg ? "ogg" : "mp4"}`))) ?? (await decodeAudioFile(this.ctx, new URL(`${base}.${canOgg ? "mp4" : "ogg"}`)));
+    if (!buffer) {
+      this.trackRequested = false; // the synthesised guitar stays the fallback
+      console.warn("meadow track failed to load");
+      return;
     }
+    const looping = this.crossfadeLoop(buffer, 6);
+    const sound = await this.engine.createSoundAsync("meadow-track", looping, { loop: true, volume: 0, outBus: this.musicBus });
+    sound.play();
+    this.track = { sound, level: 0 };
+  }
+
+  /** The tail crossfaded onto the head (equal power), so a recording loops without a seam. */
+  private crossfadeLoop(b: AudioBuffer, fadeSeconds: number): AudioBuffer {
+    const fade = Math.min(Math.floor(fadeSeconds * b.sampleRate), Math.floor(b.length / 3));
+    const out = this.ctx.createBuffer(b.numberOfChannels, b.length - fade, b.sampleRate);
+    for (let c = 0; c < b.numberOfChannels; c++) {
+      const src = b.getChannelData(c);
+      const dst = out.getChannelData(c);
+      dst.set(src.subarray(0, b.length - fade));
+      for (let i = 0; i < fade; i++) {
+        const t = (i / fade) * (Math.PI / 2);
+        dst[i] = src[i] * Math.sin(t) + src[b.length - fade + i] * Math.cos(t);
+      }
+    }
+    return out;
   }
 
   /** A built rhyme for this tune and variant, standing in a near variant, or Twinkle's, if it isn't built yet. */
@@ -265,9 +301,20 @@ export class MusicDirector {
         window.setTimeout(() => snd.stop(), this.tuning.presence.behind.stopSeconds * 1000 + 60);
       }
     }
+    // Happier sound blends in from the edge of the forest: the recorded guitar track is loaded the first time it is wanted.
+    const hope = input.hope ?? 0;
+    this.hopeLevel += (hope - this.hopeLevel) * (1 - Math.exp(-dt / (a.hopeTrackFadeSeconds / 3)));
+    if (hope > 0.02 && !this.trackRequested) {
+      this.trackRequested = true;
+      void this.loadTrack();
+    }
+    if (this.track) {
+      this.track.level = this.hopeLevel ** 1.5 * a.hopeTrackVolume * gains.pad * gains.master;
+      this.track.sound.volume = this.track.level;
+    }
     // Beds glide to their targets.
     const k = 1 - Math.exp(-dt / a.stemSmoothSeconds);
-    for (const name of ["drone", "strings", "pad", "wind", "night"] as const) {
+    for (const name of ["drone", "deep", "strings", "pad", "wind", "night"] as const) {
       const bed = this.beds[name];
       if (!bed) continue;
       // In the meadow the wind and the pad slowly swell and ease, so the bed never sits still.
@@ -275,7 +322,9 @@ export class MusicDirector {
       // The wind and the pad never sit still: the pad swells and almost goes (deeply in the meadow, less in the forest).
       const padDepth = m.padSwellForest + (m.padSwell - m.padSwellForest) * input.field;
       const swell = name === "wind" ? 1 + m.windSwell * input.field * Math.sin((this.clock / m.windSwellSeconds) * 2 * Math.PI) : name === "pad" ? 1 - padDepth * (0.5 + 0.5 * Math.sin((this.clock / m.padSwellSeconds) * 2 * Math.PI)) : 1;
-      bed.current += (mix[name] * swell * this.hushLevel * gains[name] * gains.master - bed.current) * k;
+      const duck = name === "pad" ? 1 - a.hopePadDuck * this.hopeLevel : 1;
+      const woods = name === "drone" || name === "deep" ? a.woodlandGain : 1;
+      bed.current += (mix[name] * swell * duck * woods * this.hushLevel * gains[name === "deep" ? "drone" : name] * gains.master - bed.current) * k;
       bed.sound.volume = Math.max(0, bed.current);
     }
 
@@ -356,9 +405,9 @@ export class MusicDirector {
     // The payoff: in the meadow it is calm. Guitar phrases play one after another with rests between, and now and then a familiar tune
     // returns in tune. Never the same one twice running.
     this.guitarTimer -= dt;
-    if (mix.guitarAllowed && this.guitarTimer <= 0 && this.meadowSounds.length > 0) {
+    if (mix.guitarAllowed && !this.track && !this.trackRequested && this.guitarTimer <= 0 && this.meadowSounds.length > 0) {
       const m = a.meadow;
-      const wantTune = this.rng() < m.tuneChance;
+      const wantTune = false; // no familiar tunes in the meadow: nothing that could sound like the anxious rhymes
       const pool = this.meadowSounds.map((x, i) => ({ x, i })).filter(({ x, i }) => x.tune === wantTune && i !== this.lastMeadow);
       const options = pool.length > 0 ? pool : this.meadowSounds.map((x, i) => ({ x, i })).filter(({ i }) => i !== this.lastMeadow);
       const choice = options[Math.floor(this.rng() * options.length)];

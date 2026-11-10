@@ -21,12 +21,16 @@ export interface MixInput {
   harmony: number;
   /** 0–1: forest (0) to meadow (1). */
   field: number;
+  /** 0–1: from the moment the way out opens (the edge of the forest) to the meadow, happier sound blends in. Optional (0 when absent). */
+  hope?: number;
   /** Highest heartbeat the chosen intensity allows. */
   maxBpm: number;
 }
 
 export interface Mix {
   drone: number;
+  /** A deeper layer under the drone that rises with Distress. */
+  deep: number;
   strings: number;
   pad: number;
   wind: number;
@@ -83,6 +87,7 @@ export function atmosphereMix(i: MixInput, tuning: Tuning): Mix {
   const fade = (amount: number) => 1 - clamp01(amount) * relief;
 
   const drone = forest * lerp(a.droneCalm, a.dronePeak, d) * fade(a.droneRelief);
+  const deep = drone * smooth(a.deepFromDistress / 100, a.deepFullDistress / 100, d);
   const strings =
     forest * smooth(a.stringsFromDistress / 100, a.stringsFullDistress / 100, d) * a.stringsLevel * (1 - clamp01(i.rabbit)) * fade(a.stringsRelief) ** 2;
   const pad = clamp01(forest * (l * a.padWithLight + clamp01(i.harmony) * a.padWithHarmony) + clamp01(i.field) * a.padField);
@@ -95,6 +100,7 @@ export function atmosphereMix(i: MixInput, tuning: Tuning): Mix {
 
   return {
     drone,
+    deep,
     strings,
     pad,
     wind,

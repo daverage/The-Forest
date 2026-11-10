@@ -19,6 +19,7 @@ export function showCredits(root: HTMLElement, onClose: () => void): void {
       <li><strong>Čestmír Dammer</strong> (kelgar.org) for the rabbit (CC0).</li>
       <li><strong>Poly Haven</strong> and the photographers and artists Rob Tuytel, Dimitrios Savva and others, for the ground and bark textures (CC0).</li>
       <li><strong>OpenGameArt</strong> contributors for the recorded sounds (CC0): Independent.nu, bart, AntumDeluge and Department64, IgnasD, and TinyWorlds.</li>
+      <li><strong>Alex-Productions</strong> for the music in the meadow, "Good Times" (Creative Commons, credited as the artist asks).</li>
       <li>The <strong>Kokoro</strong> voice model, <strong>eSpeak NG</strong>, <strong>Babylon.js</strong> and the other free software this stands on.</li>
     </ul>
     <p class="small">Every file, its author and its licence are listed in the project's CREDITS file.</p>

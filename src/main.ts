@@ -182,6 +182,8 @@ async function start(options: BeginOptions): Promise<void> {
   let visDistress = 0;
   let visLight = 0;
   let fieldAmount = 0;
+  /** 0 in the forest, rising from the moment the way out opens: happier sound blends in at the edge. */
+  let hopeAmount = 0;
   // The way out: set when the exit unlocks (GDD: phases 5 and 6).
   let edge: EdgeLine | null = null;
   let phase: "forest" | "edge" | "field" = "forest";
@@ -514,7 +516,7 @@ async function start(options: BeginOptions): Promise<void> {
       }
       let birdEverySeconds: number | null = null;
       if (phase === "field") birdEverySeconds = tuning.atmosphere.meadow.birdEverySeconds;
-      else if (fieldAmount > 0.3) birdEverySeconds = tuning.atmosphere.meadow.birdEverySeconds * 1.5;
+      else if (fieldAmount > 0.3 || hopeAmount > 0.35) birdEverySeconds = tuning.atmosphere.meadow.birdEverySeconds * 1.5;
       else if (state.supportFactor > 0) birdEverySeconds = tuning.guides.support.chirpEverySeconds * (1 + 1.3 * (1 - state.supportFactor));
       audio.update(dt, listener, state.distress, {
         running,
@@ -525,7 +527,7 @@ async function start(options: BeginOptions): Promise<void> {
         harmony: state.harmony,
         helped: state.helped,
         beacon: help,
-        atmosphere: { distress: state.distress, light: state.light, rabbit: state.rabbitFactor, harmony: state.harmony, field: fieldAmount, maxBpm: state.intensity.maxHeartbeatBpm },
+        atmosphere: { distress: state.distress, light: state.light, rabbit: state.rabbitFactor, harmony: state.harmony, field: fieldAmount, hope: Math.max(hopeAmount, fieldAmount), maxBpm: state.intensity.maxHeartbeatBpm },
         gains: (() => {
           // The tuning panel's sliders times the player's volume settings.
           const m = mixMultipliers(settings);
@@ -579,6 +581,7 @@ async function start(options: BeginOptions): Promise<void> {
       // the fog, and the meadow is the brightest place. All smoothed.
       visDistress = smooth(visDistress, state.distress, dt, tuning.visual.blurRampSeconds);
       visLight = smooth(visLight, state.light, dt, tuning.visual.lightRampSeconds);
+      hopeAmount = smooth(hopeAmount, edge ? 1 : 0, dt, tuning.visual.hopeRampSeconds);
       fieldAmount = smooth(fieldAmount, edge ? fieldMix(distanceOut, tuning) : 0, dt, tuning.visual.fieldRampSeconds);
       const vis = visualParams({ distress: visDistress, light: visLight, rabbit: state.rabbitFactor, sync: state.harmony, field: fieldAmount, brightness: dev.brightness }, tuning);
       scene.fogDensity = vis.fogDensity;
