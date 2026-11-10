@@ -66,6 +66,7 @@ export class AudioDirector {
   /** How many voice files were loaded (the rest are synthesised). For the tuning panel. */
   realVoiceFiles = 0;
   private previewTimer = 0;
+  private introClock = 0;
   private readonly sounds = new Map<string, StaticSound>();
   private readonly durations = new Map<string, number>();
   private readonly playing = new Map<number, StaticSound[]>();
@@ -288,7 +289,13 @@ export class AudioDirector {
     // Voices drop to about half volume while running, and glide rather than jump.
     // A little headroom when many whispers layer up, so they stay intense without clipping.
     const crowd = 1 / Math.sqrt(Math.max(1, this.voices.emitters.length / 2));
+    // Everything builds in over the first seconds rather than arriving at once; the heartbeat comes in later and slower still.
+    this.introClock += dt;
+    const intro = Math.min(1, this.introClock / this.tuning.atmosphere.introSeconds);
+    const introEase = intro * intro * (3 - 2 * intro);
     const gains = { ...DEFAULT_GAINS, ...extras.gains };
+    gains.master *= introEase;
+    gains.heartbeat *= introEase * introEase;
     // The whispers lose their grip as Light and harmony rise (the deer also quietens them separately).
     const relief = extras.atmosphere ? reliefOf(extras.atmosphere.light, extras.atmosphere.harmony, this.tuning) : 0;
     const target = this.ceilingGain * crowd * gains.whispers * gains.master * (1 - this.tuning.atmosphere.whisperRelief * relief) * this.tuning.audio.voiceMakeup * (extras.running ? this.tuning.audio.runVoiceFactor : 1);
