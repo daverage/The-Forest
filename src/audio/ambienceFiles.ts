@@ -3,7 +3,7 @@
  * `public/audio/amb/manifest.json` names the files; anything missing keeps its synthesised
  * stand-in, so the experience always works.
  */
-import { chooseFormat } from "./realVoices";
+import { chooseFormat, decodeAudioFile } from "./realVoices";
 
 export interface AmbienceManifest {
   formats: string[];
@@ -22,12 +22,8 @@ export async function loadAmbience(ctx: BaseAudioContext, directoryUrl: string):
     if (!format) return found;
     await Promise.all(
       Object.entries(manifest.files).map(async ([key, stem]) => {
-        try {
-          const r = await fetch(new URL(`${stem}.${format}`, directoryUrl));
-          if (r.ok) found.set(key, await ctx.decodeAudioData(await r.arrayBuffer()));
-        } catch {
-          /* this sound keeps its synthesised stand-in */
-        }
+        const buffer = await decodeAudioFile(ctx, new URL(`${stem}.${format}`, directoryUrl));
+        if (buffer) found.set(key, buffer); // otherwise this sound keeps its synthesised stand-in
       }),
     );
   } catch {

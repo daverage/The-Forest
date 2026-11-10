@@ -19,6 +19,29 @@ export function chooseFormat(formats: readonly string[], canPlayOgg: boolean): s
   return formats.includes("ogg") ? "ogg" : null;
 }
 
+/**
+ * Fetch and decode one audio file. Some static hosts (the preview host among them) do not serve audio files in a way the
+ * browser can use, so a base64 text copy (`<file>.b64.txt`, written by tools/package-artifact.mjs) is tried if the file itself fails.
+ */
+export async function decodeAudioFile(ctx: BaseAudioContext, url: URL): Promise<AudioBuffer | null> {
+  try {
+    const r = await fetch(url);
+    if (r.ok) return await ctx.decodeAudioData(await r.arrayBuffer());
+  } catch {
+    /* try the base64 copy */
+  }
+  try {
+    const r = await fetch(`${url.href}.b64.txt`);
+    if (!r.ok) return null;
+    const bin = atob((await r.text()).trim());
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return await ctx.decodeAudioData(bytes.buffer);
+  } catch {
+    return null;
+  }
+}
+
 /** Every file the manifest names, keyed `<lineId>:dry` / `<lineId>:wet`. */
 export function voiceFiles(manifest: VoiceManifest, format: string): Array<{ key: string; file: string }> {
   const out: Array<{ key: string; file: string }> = [];
@@ -56,13 +79,10 @@ export async function loadRealVoices(ctx: BaseAudioContext, directoryUrl: string
     const worker = async () => {
       for (let item = queue.shift(); item; item = queue.shift()) {
         for (const format of order) {
-          try {
-            const r = await fetch(new URL(`${item.id}.${format}`, directoryUrl));
-            if (!r.ok) continue;
-            found.set(item.key, await ctx.decodeAudioData(await r.arrayBuffer()));
+          const buffer = await decodeAudioFile(ctx, new URL(`${item.id}.${format}`, directoryUrl));
+          if (buffer) {
+            found.set(item.key, buffer);
             break;
-          } catch {
-            /* try the other format */
           }
         }
       }

@@ -65,6 +65,7 @@ export class AudioDirector {
   private voicesBus!: AudioBus;
   /** How many voice files were loaded (the rest are synthesised). For the tuning panel. */
   realVoiceFiles = 0;
+  private previewTimer = 0;
   private readonly sounds = new Map<string, StaticSound>();
   private readonly durations = new Map<string, number>();
   private readonly playing = new Map<number, StaticSound[]>();
@@ -233,6 +234,43 @@ export class AudioDirector {
     this.paused = paused;
     const seconds = this.tuning.safety.pauseFadeMs / 1000;
     (this.engine.defaultMainBus ?? this.voicesBus).setVolume(paused ? 0 : 1, { duration: seconds });
+  }
+
+  /**
+   * A short sample for the Settings screen, which is open while the experience is paused (and so silent): lets the sound
+   * come back for about two seconds so the player can hear what a slider does. Uses the volumes already applied.
+   */
+  preview(kind: "voices" | "music" | "ambience" | "heartbeat", level: number): void {
+    const main = this.engine.defaultMainBus ?? this.voicesBus;
+    main.setVolume(1, { duration: 0.1 });
+    window.clearTimeout(this.previewTimer);
+    this.previewTimer = window.setTimeout(() => {
+      if (this.paused) main.setVolume(0, { duration: this.tuning.safety.pauseFadeMs / 1000 });
+    }, 2200);
+    if (kind === "voices") {
+      const line = VOICE_LINES.find((l) => l.level === 1) ?? VOICE_LINES[0];
+      const dry = this.sounds.get(this.key(line, false));
+      const wet = this.sounds.get(this.key(line, true));
+      this.voicesBus.volume = 0.35 * level;
+      for (const s of [dry, wet]) {
+        if (!s) continue;
+        s.spatial.position.set(0, 1.6, 2);
+        s.volume = s === dry ? 0.8 : 0.4;
+        s.play();
+      }
+    } else if (kind === "music") {
+      const c = this.chimes.get("support");
+      if (c) {
+        c.sound.volume = 1;
+        c.sound.play();
+      }
+    } else if (kind === "ambience") {
+      const b = this.meadowBirds.get(BIRD_KINDS[0])?.[0];
+      if (b) {
+        b.volume = 0.8;
+        b.play();
+      }
+    } else this.music.previewBeat(level);
   }
 
   /** Stops every voice and fades out (Eject). */

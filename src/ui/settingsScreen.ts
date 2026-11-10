@@ -9,6 +9,8 @@ export interface SettingsHandlers {
   /** Called with the new settings after every change (the page applies them live). */
   onChange: (settings: Settings) => void;
   onClose: () => void;
+  /** Called when a volume slider is let go, so the page can play a short sample (the experience is silent while Settings is open). */
+  onPreview?: (kind: "voices" | "music" | "ambience" | "heartbeat") => void;
 }
 
 const slider = (id: string, label: string, min: number, max: number, step: number, value: number, hint = "") => `
@@ -73,6 +75,9 @@ export function showSettings(root: HTMLElement, current: Settings, store: KeyVal
   bindRange("s-music", (v) => (s.volumeMusic = v));
   bindRange("s-ambience", (v) => (s.volumeAmbience = v));
   bindRange("s-heart", (v) => (s.volumeHeartbeat = v));
+  for (const [id, kind] of [["s-voices", "voices"], ["s-music", "music"], ["s-ambience", "ambience"], ["s-heart", "heartbeat"]] as const) {
+    screen.querySelector(`#${id}`)!.addEventListener("change", () => handlers.onPreview?.(kind));
+  }
   bindRange("s-fov", (v) => (s.fieldOfView = Math.round(v)));
   bindRange("s-turn", (v) => (s.turningSpeed = v));
   bindCheck("s-mono", (v) => (s.monoAudio = v));

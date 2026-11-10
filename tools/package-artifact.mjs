@@ -50,7 +50,8 @@ for (const rel of [...walk("audio"), ...walk("textures"), ...walk("models")]) {
   copyFileSync(join(dist, rel), join(out, rel));
   files.push({ path: rel.split("\\").join("/") });
   // The preview host does not serve .glb: also publish each model as base64 text, .glb.b64.txt (the game tries both).
-  if (rel.endsWith(".glb")) {
+  // Audio gets the same treatment (.ogg.b64.txt, .mp4.b64.txt): the game falls back to it when the file itself will not decode.
+  if (rel.endsWith(".glb") || rel.endsWith(".ogg") || rel.endsWith(".mp4")) {
     writeFileSync(join(out, `${rel}.b64.txt`), readFileSync(join(dist, rel)).toString("base64"));
     files.push({ path: `${rel.split("\\").join("/")}.b64.txt` });
   }

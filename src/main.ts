@@ -285,7 +285,11 @@ async function start(options: BeginOptions): Promise<void> {
       endProgress(false);
       if (!options.preview) count({ event: "ejected", intensity: currentIntensity, phase, minutes: elapsed / 60 });
     },
-    onSettings: () => showSettings(ui, settings, storage, { onChange: applySettings, onClose: () => hud.showMenu() }),
+    onSettings: () => showSettings(ui, settings, storage, {
+      onChange: applySettings,
+      onClose: () => hud.showMenu(),
+      onPreview: (kind) => audio.preview(kind, kind === "voices" ? settings.volumeVoices : kind === "heartbeat" ? settings.volumeHeartbeat : kind === "music" ? settings.volumeMusic : settings.volumeAmbience),
+    }),
     onIntensity: (name) => {
       currentIntensity = name;
       dev.intensity = name;

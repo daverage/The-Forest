@@ -273,6 +273,14 @@ export class MusicDirector {
   }
 
   /** The heartbeat is scheduled beat by beat so its rate can follow Distress smoothly. */
+  /** One soft heartbeat at the given level (0–1), for the Settings sample. */
+  previewBeat(level: number): void {
+    this.beatDry.volume = level * 0.6;
+    this.beatMuffled.volume = level * 0.3;
+    this.beatDry.play();
+    this.beatMuffled.play();
+  }
+
   private updateHeartbeat(dt: number, mix: Mix, gains: MixGains): void {
     this.beatTimer -= dt;
     if (this.beatTimer > 0) return;
