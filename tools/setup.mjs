@@ -16,7 +16,7 @@ import { fileURLToPath } from "node:url";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const args = new Set(process.argv.slice(2));
-const FIX = args.has("--fix");
+const FIX = args.has("--fix") && !args.has("--no-fix-pass");
 const FULL = args.has("--full");
 const win = process.platform === "win32";
 
@@ -132,7 +132,10 @@ if (FIX && (missing.ambience.length || missing.textures.length)) {
     else if (ensureVenv(["pillow"]) && run(vpy, ["tools/make-textures.py"]).status === 0) ok("textures generated");
     else fail("make-textures.py failed");
   }
-  note("Models, voices and the owner-supplied music cannot be generated here: see the notes above. Run this script again to re-check.");
+  note("Models, voices and the owner-supplied music cannot be generated here: see the notes above.");
+  // Re-check, so the result reflects what was just generated.
+  const again = run(process.execPath, [fileURLToPath(import.meta.url), ...(FULL ? ["--full"] : []), "--no-fix-pass"], { quiet: false });
+  process.exit(again.status ?? 1);
 }
 
 // --- 5. Full checks (typecheck, tests, build) ------------------------------------------------------------------------------------------

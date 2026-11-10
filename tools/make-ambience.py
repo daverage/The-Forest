@@ -113,12 +113,17 @@ def main() -> None:
     encode(peak(night, 0.5), "forest-night", 40)
     made["forest-night"] = "forest-night"
 
+    # Keep entries this script does not make (the owner-supplied woodland beds), so regenerating never drops them.
+    kept = {}
+    old = OUT / "manifest.json"
+    if old.exists():
+        kept = {k: v for k, v in json.loads(old.read_text()).get("files", {}).items() if k not in made}
     (OUT / "manifest.json").write_text(
         json.dumps(
             {
-                "note": "CC0 sound effects from OpenGameArt, processed by tools/make-ambience.py. Credits in CREDITS.md.",
+                "note": "CC0 sound effects from OpenGameArt, processed by tools/make-ambience.py (the woodland beds were supplied by the owner). Credits in CREDITS.md.",
                 "formats": ["ogg", "mp4"],
-                "files": made,
+                "files": {**made, **kept},
             },
             indent=2,
         )
