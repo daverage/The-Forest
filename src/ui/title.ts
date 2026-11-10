@@ -17,6 +17,8 @@ export interface BeginOptions {
   resume?: boolean;
   /** The player's Custom dials, when "Custom" was chosen. */
   custom?: CustomIntensity;
+  /** "journey": the whole experience, with the guides and the way out. "anxiety": only the anxiety, for about three minutes. */
+  mode?: "journey" | "anxiety";
 }
 
 export interface TitleHandlers {
@@ -47,6 +49,14 @@ export function showTitle(root: HTMLElement, handlers: TitleHandlers, custom: Cu
         <li>you're under 14 (if you're 14 to 17, please play with an adult you trust nearby)</li>
       </ul>
       <p>It's fine to close this and come back another day, or never. That's a good decision, not a failure.</p>
+
+      <fieldset class="intensity mode">
+        <legend>What would you like to see?</legend>
+        <label><input type="radio" name="mode" value="journey" checked />
+          <span><strong>The whole experience</strong>: the dread, and then the help that eases it. About three to four minutes.</span></label>
+        <label><input type="radio" name="mode" value="anxiety" />
+          <span><strong>Only the anxiety</strong>: about three minutes, with nothing to follow and no way out. It ends quietly, with a message about the people who live with this every day.</span></label>
+      </fieldset>
 
       <fieldset class="intensity">
         <legend>How intense should it be?</legend>
@@ -89,11 +99,12 @@ export function showTitle(root: HTMLElement, handlers: TitleHandlers, custom: Cu
   const begin = (extra: Partial<BeginOptions>) => {
     const intensity = root.querySelector<HTMLInputElement>('input[name="intensity"]:checked')!.value as IntensityName;
     const devPanel = root.querySelector<HTMLInputElement>("#dev-panel")!.checked;
+    const mode = root.querySelector<HTMLInputElement>('input[name="mode"]:checked')?.value === "anxiety" ? "anxiety" : "journey";
     root.innerHTML = "";
-    handlers.onBegin({ intensity, devPanel, custom: currentCustom, ...extra });
+    handlers.onBegin({ intensity, devPanel, custom: currentCustom, mode, ...extra });
   };
   root.querySelector("#begin")!.addEventListener("click", () => begin({}));
-  root.querySelector("#preview")!.addEventListener("click", () => begin({ intensity: "gentle", preview: true }));
+  root.querySelector("#preview")!.addEventListener("click", () => begin({ intensity: "gentle", preview: true, mode: "journey" }));
   root.querySelector("#settings")!.addEventListener("click", () => {
     root.innerHTML = "";
     handlers.onSettings();

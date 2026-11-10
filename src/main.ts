@@ -43,6 +43,7 @@ import helplines from "./ui/helplines.json";
 import { showCredits } from "./ui/credits";
 import { showIntro } from "./ui/intro";
 import { PresenceDirector } from "./audio/presence";
+import { createAnxietyEnd } from "./ui/anxietyEnd";
 import { createRng } from "./audio/rng";
 import { PresenceFigure } from "./visual/PresenceFigure";
 import { showSettings } from "./ui/settingsScreen";
@@ -120,6 +121,7 @@ async function start(options: BeginOptions): Promise<void> {
     custom = options.custom;
     saveCustom(storage, custom);
   }
+  const anxietyMode = options.mode === "anxiety" && !options.preview;
   // Phones cap voices at 4 whatever the intensity (GDD: Audio, Mobile limits).
   const platform: Platform = window.matchMedia("(pointer: coarse)").matches ? "mobile" : "desktop";
   const intensityFor = (name: IntensityName) =>
@@ -185,6 +187,12 @@ async function start(options: BeginOptions): Promise<void> {
   let phase: "forest" | "edge" | "field" = "forest";
   let autoEased = false;
   const eyeHeight = camera.position.y;
+  guides.setEnabled(!anxietyMode); // no guide ever comes in the anxiety-only mode
+  let endFadeT = 0;
+  let anxietyFrozen = false;
+  const anxietyEnd = anxietyMode
+    ? createAnxietyEnd(ui, { fadeSeconds: tuning.anxietyMode.fadeSeconds, endAlpha: tuning.anxietyMode.endAlpha, onSeeHelp: () => hud.finish(), onStartAgain: () => location.reload() })
+    : null;
   const presenceRng = createRng(Date.now() % 100000);
   const presence = new PresenceDirector(tuning, audio.pacer, presenceRng);
   const presenceFigure = new PresenceFigure(scene, camera, tuning);
@@ -240,11 +248,11 @@ async function start(options: BeginOptions): Promise<void> {
   }
 
   const endProgress = (finished: boolean) => {
-    if (options.preview) return;
+    if (options.preview || anxietyMode) return; // the anxiety-only mode is not saved or resumed
     if (finished) clearProgress(storage);
     else saveProgress(storage, { intensity: currentIntensity, guides: guides.summonedCount, light: state.light, harmony: state.harmony, phase, savedAt: Date.now(), finished: false });
   };
-  const aftercareOptions = () => ({ onCredits: () => showCredits(ui, () => (ui.querySelector<HTMLElement>(".aftercare")!.hidden = false)) });
+  const aftercareOptions = () => ({ anxietyOnly: anxietyMode, onCredits: () => showCredits(ui, () => (ui.querySelector<HTMLElement>(".aftercare")!.hidden = false)) });
 
   /** "Go to the light" (Pause) and the tuning panel's skip: Light full, every guide counted as followed, hold time served, so the way out opens. */
   const goToTheLight = () => {
@@ -297,6 +305,7 @@ async function start(options: BeginOptions): Promise<void> {
       }
     },
     onGoToLight: () => goToTheLight(),
+    lightButton: !anxietyMode,
     onStay: () => guides.setPlaying(true),
     aftercare: aftercareOptions,
   });
@@ -336,7 +345,7 @@ async function start(options: BeginOptions): Promise<void> {
         skipToTheWayOut: () => goToTheLight(),
       },
     );
-    (window as unknown as { __forest: unknown }).__forest = { state, audio, dev, camera, guides, stamina, tuning, presenceFigure, debug: () => ({ blurAmount, vignetteAmount, qualityLevel, phase, edge, fieldAmount, visLight }) };
+    (window as unknown as { __forest: unknown }).__forest = { state, audio, dev, camera, guides, stamina, tuning, presenceFigure, jump: (seconds: number) => void (elapsed += seconds), debug: () => ({ blurAmount, vignetteAmount, qualityLevel, phase, edge, fieldAmount, visLight }) };
   }
 
   // Endless forest: the block of tiles around the player is rebuilt when they cross a tile edge,
@@ -443,7 +452,18 @@ async function start(options: BeginOptions): Promise<void> {
       state.update({ dt, moving, running, chases: chased.length, following });
 
       // The feeling of being watched: rare, paced, only while Distress is up and the player is not fully helped. Never in the preview.
-      const watchedBy = options.preview ? null : presence.update(dt, { distress: state.distress, helped: state.helped, field: fieldAmount });
+      // The anxiety-only mode ends by itself after its time: a slow fade, the sound fading with it, then a message.
+      if (anxietyEnd) {
+        if (!anxietyEnd.started && elapsed >= tuning.anxietyMode.seconds) anxietyEnd.start();
+        if (anxietyEnd.started) endFadeT += dt;
+        // When the fade is done and the message is up, hold everything still.
+        if (anxietyEnd.started && endFadeT > tuning.anxietyMode.fadeSeconds + 0.7 && !anxietyFrozen) {
+          anxietyFrozen = true;
+          menuPaused = true;
+          applyPause();
+        }
+      }
+      const watchedBy = options.preview || (anxietyEnd && anxietyEnd.started) ? null : presence.update(dt, { distress: state.distress, helped: state.helped, field: fieldAmount });
       const pr = tuning.presence;
       const between = (r: readonly number[]) => r[0] + presenceRng() * (r[1] - r[0]);
       if (watchedBy === "behind") audio.music.presenceBehind(listener, between(pr.behind.bearingDeg), pr.behind.volume, between(pr.behind.distance));
@@ -477,7 +497,7 @@ async function start(options: BeginOptions): Promise<void> {
       if (phase === "forest" && !options.preview) {
         if (state.peakSeconds === 0) autoEased = false; // a later peak gets its own help
         if (state.peakSeconds >= tuning.safety.checkInAfterPeakSeconds) hud.showCheckIn();
-        if (state.intensity.autoEase && !autoEased && state.peakSeconds >= tuning.safety.autoEaseAfterPeakSeconds) {
+        if (!anxietyMode && state.intensity.autoEase && !autoEased && state.peakSeconds >= tuning.safety.autoEaseAfterPeakSeconds) {
           autoEased = true;
           guides.easeNow(pose);
         }
@@ -507,6 +527,7 @@ async function start(options: BeginOptions): Promise<void> {
           const m = mixMultipliers(settings);
           const g = { ...dev.mix };
           for (const k of Object.keys(m) as Array<keyof typeof m>) g[k] = dev.mix[k] * m[k];
+          if (anxietyEnd && anxietyEnd.started) g.master *= 1 - anxietyEnd.progress(endFadeT); // everything fades away with the picture
           return g;
         })(),
       });

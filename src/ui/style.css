@@ -172,7 +172,7 @@ button:focus-visible {
 .subtitles .where { color: var(--accent); margin-right: .5rem; white-space: nowrap; }
 .privacy { margin-top: .6rem; }
 
-.end-card { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 1.2rem); transform: translateX(-50%); width: min(30rem, 92vw); text-align: center; pointer-events: auto; z-index: 6; background: #0f1416d9; backdrop-filter: blur(6px); }
+.end-card { box-sizing: border-box; margin: 0; position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 1.2rem); transform: translateX(-50%); width: min(30rem, 92vw); text-align: center; pointer-events: auto; z-index: 6; background: #0f1416d9; backdrop-filter: blur(6px); }
 .end-card[hidden] { display: none; }
 .end-card h2 { margin: 0 0 .4rem; font-weight: 400; }
 .end-card .actions { justify-content: center; margin: 1rem 0 0; }
@@ -187,3 +187,11 @@ button:focus-visible {
 /* The gentle check-in: quiet, at the edge, never covering Pause or Eject */
 .check-in { position: fixed; left: 50%; bottom: calc(1.2rem + env(safe-area-inset-bottom)); transform: translateX(-50%); max-width: min(90vw, 28rem); margin: 0; padding: 0.5rem 0.9rem; border-radius: 8px; background: rgba(20, 24, 28, 0.72); color: #dfe6ea; font-size: 0.95rem; text-align: center; opacity: 1; transition: opacity 2s ease; pointer-events: none; z-index: 4; }
 .check-in.fade { opacity: 0; }
+
+/* The anxiety-only mode's ending: a slow fade to a very dark (never fully black) screen, then a message. Pause and Eject stay on top. */
+.anxiety-shade { position: fixed; inset: 0; background-color: rgba(2, 3, 4, 0); pointer-events: none; z-index: 7; }
+.anxiety-end { box-sizing: border-box; margin: 0; position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(34rem, calc(100vw - 2rem)); max-height: 86vh; overflow-y: auto; text-align: left; z-index: 9; background: rgba(12, 16, 18, 0.9); animation: anxiety-in 1.6s ease both; }
+.anxiety-end .actions { margin-top: 1rem; }
+@keyframes anxiety-in { from { opacity: 0; } to { opacity: 1; } }
+.hud-pause, .hud-eject, .hud-finish { z-index: 8; }
+@media (prefers-reduced-motion: reduce) { .anxiety-end { animation: none; } }

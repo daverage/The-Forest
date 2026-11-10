@@ -36,6 +36,11 @@ export class GuideDirector {
     return this.summoned === 0 ? Math.max(0, this.intensity.guideFirstAppearSeconds - this.lastElapsed) : null;
   }
   private lastElapsed = 0;
+  /** Off in the anxiety-only mode: no guide ever comes, and nothing here moves. */
+  private enabled = true;
+  setEnabled(on: boolean): void {
+    this.enabled = on;
+  }
   /** The group's reference point, always on the way. */
   anchor = { x: 0, z: 0 };
   /** Direction of the way out. */
@@ -159,10 +164,14 @@ export class GuideDirector {
     const f = g.formation;
     this.clock += dt;
     this.lastElapsed = elapsed;
+    if (!this.enabled) return new Set<GuideId>();
 
-    // The first guide comes after a while, or when Distress first passes 60.
+    // The first guide comes only after the dread has built (Distress at firstAppearMinDistress) and a minimum wait, or at firstAppearMaxSeconds.
     if (this.summoned === 0) {
-      if (elapsed >= this.intensity.guideFirstAppearSeconds || distress >= g.firstAppearDistress) this.summonNext(player);
+      // Not before the dread has had its time: after the set time AND once Distress has really built, or, at the latest, a hard limit.
+      // (There is no earlier "rescue": the anxiety has to be felt before any help comes.)
+      const waited = elapsed >= this.intensity.guideFirstAppearSeconds;
+      if (waited && (distress >= g.firstAppearMinDistress || elapsed >= g.firstAppearMaxSeconds)) this.summonNext(player);
     } else if (this.summoned < GUIDE_ORDER.length) {
       // Each newcomer arrives only after the player has followed for a while.
       const need = this.summoned === 1 ? g.intro.secondAfterFollowSeconds : g.intro.thirdAfterFollowSeconds;

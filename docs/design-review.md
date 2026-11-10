@@ -200,3 +200,8 @@ The owner then said not to build things the supplied packs already have unless t
 ### Twenty-first round: restraint and the feeling of being watched
 
 The owner liked the proposed "being watched" effects, especially the presence in the periphery that cannot be turned to, and asked that all the distress effects be used, not overused. Built: one pacer that rations every one-off effect (see the GDD), the three presence effects, and a slow rise and fall on the continuous disturbances. Judgement calls: the pacer is a rate limiter, not a new measure (Distress still decides); the footstep-echo idea stays out until the owner decides; the peripheral presence is a plain shape with no head, limbs or eyes, and it is hidden for people who ask to reduce motion. To check on the phone: whether the effects now feel rare enough, whether the peripheral presence is visible at all on a small dark screen (it is meant to be only just noticed), and whether the sound behind you reads as a leaf or twig rather than a glitch.
+
+## Twenty-second round
+- Issue: relief began as soon as Distress hit 60, so a steady player had little anxiety first. Resolved: the first guide needs Distress about 70 and a minimum wait (cap 75 s). Side effect: the run is about 3:20, not 3:00.
+- Issue: edge static grain stretched into bars in portrait. Resolved: canvas follows orientation.
+- Added the anxiety-only mode (see the GDD). Open: clinical review of the end message and the extra voice lines.

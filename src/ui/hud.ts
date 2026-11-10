@@ -27,6 +27,8 @@ export interface HudHandlers {
   onGoToLight: () => void;
   /** The player chose to stay a little longer in the meadow (the animals play). */
   onStay: () => void;
+  /** Show "Go to the light" in Pause (off in the anxiety-only mode, where there is no light to go to). */
+  lightButton?: boolean;
   /** What aftercare should offer (credits) once the experience ends. */
   aftercare: () => AftercareOptions;
 }
@@ -38,6 +40,8 @@ export interface Hud {
   showMenu: () => void;
   /** Offer a calm "finish" button (shown in the meadow, never earlier). */
   showFinish: () => void;
+  /** Leave for the aftercare screen now (what "I'm ready to finish" does). */
+  finish: () => void;
   /** A small, quiet line at the edge of the screen that fades by itself (the gentle check-in). Shows once only. */
   showCheckIn: () => void;
 }
@@ -190,5 +194,7 @@ export function createHud(root: HTMLElement, handlers: HudHandlers): Hud {
     window.setTimeout(() => note.remove(), 14000);
   };
 
-  return { pause, showFinish, showCheckIn, showMenu: () => (menu.hidden = false) };
+  if (handlers.lightButton === false) menu.querySelector<HTMLElement>("#menu-light-btn")!.hidden = true;
+
+  return { pause, showFinish, showCheckIn, finish: finishNow, showMenu: () => (menu.hidden = false) };
 }

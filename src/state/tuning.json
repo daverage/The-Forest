@@ -79,8 +79,8 @@
     },
     "intro": {
       "$comment": "The next guide arrives only after the player has followed the guide before it (the one that arrived last) for this long. Only time spent walking after it (at least minAdvanceSpeed m/s along the way) counts; time not following it at all drains the count at lapseDrainPerSecond. Guides never force.",
-      "secondAfterFollowSeconds": 20,
-      "thirdAfterFollowSeconds": 25,
+      "secondAfterFollowSeconds": 14,
+      "thirdAfterFollowSeconds": 18,
       "lapseDrainPerSecond": 2,
       "minAdvanceSpeed": 0.5,
       "newcomerWaitSeconds": 2
@@ -157,7 +157,7 @@
     },
     "relief": {
       "$comment": "How the guides ease Distress (the one measure). Each guide followed (or followed within graceSeconds, so you can move between spread-out guides) takes perGuide off Distress each second, but no one guide can cure it: with one the lowest it can get is floorByCount[1], with two floorByCount[2], and only all three bring it to nothing. If you follow fewer guides than have arrived it creeps back up (relapsePerSecond) to what the ones you still follow can hold; with none it climbs at the walking rate. Standing still with a guide near is less alarming (stillWithGuideFactor).",
-      "perGuide": 0.5,
+      "perGuide": 0.7,
       "graceSeconds": 6,
       "floorByCount": [
         100,
@@ -169,7 +169,9 @@
       "stillWithGuideFactor": 0.4
     },
     "personalSpace": 2.4,
-    "personalSpaceSpeed": 3.2
+    "personalSpaceSpeed": 3.2,
+    "firstAppearMinDistress": 70,
+    "firstAppearMaxSeconds": 75
   },
   "exit": {
     "$comment": "The way out opens when Distress has come down to distressBelow and stayed there for holdSeconds, and each guide has been followed at least once (Distress is the one measure; Light and harmony only colour the world).",
@@ -801,5 +803,11 @@
       43,
       53
     ]
+  },
+  "anxietyMode": {
+    "$comment": "The anxiety-only mode: no guides and no way out. After `seconds` of the forest the screen fades over `fadeSeconds` to a very dark (never fully black) panel with a message, and a way to the final information screen.",
+    "seconds": 180,
+    "fadeSeconds": 9,
+    "endAlpha": 0.95
   }
 }

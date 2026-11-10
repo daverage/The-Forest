@@ -42,13 +42,26 @@ export class EdgeStatic {
 
   constructor(private readonly tuning: Tuning, host: HTMLElement = document.body) {
     this.canvas = document.createElement("canvas");
-    this.canvas.width = 192;
-    this.canvas.height = 108;
+    this.fitToScreen();
+    // The noise canvas is small and stretched over the screen, so it must have the screen's shape or its grains become long bars
+    // (they did, when a phone was held upright).
+    window.addEventListener("resize", () => this.fitToScreen());
     // Under the buttons (which sit above it), never blocking touches.
     this.canvas.style.cssText = "position:fixed;inset:0;width:100%;height:100%;pointer-events:none;image-rendering:pixelated;opacity:0;z-index:1;";
     this.canvas.setAttribute("aria-hidden", "true");
     host.appendChild(this.canvas);
     this.ctx = this.canvas.getContext("2d");
+  }
+
+  /** A 192 by 108 grain in landscape, 108 by 192 upright, so the grains stay square. */
+  private fitToScreen(): void {
+    const portrait = window.innerHeight > window.innerWidth;
+    const w = portrait ? 108 : 192;
+    const h = portrait ? 192 : 108;
+    if (this.canvas.width !== w || this.canvas.height !== h) {
+      this.canvas.width = w;
+      this.canvas.height = h;
+    }
   }
 
   /** `amount` is 0 to `maxStatic` (already smoothed by the caller). */

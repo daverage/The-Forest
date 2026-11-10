@@ -94,13 +94,20 @@ describe("guide arrival", () => {
     }
   });
 
-  it("the first guide (the fox, reaching out) comes after 45 s, or once Distress passes 60", () => {
+  it("the first guide (the fox, reaching out) comes once the dread has built (and not before 45 s), or at the hard limit", () => {
     const gentle = make(INTENSITY_PRESETS.gentle);
-    gentle.update(0.5, INTENSITY_PRESETS.gentle.guideFirstAppearSeconds, 10, player, still, 0);
+    gentle.update(0.5, INTENSITY_PRESETS.gentle.guideFirstAppearSeconds, tuning.guides.firstAppearMinDistress + 1, player, still, 0);
     expect(gentle.guides.support.visible).toBe(true);
+    // Not before the dread has built, unless a hard limit is reached.
+    const early = make(INTENSITY_PRESETS.gentle);
+    early.update(0.5, INTENSITY_PRESETS.gentle.guideFirstAppearSeconds + 5, 10, player, still, 0);
+    expect(early.guides.support.visible).toBe(false);
+    early.update(0.5, tuning.guides.firstAppearMaxSeconds, 10, player, still, 0);
+    expect(early.guides.support.visible).toBe(true);
+    // High Distress alone is not enough before the minimum wait: there is time to feel it first.
     const stressed = make();
-    stressed.update(0.5, 10, 61, player, still, 0);
-    expect(stressed.guides.support.visible).toBe(true);
+    stressed.update(0.5, 10, 95, player, still, 0);
+    expect(stressed.guides.support.visible).toBe(false);
   });
 
   it("the next guide comes only after following for a while, never on a timer", () => {
@@ -129,9 +136,9 @@ describe("guide arrival", () => {
     expect(arrivals).toHaveLength(2);
     // Following only starts once the first guide has waited and the player is close, so allow some slack.
     expect(arrivals[0]).toBeGreaterThan(tuning.guides.intro.secondAfterFollowSeconds);
-    expect(arrivals[0]).toBeLessThan(tuning.guides.intro.secondAfterFollowSeconds + 25);
+    expect(arrivals[0]).toBeLessThan(tuning.guides.intro.secondAfterFollowSeconds + 40);
     expect(arrivals[1] - arrivals[0]).toBeGreaterThanOrEqual(tuning.guides.intro.thirdAfterFollowSeconds - 1);
-    expect(arrivals[1] - arrivals[0]).toBeLessThan(tuning.guides.intro.thirdAfterFollowSeconds + 12);
+    expect(arrivals[1] - arrivals[0]).toBeLessThan(tuning.guides.intro.thirdAfterFollowSeconds + 16);
   });
 
   it("a newcomer appears beside the guides already there", () => {
@@ -442,5 +449,15 @@ describe("personal space and no merging", () => {
     }
     expect(closest).toBeGreaterThan(2.2);
     expect(Math.max(...spans) - Math.min(...spans)).toBeGreaterThan(1); // the spacing keeps changing
+  });
+});
+
+describe("the anxiety-only mode", () => {
+  it("with guides switched off none ever comes, however long it goes on", () => {
+    const d = make();
+    d.setEnabled(false);
+    for (let t = 0; t < 600; t += 0.5) d.update(0.5, 10 + t, 100, player, still, 0);
+    expect(d.summonedCount).toBe(0);
+    expect(GUIDE_ORDER.every((id) => !d.guides[id].visible)).toBe(true);
   });
 });

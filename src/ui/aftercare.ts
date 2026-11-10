@@ -37,7 +37,25 @@ export interface AftercareOptions {
   onCredits?: () => void;
   /** Offered next to Continue: go back to the start instead (forgets the saved progress). */
   onStartAgain?: () => void;
+  /** After the anxiety-only mode: no animals appeared, so the part about what they meant is left out, and the message says so. */
+  anxietyOnly?: boolean;
 }
+
+const ANIMALS_NOTE = `        <h3>What the animals meant</h3>
+        <p>The three animals that appeared were three kinds of help:</p>
+        <ul>
+          <li><strong>The fox</strong>: friends, family and medical support. Reaching out, and letting people help: a friend, a relative, or your GP. For many people this is where it starts.</li>
+          <li><strong>The rabbit</strong>: medication, taken as prescribed. Small, quick and easy to lose, and it works best when you keep going with it.</li>
+          <li><strong>The deer</strong>: talking therapy, such as CBT or ERP. Slower and steadier, and it builds the longer you stay with it.</li>
+        </ul>
+        <p>Different people need different combinations, and some need only one or two.
+           Decisions about medication belong with a GP or psychiatrist.
+           The voices were still there at the end, but quieter. For many people, recovery
+           means the thoughts lose their power, not that they disappear.</p>`;
+
+const ANXIETY_ONLY_NOTE = `        <h3>What you saw</h3>
+        <p>This showed only the anxiety: the dread building, the whispers, the heartbeat and the way the world closes in. There was nothing to follow, because for a lot of people that is how it feels from the inside.</p>
+        <p>Recovery is real, and it usually starts with telling someone: a friend, a relative or a GP. Treatments such as talking therapy and, for some people, medication work, and they work best when they are kept up on the days it feels pointless. Decisions about medication belong with a GP or psychiatrist.</p>`;
 
 export function showAftercare(root: HTMLElement, options: AftercareOptions = {}): void {
   const known = helplines.countries as unknown as Record<string, Country>;
@@ -59,17 +77,7 @@ export function showAftercare(root: HTMLElement, options: AftercareOptions = {})
         </div>
         <div class="actions"><button type="button" id="breathe-btn">Breathe with me for a minute</button></div>
 
-        <h3>What the animals meant</h3>
-        <p>The three animals that appeared were three kinds of help:</p>
-        <ul>
-          <li><strong>The fox</strong>: friends, family and medical support. Reaching out, and letting people help: a friend, a relative, or your GP. For many people this is where it starts.</li>
-          <li><strong>The rabbit</strong>: medication, taken as prescribed. Small, quick and easy to lose, and it works best when you keep going with it.</li>
-          <li><strong>The deer</strong>: talking therapy, such as CBT or ERP. Slower and steadier, and it builds the longer you stay with it.</li>
-        </ul>
-        <p>Different people need different combinations, and some need only one or two.
-           Decisions about medication belong with a GP or psychiatrist.
-           The voices were still there at the end, but quieter. For many people, recovery
-           means the thoughts lose their power, not that they disappear.</p>
+${options.anxietyOnly ? ANXIETY_ONLY_NOTE : ANIMALS_NOTE}
 
         <h3>If you're supporting someone</h3>
         <ul>

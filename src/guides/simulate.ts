@@ -26,7 +26,7 @@ export interface SimResult {
   allThreeShare: number;
   finalHarmony: number;
   finalLight: number;
-  timeline: Array<{ t: number; harmony: number; light: number; following: number; separation: number }>;
+  timeline: Array<{ t: number; harmony: number; light: number; following: number; separation: number; distress: number }>;
 }
 
 export function simulate(style: BotStyle, opts: { seed?: number; maxSeconds?: number; intensity?: IntensitySettings; trace?: boolean } = {}): SimResult {
@@ -64,8 +64,12 @@ export function simulate(style: BotStyle, opts: { seed?: number; maxSeconds?: nu
       // Until the last guide has come, go to the newest one: the next guide only arrives for someone
       // who follows the one before it, and a person sees the new light appear and walks to it.
       const newest = guides.allSummoned ? undefined : visible.find((g) => g === guides.guides[GUIDE_ORDER[guides.summonedCount - 1]]);
-      const nearest = newest ?? visible.reduce((a, b) => (dist(a) <= dist(b) ? a : b));
-      const group = newest ? [newest] : visible.filter((g) => Math.hypot(g.x - nearest.x, g.z - nearest.z) <= 14);
+      // Once all three are here and spread apart, a player who understands keeps with each in turn (a guide still counts for a few
+      // seconds after you leave it): the bot visits them one after another, five seconds each, nearest first.
+      const spread = visible.length > 1 && Math.max(...visible.map((g) => Math.max(...visible.map((h) => Math.hypot(g.x - h.x, g.z - h.z))))) > 9;
+      const weave = guides.allSummoned && spread ? visible[Math.floor(t / 5) % visible.length] : undefined;
+      const nearest = newest ?? weave ?? visible.reduce((a, b) => (dist(a) <= dist(b) ? a : b));
+      const group = newest || weave ? [nearest] : visible.filter((g) => Math.hypot(g.x - nearest.x, g.z - nearest.z) <= 14);
       const cx = group.reduce((s, g) => s + g.x, 0) / group.length - 4 * Math.sin(guides.pathHeading);
       const cz = group.reduce((s, g) => s + g.z, 0) / group.length - 4 * Math.cos(guides.pathHeading);
       goalYaw = Math.hypot(cx - pose.x, cz - pose.z) > 2.5 ? Math.atan2(cx - pose.x, cz - pose.z) : guides.pathHeading;
@@ -92,8 +96,8 @@ export function simulate(style: BotStyle, opts: { seed?: number; maxSeconds?: nu
       afterAllTime += dt;
       if (following.size === 3) allThreeTime += dt;
     }
-    if (opts.trace && Math.round(t * 10) % 300 === 0) {
-      result.timeline.push({ t: Math.round(t), harmony: +state.harmony.toFixed(2), light: +state.light.toFixed(0), following: following.size, separation: +guides.separation.toFixed(1) });
+    if (opts.trace && Math.round(t * 10) % 100 === 0) {
+      result.timeline.push({ t: Math.round(t), harmony: +state.harmony.toFixed(2), light: +state.light.toFixed(0), following: following.size, separation: +guides.separation.toFixed(1), distress: +state.distress.toFixed(0) });
     }
     if (state.exitUnlocked) {
       result.unlockedAt = t;
