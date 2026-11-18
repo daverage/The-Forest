@@ -14,7 +14,6 @@ import { DynamicTexture } from "@babylonjs/core/Materials/Textures/dynamicTextur
 import { FresnelParameters } from "@babylonjs/core/Materials/fresnelParameters";
 import { Color3 } from "@babylonjs/core/Maths/math.color";
 import type { Scene } from "@babylonjs/core/scene";
-import type { GuideBehaviour } from "./GuideBehaviour";
 import type { GuideId } from "../state/StateModel";
 
 const MAX_ALPHA = 0.8;
@@ -167,6 +166,16 @@ function mergeStaticParts(figure: TransformNode, rig: Rig): void {
   }
 }
 
+/** Where a model stands and how it shows: a guide's behaviour, or one of explore's animals. */
+export interface ModelPose {
+  readonly visible: boolean;
+  x: number;
+  z: number;
+  facing: number;
+  moving: boolean;
+  alpha: number;
+}
+
 export class GuideModel {
   private readonly root: TransformNode;
   private readonly halo: Mesh;
@@ -191,18 +200,25 @@ export class GuideModel {
     height: number,
     private readonly beaconCfg: { haloScale: number; beamHeight: number; beamAlpha: number; beamWidth: number },
     private readonly beaconCfgWalk: Partial<Record<GuideId, number>> = {},
+    /** Explore's animals: a plain, natural colour lit by the sun like everything else, in the fog, with no glow, halo or pillar of light. */
+    private readonly natural: readonly number[] | null = null,
   ) {
     const look = LOOKS[id];
     this.id = id;
     this.scene = scene;
-    this.root = new TransformNode(`guide-${id}`, scene);
-    this.body = new StandardMaterial(`${id}-glow`, scene);
-    this.body.disableLighting = true;
-    this.body.emissiveColor = new Color3(...look.color);
-    this.body.fogEnabled = false; // guides must stay visible through fog
-    // A brighter rim and a softer middle, so each guide glows like light rather than reading as a flat cut-out.
-    const rim = new Color3(...look.color);
-    this.body.emissiveFresnelParameters = new FresnelParameters({ bias: 0.45, power: 1.6, leftColor: rim, rightColor: rim.scale(0.45) });
+    this.root = new TransformNode(`${natural ? "wild" : "guide"}-${id}`, scene);
+    this.body = new StandardMaterial(`${id}-${natural ? "coat" : "glow"}`, scene);
+    if (natural) {
+      this.body.diffuseColor = new Color3(natural[0], natural[1], natural[2]);
+      this.body.specularColor = Color3.Black();
+    } else {
+      this.body.disableLighting = true;
+      this.body.emissiveColor = new Color3(...look.color);
+      this.body.fogEnabled = false; // guides must stay visible through fog
+      // A brighter rim and a softer middle, so each guide glows like light rather than reading as a flat cut-out.
+      const rim = new Color3(...look.color);
+      this.body.emissiveFresnelParameters = new FresnelParameters({ bias: 0.45, power: 1.6, leftColor: rim, rightColor: rim.scale(0.45) });
+    }
 
     // Models are authored at their natural size; `height` rescales relative to the deer's 1.2 m.
     const s = height / 1.2;
@@ -358,7 +374,7 @@ export class GuideModel {
 
   /** Follow the behaviour's position, facing and fade. */
   /** `pulse` (0–1) is this guide's glow pulse; the guides pulse together as harmony rises. `beacon` (0–1) makes the guide easier to spot. */
-  update(dt: number, g: GuideBehaviour, pulse = 1, beacon = 0): void {
+  update(dt: number, g: ModelPose, pulse = 1, beacon = 0): void {
     this.root.setEnabled(g.visible);
     if (!g.visible) return;
     this.clock += dt;
@@ -392,6 +408,13 @@ export class GuideModel {
       ear.rotation.x = -flick * 0.6;
     });
     if (this.rig.head) this.rig.head.rotation.x = Math.sin(this.clock * 1.3) * 0.05 + this.swing * Math.sin(stride) * 0.06;
+    if (this.natural) {
+      // Solid once it has faded in (see-through only while it comes and goes), and never a halo or a pillar.
+      this.body.alpha = g.alpha >= 0.995 ? 1 : g.alpha;
+      this.halo.setEnabled(false);
+      this.beam.setEnabled(false);
+      return;
+    }
     this.body.alpha = MAX_ALPHA * g.alpha;
     this.haloMat.alpha = Math.min(1, (0.3 + 0.35 * pulse) * g.alpha * (1 + beacon * 0.8));
     // The glow swells as the beacon rises, so the guide is easy to pick out in the fog.

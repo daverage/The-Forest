@@ -1,39 +1,39 @@
 {
-  "$comment": "GDD: Eject and country-based help. Re-verify every number against the official site every six months and before launch. Update lastVerified when you do.",
+  "$comment": "GDD: Eject and country-based help. Check each number, SMS keyword, link and service restriction against official sources before launch and every six months. Update lastVerified after checking every entry for that country.",
   "fallback": {
-    "name": "Find A Helpline",
-    "url": "https://findahelpline.com"
+    "name": "Find a Helpline",
+    "url": "https://findahelpline.com/"
   },
   "countries": {
     "GB": {
       "name": "United Kingdom",
-      "lastVerified": "2026-11-10",
+      "lastVerified": "2026-11-13",
       "emergency": "999",
       "talkNow": [
         {
-          "name": "NHS 111, mental health option (England)",
+          "name": "NHS 111 (England, choose the mental health option)",
           "phone": "111",
           "url": "https://www.nhs.uk/nhs-services/mental-health-services/where-to-get-urgent-help-for-mental-health/"
         },
         {
-          "name": "Samaritans (24/7, free)",
+          "name": "Samaritans (free, 24/7)",
           "phone": "116 123",
           "url": "https://www.samaritans.org/how-we-can-help/contact-samaritan/talk-us-phone/"
         },
         {
-          "name": "Shout (24/7 text)",
+          "name": "Shout (free text, 24/7)",
           "text": "SHOUT to 85258",
           "url": "https://giveusashout.org/get-help/"
         }
       ],
       "youth": [
         {
-          "name": "Childline",
+          "name": "Childline (free, for under-19s)",
           "phone": "0800 1111",
-          "url": "https://www.childline.org.uk/get-support/contacting-childline/"
+          "url": "https://www.childline.org.uk/about/about-childline/"
         },
         {
-          "name": "Shout (24/7 text support)",
+          "name": "Shout (free text, 24/7)",
           "text": "SHOUT to 85258",
           "url": "https://giveusashout.org/get-help/"
         }
@@ -41,28 +41,29 @@
     },
     "IE": {
       "name": "Ireland",
-      "lastVerified": "2026-11-10",
+      "lastVerified": "2026-11-13",
       "emergency": "112 or 999",
       "talkNow": [
         {
-          "name": "Samaritans",
+          "name": "Samaritans (free, 24/7)",
           "phone": "116 123",
-          "url": "https://www.samaritans.org/ireland/how-we-can-help/contact-samaritan/"
+          "url": "https://www.samaritans.org/how-we-can-help/contact-samaritan/"
         },
         {
-          "name": "Text About It (SMS; standard rates may apply)",
+          "name": "Text About It (24/7, SMS rates may apply, free WhatsApp via website)",
           "text": "086 1800 280",
           "url": "https://www.textaboutit.ie/"
         },
         {
-          "name": "Pieta",
+          "name": "Pieta (24/7, free call, standard SMS rates apply)",
           "phone": "1800 247 247",
+          "text": "HELP to 51444",
           "url": "https://www.pieta.ie/how-we-can-help/helpline/"
         }
       ],
       "youth": [
         {
-          "name": "Childline",
+          "name": "Childline (free, 24/7)",
           "phone": "1800 66 66 66",
           "url": "https://www.childline.ie/"
         }
@@ -70,34 +71,35 @@
     },
     "US": {
       "name": "United States",
-      "lastVerified": "2026-11-10",
+      "lastVerified": "2026-11-13",
       "emergency": "911",
       "talkNow": [
         {
-          "name": "988 Suicide & Crisis Lifeline (call or text)",
+          "name": "988 Suicide & Crisis Lifeline (free, 24/7)",
           "phone": "988",
-          "url": "https://988lifeline.org/",
-          "text": "988"
+          "text": "988",
+          "url": "https://988lifeline.org/"
         }
       ],
       "youth": [
         {
-          "name": "988 Suicide & Crisis Lifeline",
+          "name": "988 Suicide & Crisis Lifeline (free, 24/7)",
           "phone": "988",
-          "url": "https://988lifeline.org/",
-          "text": "988"
+          "text": "988",
+          "url": "https://988lifeline.org/"
         }
       ]
     },
     "CA": {
       "name": "Canada",
-      "lastVerified": "2026-11-10",
+      "lastVerified": "2026-11-13",
       "emergency": "911",
       "talkNow": [
         {
-          "name": "988 (call or text)",
+          "name": "9-8-8: Suicide Crisis Helpline (24/7)",
           "phone": "988",
-          "url": "https://988.ca"
+          "text": "988",
+          "url": "https://988.ca/"
         }
       ],
       "youth": [
@@ -105,24 +107,25 @@
           "name": "Kids Help Phone (24/7)",
           "phone": "1-800-668-6868",
           "text": "CONNECT to 686868",
-          "url": "https://kidshelpphone.ca/need-help-now-text-us/"
+          "url": "https://kidshelpphone.ca/"
         }
       ]
     },
     "AU": {
       "name": "Australia",
-      "lastVerified": "2026-11-10",
+      "lastVerified": "2026-11-13",
       "emergency": "000",
       "talkNow": [
         {
-          "name": "Lifeline",
+          "name": "Lifeline (24/7)",
           "phone": "13 11 14",
+          "text": "0477 13 11 14",
           "url": "https://www.lifeline.org.au/131114"
         }
       ],
       "youth": [
         {
-          "name": "Kids Helpline",
+          "name": "Kids Helpline (free, 24/7, ages 5 to 25)",
           "phone": "1800 55 1800",
           "url": "https://www.kidshelpline.com.au/get-help/phone-counselling"
         }
@@ -130,19 +133,19 @@
     },
     "NZ": {
       "name": "New Zealand",
-      "lastVerified": "2026-11-10",
+      "lastVerified": "2026-11-13",
       "emergency": "111",
       "talkNow": [
         {
-          "name": "1737 (call or text)",
+          "name": "1737 (free emotional support, 24/7)",
           "phone": "1737",
-          "url": "https://www.1737.org.nz/",
-          "text": "1737"
+          "text": "1737",
+          "url": "https://www.1737.org.nz/"
         }
       ],
       "youth": [
         {
-          "name": "Youthline",
+          "name": "Youthline (free, 24/7)",
           "phone": "0800 376 633",
           "text": "234",
           "url": "https://youthline.co.nz/get-help/"

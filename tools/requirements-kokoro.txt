@@ -4,3 +4,4 @@ scipy==1.17.1
 kokoro-onnx==0.4.9
 espeakng-loader==0.2.4
 soundfile==0.13.1
+pyworld==0.3.5

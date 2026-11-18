@@ -50,23 +50,28 @@ export function showAftercare(root: HTMLElement, options: AftercareOptions = {})
   const screen = document.createElement('section');
   screen.className = 'aftercare';
   screen.setAttribute('aria-labelledby','aftercare-title');
-  screen.innerHTML = `<div class="panel">
+  screen.innerHTML = `<div class="panel aftercare-layout">
+    <header class="aftercare-arrival">
+    <p class="eyebrow">${options.helpOnly ? 'Someone to talk to' : 'A space to pause'}</p>
     <h1 id="aftercare-title">${options.helpOnly ? 'Find support' : options.onContinue ? 'Welcome back. Take a moment.' : 'Take a moment.'}</h1>
-    ${options.helpOnly ? '<p>You do not need to start the experience to find support.</p>' : `<p>This was a short illustration of feelings some people live with every day. It cannot represent everyone's experience. If it felt familiar, you are not alone.</p>
+    ${options.helpOnly ? '<p class="page-lead">You do not need to start the experience to find support.</p>' : `<p class="page-lead">This was a short illustration of feelings some people live with every day. It cannot represent everyone's experience. If it felt familiar, you are not alone.</p>
+    <div class="breathing-card">
     <p>If it feels comfortable, you can follow a gentle breathing rhythm. There is no need to change your breathing if you would rather not.</p>
     <div class="breathe" id="breathe" hidden><div class="breathe-circle" aria-hidden="true"></div><p id="breathe-text" role="status">Breathe in gently…</p></div>
-    <div class="actions"><button type="button" id="breathe-btn">Breathe with me for a minute</button><button type="button" id="breathe-stop" hidden>Stop breathing guide</button></div>
-    ${options.anxietyOnly ? ANXIETY_ONLY_NOTE : ANIMALS_NOTE}
-    <h2>If you are supporting someone</h2><ul><li><strong>Listen without judging.</strong> Let them set the pace.</li><li><strong>Ask what would help.</strong> You do not need to have all the answers.</li><li><strong>Offer practical support.</strong> If they want it, help them contact someone they trust or a healthcare professional.</li></ul>
-    <p class="small">This experience is not a diagnosis, treatment or a substitute for professional support.</p>`}
-    <section aria-labelledby="help-title"><h2 id="help-title">Support near you</h2>
-    <p>The suggested country comes from your device's time zone or language. Please check it is right for you.</p>
+    <div class="actions"><button class="button-primary" type="button" id="breathe-btn">Breathe with me for a minute</button><button type="button" id="breathe-stop" hidden>Stop breathing guide</button></div></div>`}
+    </header>
+    <section class="support-panel" aria-labelledby="help-title"><p class="eyebrow">You don't have to do this alone</p><h2 id="help-title">Support near you</h2>
+    <p class="small">The suggested country comes from your device's time zone or language. Please check it is right for you.</p>
     <div class="help-controls"><label class="row" for="help-country"><span>Country</span><select id="help-country">${Object.entries(known).map(([k,v]) => `<option value="${k}"${k === code ? ' selected' : ''}>${v.name}</option>`).join('')}<option value=""${code === '' ? ' selected' : ''}>Somewhere else</option></select></label>
     <label class="row check" for="help-under18"><input type="checkbox" id="help-under18"/><span>Show support for under-18s first</span></label></div>
     <div id="help-body" aria-live="polite" aria-atomic="true"></div>
-    <p>Anywhere in the world: <a href="${helplines.fallback.url}" target="_blank">${helplines.fallback.name}</a>.</p></section>
+    <p class="small">Anywhere in the world: <a href="${helplines.fallback.url}" target="_blank">${helplines.fallback.name}</a>.</p></section>
+    ${options.helpOnly ? '' : `<div class="aftercare-reflection"><section class="reflection-card">${options.anxietyOnly ? ANXIETY_ONLY_NOTE : ANIMALS_NOTE}</section>
+    <section class="reflection-card"><h2>If you are supporting someone</h2><ul><li><strong>Listen without judging.</strong> Let them set the pace.</li><li><strong>Ask what would help.</strong> You do not need to have all the answers.</li><li><strong>Offer practical support.</strong> If they want it, help them contact someone they trust or a healthcare professional.</li></ul>
+    <p class="small">This experience is not a diagnosis, treatment or a substitute for professional support.</p></section></div>`}
+    <div class="aftercare-navigation">
     ${options.onContinue ? '<p>If you would like to carry on from where you stopped, you can. There is no need to do so.</p><button type="button" id="continue-btn">Carry on from where I was</button>' : ''}
-    <div class="actions"><button type="button" id="again-btn">Back to the start</button><button type="button" id="aftercare-credits">Credits and copyright</button></div></div>`;
+    <div class="actions"><button type="button" id="again-btn">Back to the start</button><button class="button-quiet" type="button" id="aftercare-credits">Credits and copyright</button></div></div></div>`;
   const page = mountScreen(root,screen,{ name:'aftercare',replace:true,onDispose: () => { if (timer !== undefined) window.clearInterval(timer); } });
   const body = screen.querySelector<HTMLElement>('#help-body')!;
   const draw = () => { body.innerHTML = helpHtml(code,under18); };

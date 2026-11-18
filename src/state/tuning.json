@@ -46,7 +46,7 @@
     "rabbit": {
       "fogReduction": 0.4,
       "speed": 2.2,
-      "height": 0.5,
+      "height": 0.4,
       "buildSeconds": 20,
       "ambientBoost": 0.15
     },
@@ -61,7 +61,7 @@
       "spawnDistanceMax": 16,
       "spawnConeDeg": 30,
       "fadeSeconds": 2,
-      "height": 1.9
+      "height": 2.2
     },
     "support": {
       "distressFloor": 10,
@@ -185,6 +185,11 @@
     "holdSeconds": 8,
     "requireAllGuidesFollowed": true
   },
+  "player": {
+    "$comment": "The player's size, which everything else is in proportion to (owner, 12 November 2026): 5 ft 8 in (1.727 m), eyes at 93.6% of standing height (about 1.62 m). Reference sizes used: a door 2.0 m, a bench seat 0.45 m, a red deer stag 1.2 m at the shoulder and about 2.2 m to the antler tips, a red fox 0.4 m at the shoulder, a rabbit 0.3 m sitting, a buzzard 1.2 m wingtip to wingtip, a butterfly about 0.1 m.",
+    "heightMetres": 1.727,
+    "eyeFraction": 0.936
+  },
   "world": {
     "tileSize": 40,
     "tilesPerSide": 3,
@@ -198,15 +203,17 @@
     "treeSpacing": 3.8
   },
   "voices": {
-    "$comment": "Speech is trimmed and level-normalised with matched echo gain and peak protection before playback. Whispers retain their dry words at all distances; echo adds space underneath. Gentle/Standard/Full bus ceilings still apply. Low and moderate distress leave silence between phrases; overlapping voices arrive above overlapFromDistress with a hard minimum between starts.",
-    "gapMaxSeconds": 12,
+    "$comment": "Speech is trimmed and level-normalised with matched echo gain and peak protection before playback. Whispers retain their dry words at all distances; echo adds space underneath. Gentle/Standard/Full bus ceilings still apply. Low and moderate distress leave silence between phrases (the gap eases from gapMaxSeconds by gapCurve, so early voices are sparse, quiet, far off and never at the shoulder below shoulderFromDistress; owner playtest 2026-11-11: too frequent and too aggressive early); overlapping voices arrive above overlapFromDistress with a hard minimum between starts.",
+    "gapMaxSeconds": 22,
+    "gapCurve": 1.5,
     "gapMinSeconds": 2,
-    "distanceFar": 8,
+    "distanceFar": 11,
     "distanceNear": 0.8,
     "noRepeatSeconds": 90,
     "pitchDriftCents": 30,
-    "startDistress": 8,
+    "startDistress": 15,
     "shoulderChance": 0.2,
+    "shoulderFromDistress": 50,
     "shoulderDistanceMin": 0.3,
     "shoulderDistanceMax": 1,
     "shoulderHeight": 1.4,
@@ -214,10 +221,10 @@
     "behindMaxDeg": 290,
     "driftMinDegPerSec": 1,
     "driftMaxDegPerSec": 4,
-    "volumeAtCalm": 0.55,
+    "volumeAtCalm": 0.4,
     "volumeAtPeak": 1,
     "wetDistance": 3,
-    "level2Distress": 30,
+    "level2Distress": 50,
     "level3Distress": 75,
     "relocateBehindChance": 0.6,
     "murmurDistanceMin": 14,
@@ -229,7 +236,7 @@
     "echoFar": 0.35,
     "echoFarDistance": 6,
     "echoDistress": 0.2,
-    "dryDuck": 0.2,
+    "dryDuck": 0.12,
     "wetGain": 0.65,
     "spatialMinDistance": 3,
     "spatialRolloff": 0.25,
@@ -240,7 +247,8 @@
     "normalisePeak": 0.89,
     "normaliseMaxGain": 4,
     "overlapFromDistress": 60,
-    "quietBetweenSeconds": 4,
+    "overlapRampDistress": 25,
+    "quietBetweenSeconds": 8,
     "minStartGapSeconds": 1.5,
     "overlapFillRatio": 0.85
   },
@@ -258,6 +266,10 @@
     "peakDistress": 80
   },
   "audio": {
+    "mixDefaults": {
+      "$comment": "The tuning panel's Mix (by ear) sliders start here; 'Reset mix' returns to these. Set by the owner by ear on 2026-11-11.",
+      "master": 1, "whispers": 0.35, "echo": 1, "drone": 1, "strings": 0.5, "pad": 0.6, "wind": 0.65, "night": 1, "heartbeat": 1, "rhymes": 1, "creaks": 1
+    },
     "$comment": "HRTF sources are expensive; extras fall back to equal-power panning in priority order.",
     "hrtfMaxMobile": 6,
     "hrtfMaxDesktop": 12,
@@ -293,7 +305,8 @@
     "staticUpdateHz": 8,
     "staticMaxContrast": 0.15,
     "minRampSeconds": 1,
-    "brightness": 0.65,
+    "brightness": 0.55,
+    "brightnessRampSeconds": 1.5,
     "skyCalm": [
       0.22,
       0.29,
@@ -338,9 +351,9 @@
     ],
     "ambientField": 1.6,
     "groundField": [
-      0.23,
-      0.56,
-      0.1
+      0.27,
+      0.47,
+      0.16
     ],
     "hopeRampSeconds": 18,
     "fieldRampSeconds": 4,
@@ -351,7 +364,7 @@
       "$comment": "Colour grade and grain (GDD: Visual responses). Distress desaturates, adds grain and a little contrast; Light and harmony lift all three away; the meadow is the most saturated place. Grain is fine noise at low strength, never flashing. bloom* lets the guides' glow bleed a little.",
       "desaturationCalm": 15,
       "desaturationPeak": 50,
-      "saturationField": 48,
+      "saturationField": 18,
       "grainCalm": 3,
       "grainPeak": 12,
       "contrastCalm": 1.04,
@@ -380,6 +393,7 @@
     "pitchLimitDegrees": 35,
     "pitchLevelSeconds": 2,
     "idleHintSeconds": 10,
+    "hintWalkedMetres": 1,
     "assistedFollowDefault": true,
     "touchTurnMaxDegPerSecond": 150,
     "touchFullDeflectionFraction": 0.18,
@@ -395,7 +409,15 @@
     "$comment": "If average fps stays below lowFps for lowSeconds, drop one quality level (0 full, 1 no blur, 2 also lower resolution).",
     "lowFps": 24,
     "lowSeconds": 5,
-    "lowResolutionScale": 1.5
+    "lowResolutionScale": 1.5,
+    "transitionSeconds": 1.5,
+    "plantFadeMetres": 8,
+    "plantDensityBand": 0.06,
+    "grassDensity": [1, 0.7, 0.45],
+    "grassDistance": [65, 48, 34],
+    "crownDensity": [1, 0.75, 0.5],
+    "crownDetailDistance": [45, 30, 22],
+    "diagnosticSeconds": 0.25
   },
   "edge": {
     "$comment": "The way out (GDD: phases 5 and 6). Measured along the player's heading from where the exit unlocked. Trees thin out, then the meadow begins.",
@@ -504,13 +526,20 @@
     "recordedPlaylist": [
       "audio/music/good-times",
       "audio/supplied/happy-guitar",
-      "audio/supplied/classical-piano"
+      "audio/supplied/classical-piano",
+      "audio/supplied/calm-guitar-1",
+      "audio/supplied/calm-1",
+      "audio/supplied/calm-guitar-2",
+      "audio/supplied/calm-2",
+      "audio/supplied/calm-guitar-3"
     ],
     "trackCrossfadeSeconds": 6,
+    "trackPreloadSeconds": 8,
+    "trackGainDb": { "audio/music/good-times": -3.11 },
     "meadowBedVolume": 0.25,
     "voiceBedDuck": 0.5,
-    "voiceDuckAttackSeconds": 0.25,
-    "voiceDuckReleaseSeconds": 1.5
+    "voiceDuckAttackSeconds": 0.12,
+    "voiceDuckReleaseSeconds": 2.0
   },
   "scenery": {
     "$comment": "Look of the world (GDD: World and visual design). Grey-box low-poly, all thin instances so each kind is one draw call. Everything here is decoration; only trunks collide.",
@@ -521,24 +550,16 @@
     "crownTierStep": 2.0,
     "crownRadius": 2.0,
     "crownRadiusTaper": 0.18,
-    "crownColor": [
-      0.04,
-      0.09,
-      0.08
-    ],
+    "crownColor": [0.05, 0.09, 0.045],
     "crownColorVariation": 0.35,
     "conifertrunkColor": [
       0.17,
       0.135,
       0.11
     ],
-    "birchTrunkColor": [
-      0.34,
-      0.34,
-      0.32
-    ],
+    "birchTrunkColor": [0.56, 0.56, 0.52],
     "trunkColorVariation": 0.25,
-    "groundTexturePeriod": 8,
+    "groundTexturePeriod": 3,
     "groundTextureSize": 256,
     "cover": {
       "ferns": 12,
@@ -561,7 +582,7 @@
       0.17,
       0.13
     ],
-    "grassPerTile": 1700,
+    "grassPerTile": 1500,
     "grassColors": [
       [
         0.42,
@@ -615,14 +636,57 @@
     ],
     "moonIntensity": 0.38,
     "normalStrength": 0.8,
-    "meadowTexturePeriod": 5,
+    "barkNormalStrength": 0.28,
+    "meadowTexturePeriod": 1.4,
     "barkRepeatsAlong": 6,
     "species": {
       "spruce": 0.3,
       "fir": 0.2,
       "pine": 0.1,
       "birch": 0.12,
-      "snag": 0.28
+      "snag": 0.28,
+      "oak": 0.07,
+      "beech": 0.05
+    },
+    "broadleaf": {
+      "$comment": "Oak and beech: a trunk (oak shorter and stouter, beech taller with smooth grey bark) under a crown of faceted, flattened clumps of leaves. lumps, start (m up the trunk), height and radius (m) shape the crown.",
+      "oak": { "trunkHeightScale": 0.6, "girth": 1.25, "lumps": 9, "start": 4.2, "height": 5.5, "radius": 3.2, "color": [0.07, 0.12, 0.05] },
+      "beech": { "trunkHeightScale": 0.85, "girth": 1.0, "lumps": 7, "start": 6.0, "height": 7.0, "radius": 2.5, "color": [0.09, 0.15, 0.06], "trunkColor": [0.42, 0.42, 0.4] }
+    },
+    "bush": { "$comment": "Explore: a low clump of leaves (bramble, holly, hazel).", "color": [0.06, 0.13, 0.06], "size": 1.1 },
+    "mushroom": { "$comment": "Explore: a small cluster of brown woodland mushrooms (never bright).", "capColor": [0.42, 0.3, 0.2], "stemColor": [0.62, 0.58, 0.5] },
+    "skyPhoto": { "$comment": "The sky in explore and the meadow: Poly Haven CC0 kloofendal_48d_partly_cloudy_puresky (public/textures/sky/day.jpg; below the horizon a plain colour, never seen). vScale and vOffset map it onto the dome; uOffset turns it to put its sun where the sun is; tone sets its brightness.", "file": "textures/sky/day.jpg", "vScale": 1, "vOffset": 0, "uOffset": 0, "tone": 1 },
+    "scans": {
+      "$comment": "Photo-scanned rocks, stumps and fallen trunks (Poly Haven CC0; shapes by tools/make-scans.mjs in public/models/scans, photos by tools/make-textures.py). size: each piece's longest side across the ground at scale 1, in metres (the built ones' sizes, so layout and collision are unchanged).",
+      "normalStrength": 0.9,
+      "rocks": [
+        { "file": "rock-1.glb", "texture": "rock_moss_set_01", "size": 1.0 },
+        { "file": "rock-2.glb", "texture": "rock_moss_set_01", "size": 1.0 },
+        { "file": "rock-3.glb", "texture": "rock_moss_set_02", "size": 0.9 },
+        { "file": "rock-4.glb", "texture": "rock_moss_set_02", "size": 0.95 }
+      ],
+      "stumps": [
+        { "file": "stump-1.glb", "texture": "tree_stump_01", "size": 1.15 },
+        { "file": "stump-2.glb", "texture": "tree_stump_02", "size": 1.1 }
+      ],
+      "logs": [
+        { "file": "log-1.glb", "texture": "dead_tree_trunk", "size": 3.0 },
+        { "file": "branches-1.glb", "texture": "dry_branches_medium_01", "size": 1.3 }
+      ]
+    },
+    "foliage": {
+      "$comment": "Plants made of photo cards (visual/foliage.ts; textures from Poly Haven scans by tools/make-foliage.py). Conifers: tiers of branch cards (start, tiers, step in metres; radius at the bottom tier, shrinking by taper a tier; perTier branches; droop: how far a branch drops per metre out; thickness: the card's half width over its length; spire: the top's height). Broadleaves: clumps of leaves spread through an egg-shaped crown (start, height, radius in metres; size of each clump card). The plants keep their tuned colours (crownColor and so on) as their average.",
+      "fir": { "start": 3.0, "tiers": 10, "step": 0.95, "radius": 2.4, "taper": 0.085, "perTier": 9, "droop": 0.35, "thickness": 0.28, "spire": 1.4 },
+      "spruce": { "start": 1.8, "tiers": 13, "step": 0.95, "radius": 1.95, "taper": 0.068, "perTier": 8, "droop": 0.45, "thickness": 0.26, "spire": 1.6 },
+      "pine": { "start": 9.0, "tiers": 4, "step": 0.85, "radius": 3.2, "taper": 0.22, "perTier": 12, "droop": 0.08, "thickness": 0.3, "spire": 0.6 },
+      "oak": { "start": 4.0, "height": 5.8, "radius": 3.3, "clumps": 48, "size": 2.3 },
+      "beech": { "start": 5.8, "height": 7.2, "radius": 2.6, "clumps": 46, "size": 2.1 },
+      "birch": { "start": 5.0, "height": 6.5, "radius": 1.9, "clumps": 30, "size": 1.6, "color": [0.12, 0.2, 0.07] },
+      "grass": { "width": 0.8, "height": 0.72 }, "grassPhotoTone": 0.57,
+      "flowers": { "width": 0.2, "height": 0.36 },
+      "patchMetres": 12,
+      "patchDensityFloor": 0.35,
+      "fern": { "fronds": 9, "length": 0.8, "width": 0.27 }
     },
     "spruce": {
       "start": 2.0,
@@ -631,11 +695,7 @@
       "step": 1.9,
       "radius": 1.5,
       "taper": 0.12,
-      "color": [
-        0.03,
-        0.08,
-        0.08
-      ]
+      "color": [0.04, 0.08, 0.04]
     },
     "pine": {
       "crownStart": 9.0,
@@ -711,10 +771,12 @@
       "strideMetres": 1.1
     },
     "roots": {
+      "segments": 32,
+      "buriedDepth": 0.06,
       "count": 5,
-      "length": 0.75,
+      "length": 0.45,
       "radius": 0.42,
-      "height": 0.35,
+      "height": 0.2,
       "color": [
         0.17,
         0.14,
@@ -738,20 +800,27 @@
       ]
     },
     "hills": {
+      "$comment": "Two distant terrain rings, rounded across bands with baked slope and vegetation shading. Haze is blended explicitly instead of using the dense local forest fog (which made the hills look snowy).",
       "radius": 150,
       "height": 22,
       "color": [
-        0.36,
-        0.55,
-        0.32
+        0.29,
+        0.4,
+        0.24
       ],
-      "segments": 72,
+      "segments": 128,
+      "bands": 8,
+      "depth": 70,
+      "shade": 0.26,
+      "variation": 0.07,
+      "haze": 0.18,
+      "farHaze": 0.4,
       "farRadius": 185,
       "farHeight": 34,
       "farColor": [
-        0.72,
-        0.74,
-        0.66
+        0.34,
+        0.43,
+        0.38
       ]
     },
     "motes": {
@@ -765,18 +834,15 @@
     ],
     "life": {
       "butterflies": 6,
-      "butterflySize": 0.7,
+      "butterflySize": 0.11,
       "butterflyRange": 22,
       "birds": 7,
-      "birdSize": 3.0,
+      "birdSize": 0.65,
       "birdRadius": [
         30,
         70
       ],
-      "birdHeight": [
-        28,
-        50
-      ]
+      "birdHeight": [16, 30]
     }
   },
   "preview": {
@@ -810,9 +876,8 @@
     "chanceAtLow": 0.5,
     "chanceAtPeak": 0.55,
     "weights": {
-      "behind": 0.45,
-      "hush": 0.2,
-      "peripheral": 0.35
+      "behind": 0.6,
+      "hush": 0.4
     },
     "behind": {
       "distance": [
@@ -834,25 +899,54 @@
       "level": 0.1
     },
     "peripheral": {
-      "distance": [
-        11,
-        16
-      ],
-      "colour": [
-        0.2,
-        0.23,
-        0.28
-      ],
-      "lingerSeconds": [
-        4,
-        6
-      ],
+      "$comment": "The watcher's figure: just off to the side and behind the player (presence.watcher.flankDeg), keeping that place out of sight and swinging round no faster than followTurnDegPerSec, never nearer, never while seen. Caught at the edge of the view, it stands; when the player turns towards it (at least vanishTurnDegPerSec) while it is within vanishScreenFraction of the screen's width of the centre, or it is within half that however it got there, or the player is within vanishDistance, it fades away over vanishSeconds and does not return. It fades in over fadeInSeconds.",
+      "vanishScreenFraction": 0.15,
+      "vanishTurnDegPerSec": 1,
+      "vanishDistance": 4,
+      "vanishSeconds": 0.5,
+      "followViewMargin": 0.05,
+      "followTurnDegPerSec": 25,
       "fadeInSeconds": 1.8,
       "fadeOutSeconds": 1.8,
-      "alpha": 0.8,
-      "edgeFraction": 0.86,
-      "height": 2.6,
-      "width": 1.1
+      "alpha": 1,
+      "darkness": 0.75,
+      "fogKeep": 0.5,
+      "height": 1.9,
+      "width": 0.95
+    },
+    "apparition": {
+      "$comment": "A figure glimpsed in the distance (visual/watcherDirector.ts ApparitionDirector), separate from the companion presence (watcher): ahead and off to one side, minOffCentreDeg out from the centre up to edgeFraction of half the view's width, beside and just beyond a trunk when one is within trunkSearch. It stays staySeconds (counted from when it starts to appear) unless spotted (the vanish rules in peripheral). Pairs are [calm, peak] along Distress from fromDistress to 100; it waits while either figure is showing.",
+      "fromDistress": 25,
+      "firstAfterSeconds": 50,
+      "intervalSeconds": [45, 16],
+      "helpedFactor": [1, 1.6, 3],
+      "distanceCalm": [16, 22],
+      "distancePeak": [10, 14],
+      "minOffCentreDeg": 28,
+      "edgeFraction": 0.8,
+      "trunkSearch": 6,
+      "staySeconds": 5,
+      "alpha": [0.7, 1]
+    },
+    "watcher": {
+      "$comment": "A presence that keeps the player company (visual/watcherDirector.ts), not a pursuer: visits on its own rhythm, growing with Distress (owner, 2026-11-11: watched, not chased; always just off to the side and behind; its footsteps sometimes heard with yours, its breathing sometimes). Pairs are [calm, peak] along Distress from fromDistress to 100. A visit every intervalSeconds (times 0.75 to 1.25, times helpedFactor by guides followed, divided by the intensity's escalation speed), lasting visitSeconds, flankDeg round from the player's facing (either side; 180 would be straight behind), distanceCalm to distancePeak away. From footstepsFromDistress, each player step may start a short run (footstepBoutSteps) of its steps falling in with the player's, footstepLagSeconds behind (chance footstepBoutChance per step, times the escalation speed up to 1). It breathes (a held breath and release) first after firstBreathSeconds, then every breathEverySeconds (times 0.7 to 1.3, divided by the escalation speed). alpha multiplies the figure's opacity.",
+      "fromDistress": 25,
+      "firstAfterSeconds": 35,
+      "intervalSeconds": [40, 14],
+      "helpedFactor": [1, 1.6, 3],
+      "visitSeconds": [14, 26],
+      "flankDeg": [110, 145],
+      "distanceCalm": [10, 14],
+      "distancePeak": [6, 9],
+      "footstepsFromDistress": 35,
+      "footstepBoutChance": [0.06, 0.2],
+      "footstepBoutSteps": [3, 6],
+      "footstepLagSeconds": [0.04, 0.1],
+      "footstepVolume": [0.3, 0.55],
+      "firstBreathSeconds": [2.5, 5],
+      "breathEverySeconds": [16, 7],
+      "breathVolume": [0.35, 0.65],
+      "alpha": [0.7, 1]
     },
     "swellSeconds": [
       31,
@@ -872,5 +966,111 @@
     "seconds": 180,
     "fadeSeconds": 9,
     "endAlpha": 0.95
+  },
+  "explore": {
+    "$comment": "Explore: a calm daytime forest with nothing frightening in it (no Distress, voices, heartbeat, watcher or guides), the happy music, and a meadow all the way round. forestRadius: walking straight out from the start reaches the meadow in about five minutes at the walking pace (controls.walkSpeed), allowing for the trunks in the way. Each visit grows a different forest (a new seed).",
+    "forestRadius": 510,
+    "map": {
+      "$comment": "Made once when explore loads, from the visit's seed (world/exploreMap.ts). The edge's radius rises and falls by up to edgeAmplitude metres round the ring. Paths: winding footpaths from the start into the meadow (pathWander radians of meander either side of straight out), pathHalfWidth metres each side of the centre line, trees kept pathTreeClearance metres further off. Glades: open clearings (radius range in metres), one on each path and extraGlades more in the trees.",
+      "edgeSamples": 360,
+      "edgeAmplitude": 40,
+      "paths": 4,
+      "pathStep": 4,
+      "pathWander": 0.42,
+      "pathIntoMeadow": 30,
+      "pathHalfWidth": 0.9,
+      "pathTreeClearance": 0.9,
+      "pathColor": [0.5, 0.4, 0.28],
+      "startGladeRadius": 9,
+      "gladeRadius": [10, 17],
+      "extraGlades": 5
+    },
+    "species": { "spruce": 0.14, "fir": 0.1, "pine": 0.1, "birch": 0.16, "snag": 0.04, "oak": 0.26, "beech": 0.2 },
+    "cover": { "ferns": 22, "rocks": 6, "logs": 4, "stumps": 2, "bushes": 10, "mushrooms": 7 },
+    "forestGrassPerTile": 90,
+    "gladeGrassPerTile": 260,
+    "gladeFlowersPerTile": 60,
+    "footstepScale": 0.5,
+    "birdEverySeconds": 6,
+    "treeLine": { "$comment": "The forest's edge seen from the meadow: rows of far trees (inset metres inside forestRadius), spacing metres apart, from minDistance to reach metres from the player.", "rows": [22, 38, 56, 76], "spacing": 6, "minDistance": 70, "reach": 280 },
+    "visual": {
+      "$comment": "Daylight in the forest: a pale green-grey haze far off, bright and gently coloured, never dimmed below full by the brightness setting.",
+      "sky": [0.8, 0.86, 0.9],
+      "skyDome": { "$comment": "The sky seen through the crowns and over the meadow in explore: horizon colour, zenith as a share of it, cloud strength.", "horizon": [0.82, 0.88, 0.94], "zenithTint": [0.42, 0.64, 0.97], "clouds": 2.2 },
+      "visibility": 85,
+      "ambient": 1.3,
+      "ground": [0.26, 0.24, 0.16],
+      "saturation": 16,
+      "contrast": 1.02,
+      "warmth": 0.25,
+      "sunIntensity": 0.8
+    },
+    "stream": {
+      "$comment": "The brook (world/stream.ts, drawn by visual/stream.ts cut into the floor: bankWidth beyond the water the floor has a hole, the channel is depth deep, the water waterBelow under the floor). It rises at a spring headRadius metres from the start (at least headFromPaths from any path, within headNearPath of one), leaves its pool startAcrossDeg off straight out (so it crosses the wood and meets a path), turns outwards over turnOutMetres, meanders, and runs intoMeadow metres past the edge. A footbridge where it crosses a path (at least bridgeApart between bridges). halfWidth and poolRadius in metres; nothing grows within clearance of the water. Sound: brookVolume, heard within hearMetres; at the start it waits brookDelaySeconds and fades in over brookFadeInSeconds, so it never comes in ahead of the music. flowMetresPerSecond: how fast the water's surface moves.",
+      "headRadius": [120, 220], "headFromPaths": 35, "headNearPath": 75, "startAcrossDeg": 85, "turnOutMetres": 320, "turnRate": 0.05, "meander": 0.25,
+      "step": 3, "maxLength": 900, "intoMeadow": 25, "bridgeApart": 12,
+      "halfWidth": 0.9, "poolRadius": 2.4, "clearance": 1.6, "bridgeHeight": 1.2, "bridgeLength": 5.2, "bridgeTurn": 1.5708,
+      "bankWidth": 1.1, "depth": 0.5, "waterBelow": 0.17, "maskPixels": 1024, "waterAlpha": 0.78, "waterColor": [0.05, 0.08, 0.08], "skySheen": [0.17, 0.21, 0.23], "bankTuftSpacing": 0.45, "bankBand": 0.9, "bankFernEvery": 3.5,
+      "brookVolume": 0.3, "brookDelaySeconds": 15, "brookFadeInSeconds": 30, "hearMetres": 35, "flowMetresPerSecond": 0.45
+    },
+    "finds": {
+      "$comment": "Things to find (world/finds.ts, texts in world/findTexts.json). Placed at load: one in each glade off the paths, the rest besidePath metres off a footpath; at least minGap apart, minFromStart from the start, insideEdge inside the forest's nearest edge. Words show within readDistance (from the object's edge, roughly) and fade beyond hideDistance; models are drawn within showWithin.",
+      "minFromStart": 45, "insideEdge": 60, "minGap": 70, "besidePath": 6.5, "awayFromWater": 12,
+      "readDistance": 4.5, "hideDistance": 11, "showWithin": 150, "fadeSeconds": 1.2,
+      "surfaces": {
+        "$comment": "Photographic materials for the finds (Poly Haven CC0, public/textures): each face picks one by its colour (brown: wood; grey: stone, dressed blocks for walls and the well, natural rock for standing stones and the cairn). tileMetres: how many metres one copy of the photograph covers; normal: bump strength.",
+        "wood": { "texture": "planks_brown_10", "tileMetres": 1.8, "normal": 0.6 },
+        "masonry": { "texture": "old_stone_wall", "tileMetres": 2.2, "normal": 0.7 },
+        "rock": { "texture": "mossy_rock", "tileMetres": 2.0, "normal": 0.7 }
+      },
+      "sliceHeights": [0.45, 1.2],
+      "leaveOut": ["shrine"],
+      "signs": { "$comment": "A signpost beside each path near the start, its board facing back to the start with an arrow pointing straight on and the words (world/finds.ts signposts). boardHeight: the board's centre as a fraction of the post's height.", "along": 11, "beside": 1.6, "minApart": 5, "height": 2.2, "boardHeight": 0.71, "text": "To the meadow" },
+      "leaveOutNote": "Kinds not placed. The shrine (Kay Lousberg, CC0) reads as a headstone with candles; next to texts about depression and trauma that could be taken as a grave, so it is out until the owner decides.",
+      "files": {
+        "$comment": "Premade model files for the finds (CREDITS.md), loaded when explore starts; the built shape stays if one fails. aspect: width and depth over height, measured from the file; turn puts the model's front towards the path; colors replace a material's colour by name (sRGB 0-1); open: a roof on posts (only the corners are solid). Which pieces each kind uses, and their sizes, are in world/finds.ts (findPieces).",
+        "stone-1": { "file": "models/finds/stone-1.glb", "aspect": [0.33, 0.29] },
+        "stone-4": { "file": "models/finds/stone-4.glb", "aspect": [0.49, 0.66] },
+        "well": { "file": "models/finds/well.glb", "aspect": [0.53, 0.8] },
+        "shelter": { "file": "models/finds/shelter-roof.glb", "aspect": [0.78, 0.74], "open": true, "turn": -1.5708, "colors": { "wood": [0.5, 0.39, 0.27], "woodDark": [0.37, 0.28, 0.19] } },
+        "statue": { "file": "models/finds/statue.glb", "aspect": [0.75, 0.51], "turn": -1.5708, "colors": { "Statue5": [0.66, 0.64, 0.58] } },
+        "house": { "file": "models/finds/house.glb", "aspect": [1.14, 1.53], "turn": 3.1416 },
+        "shrine": { "file": "models/finds/shrine.glb", "aspect": [0.61, 0.61] },
+        "wall": { "file": "models/finds/wall.glb", "aspect": [1.0, 0.14] },
+        "rock-a": { "file": "models/scans/rock-1.glb", "aspect": [1.92, 1.89] },
+        "rock-b": { "file": "models/scans/rock-4.glb", "aspect": [2.14, 1.92] },
+        "rock-d": { "file": "models/scans/rock-3.glb", "aspect": [2.31, 1.87] },
+        "tent": { "file": "models/finds/nk-tent_detailedOpen.glb", "aspect": [1.56, 1.19], "colors": { "colorRed": [0.45, 0.5, 0.36], "wood": [0.45, 0.34, 0.23] } },
+        "fire-ring": { "file": "models/finds/nk-campfire_stones.glb", "aspect": [6.94, 6.62], "colors": { "stone": [0.6, 0.6, 0.56] } },
+        "fire-logs": { "file": "models/finds/nk-campfire_logs.glb", "aspect": [4.63, 4.63], "colors": { "wood": [0.3, 0.24, 0.18], "woodDark": [0.16, 0.14, 0.12] } },
+        "log": { "file": "models/finds/nk-log.glb", "aspect": [1.35, 4.1], "colors": { "woodBark": [0.38, 0.29, 0.2], "woodInner": [0.66, 0.55, 0.4] } },
+        "column": { "file": "models/finds/nk-statue_column.glb", "aspect": [0.3, 0.3], "colors": { "stone": [0.7, 0.68, 0.62], "stoneDark": [0.56, 0.55, 0.5] } },
+        "column-broken": { "file": "models/finds/nk-statue_columnDamaged.glb", "aspect": [0.43, 0.43], "colors": { "stone": [0.7, 0.68, 0.62], "stoneDark": [0.56, 0.55, 0.5] } },
+        "bridge": { "file": "models/finds/nk-bridge_wood.glb", "aspect": [2.6, 2.6], "colors": { "woodBark": [0.38, 0.29, 0.2], "wood": [0.5, 0.38, 0.26], "stone": [0.55, 0.55, 0.52] } },
+        "bench": { "file": "models/finds/bench.glb", "aspect": [2.1, 0.77], "colors": { "Wood": [0.42, 0.31, 0.2] } },
+        "sign": { "file": "models/finds/nk-sign.glb", "aspect": [0.73, 0.17], "colors": { "wood": [0.47, 0.36, 0.24], "woodDark": [0.34, 0.26, 0.18] } },
+        "block": { "file": "models/finds/nk-statue_block.glb", "aspect": [1.0, 1.0], "colors": { "stone": [0.7, 0.68, 0.62], "stoneDark": [0.56, 0.55, 0.5] } }
+      }
+    },
+    "wildlife": {
+      "$comment": "Animals going about their lives, sparse and natural in colour (no glow). One of each kind at most, maxAtOnce in all. Each comes into being ahead, within appearWithinDeg of where the player looks, appearDistance away (its own range: far off in the haze for the deer and fox, nearer for the small rabbit), or in a glade ahead up to gladeReach times that range, and comes out of the haze over fadeSeconds. It grazes and wanders, moves off within shyDistance, never comes towards the player. When its stay is over it walks away, fading only once out of view (outOfViewDeg), beyond goneDistance, or after leaveSeconds.",
+      "maxAtOnce": 2,
+      "firstAfterSeconds": [8, 20],
+      "everySeconds": [20, 45],
+      "appearWithinDeg": 32,
+      "gladeReach": 1.6,
+      "outOfViewDeg": 55,
+      "leaveSeconds": 20,
+      "staySeconds": [45, 90],
+      "fadeSeconds": 3.5,
+      "goneDistance": 60,
+      "grazeSeconds": [4, 10],
+      "wanderSeconds": [2, 5],
+      "kinds": {
+        "deer": { "weight": 0.35, "height": 2.2, "walkSpeed": 0.7, "fleeSpeed": 2.4, "shyDistance": 11, "appearDistance": [22, 32], "openGround": false, "color": [0.34, 0.25, 0.17] },
+        "fox": { "weight": 0.3, "height": 0.6, "walkSpeed": 0.9, "fleeSpeed": 2.4, "shyDistance": 8, "appearDistance": [14, 24], "openGround": true, "color": [0.56, 0.29, 0.12] },
+        "rabbit": { "weight": 0.35, "height": 0.38, "walkSpeed": 0.6, "fleeSpeed": 2.8, "shyDistance": 5, "appearDistance": [9, 16], "openGround": true, "color": [0.5, 0.44, 0.36] }
+      }
+    }
   }
 }

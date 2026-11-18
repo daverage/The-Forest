@@ -34,9 +34,8 @@ describe("ground cover and grass", () => {
     }
   });
 
-  it("makes every species, in about the shares asked for, always the same for a place", () => {
-    const shares = tuning.scenery.species;
-    const counts: Record<Species, number> = { spruce: 0, fir: 0, pine: 0, birch: 0, snag: 0 };
+  it.each([["the journey", tuning.scenery.species], ["explore", tuning.explore.species]] as const)("makes every species in %s, in about the shares asked for, always the same for a place", (_, shares) => {
+    const counts: Record<Species, number> = { spruce: 0, fir: 0, pine: 0, birch: 0, snag: 0, oak: 0, beech: 0 };
     const n = 6000;
     for (let i = 0; i < n; i++) counts[speciesAt(i * 1.37, i * -0.91, shares)]++;
     const total = Object.values(shares).reduce((a, b) => a + b, 0);
@@ -62,5 +61,13 @@ describe("ground cover and grass", () => {
       seen.add(l.height.toFixed(3));
     }
     expect(seen.size).toBeGreaterThan(100);
+  });
+
+  it("explore's bushes and mushrooms come after the other kinds, so the journey's forest floor is unchanged", () => {
+    const base = coverForTile(2, -3, tuning.scenery.cover, 40, 3);
+    const more = coverForTile(2, -3, { ...tuning.scenery.cover, bushes: 5, mushrooms: 4 }, 40, 3);
+    expect(more.slice(0, base.length)).toEqual(base);
+    expect(more.filter((c) => c.kind === "bush")).toHaveLength(5);
+    expect(more.filter((c) => c.kind === "mushroom")).toHaveLength(4);
   });
 });

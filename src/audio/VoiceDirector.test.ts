@@ -10,6 +10,20 @@ const here: Listener = { x: 0, z: 0, yaw: 0 };
 const make = (intensity = INTENSITY_PRESETS.standard, seed = 1) =>
   new VoiceDirector(intensity, tuning, createRng(seed), () => 3);
 
+it("only selects fully prepared voices while the later bank loads", () => {
+  const lines = VOICE_LINES.filter(line => line.level === 1).slice(0, 2);
+  const ready = new Set([lines[0].id]);
+  const director = new VoiceDirector(INTENSITY_PRESETS.full, tuning, createRng(1), () => 2, lines, line => ready.has(line.id));
+  const early: string[] = [];
+  for (let i = 0; i < 1200; i++) early.push(...director.update(.1, here, 100).spawned.map(e => e.line.id));
+  expect(early.length).toBeGreaterThan(0);
+  expect(new Set(early)).toEqual(ready);
+  ready.add(lines[1].id);
+  const later: string[] = [];
+  for (let i = 0; i < 1200; i++) later.push(...director.update(.1, here, 100).spawned.map(e => e.line.id));
+  expect(later).toContain(lines[1].id);
+});
+
 /** Run the director for a while, collecting everything it spawns. */
 function simulate(d: VoiceDirector, seconds: number, distress: number) {
   const all: ReturnType<VoiceDirector["update"]>["spawned"] = [];
@@ -265,9 +279,9 @@ it("leaves breathing room between short Gentle phrases at moderate distress", ()
 });
 
 it("uses the expanded bank while keeping panic lines exclusive to Full at peak distress", () => {
-  expect(VOICE_LINES).toHaveLength(81);
-  expect(new Set(VOICE_LINES.map(line => line.id)).size).toBe(81);
-  expect(new Set(VOICE_LINES.map(line => line.text)).size).toBe(81);
+  expect(VOICE_LINES).toHaveLength(75);
+  expect(new Set(VOICE_LINES.map(line => line.id)).size).toBe(75);
+  expect(new Set(VOICE_LINES.map(line => line.text)).size).toBe(75);
   for (const preset of [INTENSITY_PRESETS.gentle,INTENSITY_PRESETS.standard]) {
     expect(simulate(make(preset),600,100).all.some(e => e.line.theme === 'panic')).toBe(false);
   }

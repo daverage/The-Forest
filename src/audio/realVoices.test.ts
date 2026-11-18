@@ -27,7 +27,7 @@ describe("voice files", () => {
   it("lists a dry and a wet file for every line", () => {
     const files = voiceFiles(m, "ogg");
     expect(files).toHaveLength(Object.keys(m.lines).length * 2);
-    expect(files.map((f) => f.key)).toContain("doubt-1-01:wet");
+    expect(files.map((f) => f.key)).toContain("doubt-1-02:wet");
   });
 
   it("the generated set covers every line in the bank, in both formats, with no missing files", () => {

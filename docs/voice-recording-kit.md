@@ -1,6 +1,6 @@
 # Voice recording kit
 
-> **Stand-in in place:** all 81 runtime lines now exist as generated whispers (`tools/make-whispers.py`, speaker `t`), so the experience has intelligible whispered words now. Real recordings still beat them; add them with the same names and they take over line by line (see `docs/audio-plan.md`).
+> **Stand-in in place:** all 75 runtime lines now exist as generated whispers (`tools/make-whispers.py`, speaker `t`), so the experience has intelligible whispered words now. Real recordings still beat them; add them with the same names and they take over line by line (see `docs/audio-plan.md`).
 
 Everything needed to start recording the whispers. Real voices are the biggest single thing missing from the experience (see `docs/audio-plan.md`).
 
@@ -17,16 +17,15 @@ The voices are whispers: spooky, echoey, neither male nor female, like your own 
 
 ## How many lines are needed
 
-Lines are 1 to 4 seconds. At the peak a new whisper starts about every second, so the "no repeat within 90 s" rule needs plenty of distinct lines (not takes). Aim for **at least 20 at level 1, 40 at level 2 and 15 at level 3**. The runtime bank now contains 81 generated lines: 24 at level 1, 39 at level 2 and 18 at level 3. Clinical and lived-experience review remains outstanding.
+Lines are 1 to 4 seconds. At the peak a new whisper starts about every second, so the "no repeat within 90 s" rule needs plenty of distinct lines (not takes). Aim for **at least 20 at level 1, 40 at level 2 and 15 at level 3**. The runtime bank now contains 75 generated lines: 16 at level 1, 41 at level 2 and 18 at level 3 (the checking lines were removed on 2026-11-11). Clinical and lived-experience review remains outstanding.
 
 ## The original 18 lines
 
 | id | theme | level | line |
 | --- | --- | --- | --- |
-| doubt-1-01 | doubt | 1 | You're making it all up. |
+| doubt-2-01 | doubt | 2 | You're making it all up. |
 | doubt-1-02 | doubt | 1 | Are you sure? |
-| doubt-1-03 | doubt | 1 | Check again. |
-| doubt-1-04 | doubt | 1 | You're a liar. |
+| doubt-2-02 | doubt | 2 | You're a liar. |
 | whatif-1-01 | what if | 1 | What if you did it wrong? |
 | whatif-1-02 | what if | 1 | What if it happens again? |
 | whatif-1-03 | what if | 1 | What if they find out? |

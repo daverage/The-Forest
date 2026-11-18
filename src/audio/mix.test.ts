@@ -111,3 +111,21 @@ describe("the oppressive sounds fade as Light and harmony rise", () => {
     expect(at(80, 0.85).pad).toBeGreaterThan(at(0, 0).pad + 0.3);
   });
 });
+
+describe("explore's daylight", () => {
+  it("has nothing dark or droning in it at any Distress: no drone, held pad, strings, heartbeat, night bed, rhymes or creaks", () => {
+    for (const distress of [0, 50, 100]) {
+      const m = mix({ distress, day: 1, light: 100, harmony: 1, hope: 1 });
+      expect(m.drone).toBe(0);
+      expect(m.deep).toBe(0);
+      expect(m.strings).toBe(0);
+      expect(m.heartbeat).toBe(0);
+      expect(m.night).toBe(0);
+      expect(m.pad).toBe(0);
+      expect(mix({ distress, day: 1, light: 100, harmony: 1, hope: 1, field: 1 }).pad).toBe(0);
+      expect(m.rhymesAllowed).toBe(false);
+      expect(m.creaksAllowed).toBe(false);
+      expect(m.wind).toBeGreaterThan(0);
+    }
+  });
+});

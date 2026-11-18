@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_SETTINGS, loadSettings, mixMultipliers, motionReduced, sanitize, saveSettings, type KeyValueStore } from "./settings";
+import { BRIGHTNESS_RANGE, DEFAULT_SETTINGS, loadSettings, mixMultipliers, motionReduced, sanitize, saveSettings, type KeyValueStore } from "./settings";
 
 const memory = (): KeyValueStore & { data: Record<string, string> } => {
   const data: Record<string, string> = {};
@@ -12,6 +12,15 @@ describe("settings", () => {
     expect(DEFAULT_SETTINGS.assistedFollow).toBe(true);
     expect(DEFAULT_SETTINGS.reduceMotion).toBe("system");
     expect(DEFAULT_SETTINGS.fieldOfView).toBe(70);
+  });
+
+  it("brightness starts as designed and stays inside its range, so the picture is never black or washed out", () => {
+    expect(DEFAULT_SETTINGS.brightness).toBe(1);
+    expect(sanitize({ brightness: 0 }).brightness).toBe(BRIGHTNESS_RANGE.min);
+    expect(sanitize({ brightness: 9 }).brightness).toBe(BRIGHTNESS_RANGE.max);
+    expect(sanitize({ brightness: "bright" }).brightness).toBe(1);
+    expect(sanitize({ brightness: 1.3 }).brightness).toBe(1.3);
+    expect(BRIGHTNESS_RANGE.min).toBeGreaterThan(0);
   });
 
   it("clamp numbers and ignore wrong types, so a corrupt store never breaks anything", () => {

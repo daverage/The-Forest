@@ -5,7 +5,7 @@
  */
 import { createRng } from "../audio/rng";
 
-export type CoverKind = "fern" | "rock" | "log" | "stump";
+export type CoverKind = "fern" | "rock" | "log" | "stump" | "bush" | "mushroom";
 
 export interface Cover {
   x: number;
@@ -26,6 +26,9 @@ export interface CoverCounts {
   logs: number;
   /** Broken stumps (optional so older callers still work). */
   stumps?: number;
+  /** Explore: low clumps of leaves, and small clusters of mushrooms. */
+  bushes?: number;
+  mushrooms?: number;
 }
 
 function hash(cx: number, cz: number, seed: number): number {
@@ -53,6 +56,9 @@ export function coverForTile(cx: number, cz: number, counts: CoverCounts, tileSi
   add("rock", counts.rocks, 0.6, 1.5);
   add("log", counts.logs, 0.8, 1.6);
   add("stump", counts.stumps ?? 0, 0.8, 1.4);
+  // Added after the others, so the kinds above stay exactly where they were.
+  add("bush", counts.bushes ?? 0, 0.7, 1.5);
+  add("mushroom", counts.mushrooms ?? 0, 0.7, 1.3);
   return out;
 }
 
@@ -75,19 +81,20 @@ export function grassForTile(cx: number, cz: number, count: number, tileSize: nu
   return out;
 }
 
-export type Species = "spruce" | "fir" | "pine" | "birch" | "snag";
+export type Species = "spruce" | "fir" | "pine" | "birch" | "snag" | "oak" | "beech";
+export const SPECIES: readonly Species[] = ["spruce", "fir", "pine", "birch", "snag", "oak", "beech"];
 
 /**
  * A tree's species from where it stands (a separate hash, so forests keep their trees where they were):
  * `shares` says how common each is, and need not add up to 1. The far tree line only ever uses conifers.
  */
-export function speciesAt(x: number, z: number, shares: Record<Species, number>, conifersOnly = false): Species {
+export function speciesAt(x: number, z: number, shares: Partial<Record<Species, number>>, conifersOnly = false): Species {
   const h = hash(Math.floor(x * 8), Math.floor(z * 8), 99) / 4294967296;
-  const order: Species[] = conifersOnly ? ["spruce", "fir"] : ["spruce", "fir", "pine", "birch", "snag"];
-  const total = order.reduce((t, k) => t + shares[k], 0);
+  const order: readonly Species[] = conifersOnly ? ["spruce", "fir"] : SPECIES;
+  const total = order.reduce((t, k) => t + (shares[k] ?? 0), 0);
   let at = h * total;
   for (const k of order) {
-    at -= shares[k];
+    at -= shares[k] ?? 0;
     if (at < 0) return k;
   }
   return order[order.length - 1];

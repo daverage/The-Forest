@@ -4,8 +4,8 @@ import { readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join, relative } from "node:path";
 
 /**
- * Offline support without a dependency: after the build, write dist/sw.js with the list of every shipped file
- * (not source maps), so a visit can be played again with no network. The cache name carries a hash of the file list,
+ * Offline support without a dependency: cache the shell, graphics and small models ahead of time, then audio as it is used.
+ * This keeps Explore and the silent preview from downloading the unused voice bank. The cache name hashes all shipped files,
  * so a new build replaces the old cache. The service worker stores nothing about the person, only the game's own files.
  */
 function offlineWorker(): Plugin {
@@ -18,23 +18,25 @@ function offlineWorker(): Plugin {
     },
     closeBundle() {
       const files: string[] = [];
+      const versionFiles: string[] = [];
       const walk = (dir: string) => {
         for (const name of readdirSync(dir)) {
           const full = join(dir, name);
           if (statSync(full).isDirectory()) walk(full);
           else {
             const rel = relative(outDir, full).split("\\").join("/");
-            // Audio ships in two formats (Opus in Ogg, and AAC in .mp4 for Safari); a device uses one, so only the Ogg is stored ahead
-            // of time. The .mp4 copies are cached the first time a device asks for them.
-            const lazyMeadow = /^audio\/supplied\/(happy-guitar|classical-piano|meadow-bed)\./.test(rel);
-            if (!lazyMeadow && !rel.endsWith(".map") && !rel.endsWith(".mp4") && rel !== "sw.js") files.push(rel);
+            if (!name.startsWith(".") && !rel.endsWith(".map") && rel !== "sw.js") {
+              versionFiles.push(rel);
+              if (!rel.startsWith("audio/")) files.push(rel);
+            }
           }
         }
       };
       walk(outDir);
       files.sort();
+      versionFiles.sort();
       const hash = createHash("sha1");
-      for (const f of files) hash.update(f).update(readFileSync(join(outDir, f)));
+      for (const f of versionFiles) hash.update(f).update(readFileSync(join(outDir, f)));
       const version = hash.digest("hex").slice(0, 10);
       writeFileSync(
         join(outDir, "sw.js"),
@@ -51,7 +53,8 @@ self.addEventListener("activate", (event) => {
 });
 self.addEventListener("fetch", (event) => {
   const req = event.request;
-  if (req.method !== "GET" || new URL(req.url).origin !== self.location.origin) return;
+  const url = new URL(req.url);
+  if (req.method !== "GET" || url.origin !== self.location.origin || !url.pathname.startsWith(new URL("./", self.location.href).pathname)) return;
   if (req.headers.has("range")) return; // audio streams ask for byte ranges: leave those to the network
   event.respondWith(
     caches.match(req, { ignoreSearch: true, ignoreVary: true }).then((hit) => {
@@ -59,7 +62,7 @@ self.addEventListener("fetch", (event) => {
       return fetch(req).then((res) => {
         if (res.ok && res.status === 200) {
           const copy = res.clone();
-          caches.open(CACHE).then((c) => c.put(req, copy));
+          event.waitUntil(caches.open(CACHE).then((c) => c.put(req, copy)).catch(() => undefined));
         }
         return res;
       }).catch(() => (req.mode === "navigate" ? caches.match("./") : Response.error()));

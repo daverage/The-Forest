@@ -9,7 +9,7 @@ export function showCredits(root: HTMLElement, onClose: () => void): void {
   screen.className = "panel credits";
   screen.setAttribute("aria-labelledby", "credits-title");
   screen.innerHTML = `
-    <h1 id="credits-title">Credits and copyright</h1>
+    <header class="page-heading"><p class="eyebrow">The people behind the forest</p><h1 id="credits-title">Credits and copyright</h1></header>
     <p><strong>Created by Andrzej Marczewski and Olivia.</strong></p>
     <p>It comes from lived experience of anxiety and intrusive thoughts, and from the people who helped along the way.</p>
     <p>Copyright © 2026 Andrzej Marczewski. All rights reserved for original project material. Third-party assets and software retain their respective copyrights and licences.</p>
@@ -17,10 +17,11 @@ export function showCredits(root: HTMLElement, onClose: () => void): void {
     <h2>Thank you to</h2>
     <ul>
       <li><strong>CDmir</strong> for the deer model (CC0).</li>
-      <li><strong>reodesuxz</strong> for the Low Poly Nature Pack, the source of the meadow flowers.</li>
       <li><strong>PixelMannen</strong> for the fox model (CC0), and <strong>tomkranis</strong> for its rigging and animation, and <strong>Asobo Studio</strong> and <strong>scurest</strong> for conversion, under <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank">CC BY 4.0</a>.</li>
       <li><strong>Čestmír Dammer</strong> (kelgar.org) for the rabbit (CC0).</li>
-      <li><strong>Poly Haven</strong> and the photographers and artists Rob Tuytel, Dimitrios Savva and others, for the ground and bark textures (CC0).</li>
+      <li>For the things to find in Explore, via Poly Pizza: <strong>felix stief</strong> for the standing stones and <strong>Zsky</strong> for the statue, under <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY</a>; <strong>Quaternius</strong> for the well, the cottage, the ruined walls and the bench, and <strong>Kenney</strong> for the shelter and the Nature Kit stones, camp, columns, signposts and footbridges (CC0).</li>
+      <li><strong>Poly Haven</strong> and the photographers and artists Rob Tuytel, Dimitrios Savva and others, for the ground and bark textures, the scanned plants, wildflowers, rocks, stumps and fallen trunks, and the sky (CC0).</li>
+      <li><strong>ambientCG</strong> for the beech bark and the grain of the birch bark (CC0).</li>
       <li><strong>OpenGameArt</strong> contributors for the recorded sounds (CC0): Independent.nu, bart, AntumDeluge and Department64, IgnasD, and TinyWorlds.</li>
       <li><strong>Alex-Productions</strong> for the music in the meadow, "Good Times" (Creative Commons attribution; exact version awaiting confirmation).</li>
       <li><strong>andriig</strong> and <strong>andriih</strong> for the additional meadow guitar and piano, supplied from Pixabay under the <a href="https://pixabay.com/service/license-summary/" target="_blank" rel="noopener">Pixabay Content License</a>.</li>
@@ -28,7 +29,7 @@ export function showCredits(root: HTMLElement, onClose: () => void): void {
       <li>The <strong>Kokoro</strong> voice model, <strong>eSpeak NG</strong>, <strong>Babylon.js</strong> and the other free software this stands on.</li>
     </ul>
     <details><summary>Full asset credits and licence notes</summary><pre class="asset-log"></pre></details>
-    <div class="actions"><button type="button" id="credits-close">Close</button></div>`;
+    <div class="actions page-actions"><button class="button-primary" type="button" id="credits-close">Close</button></div>`;
   screen.querySelector<HTMLElement>('.asset-log')!.textContent = assetCredits;
   const page = mountScreen(root, screen, { name: "credits", onClose });
   const close = screen.querySelector<HTMLButtonElement>("#credits-close")!;

@@ -21,6 +21,8 @@ export interface Settings {
   fieldOfView: number;
   /** Guides wait longer and stay closer (on by default). */
   assistedFollow: boolean;
+  /** Picture brightness multiplier (0.6–1.8), set with "adjust until this is only just visible". */
+  brightness: number;
 }
 
 export const DEFAULT_SETTINGS: Readonly<Settings> = {
@@ -34,7 +36,11 @@ export const DEFAULT_SETTINGS: Readonly<Settings> = {
   turningSpeed: 1,
   fieldOfView: 70,
   assistedFollow: true,
+  brightness: 1,
 };
+
+/** Limits of the brightness setting (also the slider's range). */
+export const BRIGHTNESS_RANGE = { min: 0.6, max: 1.8 } as const;
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 const num = (v: unknown, fallback: number, lo: number, hi: number) => (typeof v === "number" && Number.isFinite(v) ? clamp(v, lo, hi) : fallback);
@@ -56,6 +62,7 @@ export function sanitize(raw: unknown): Settings {
     turningSpeed: num(r.turningSpeed, d.turningSpeed, 0.5, 2),
     fieldOfView: Math.round(num(r.fieldOfView, d.fieldOfView, 60, 90)),
     assistedFollow: bool(r.assistedFollow, d.assistedFollow),
+    brightness: num(r.brightness, d.brightness, BRIGHTNESS_RANGE.min, BRIGHTNESS_RANGE.max),
   };
 }
 

@@ -14,6 +14,7 @@ export class QualityGovernor {
   constructor(private readonly tuning: Tuning) {}
 
   update(dt: number): number {
+    if (!Number.isFinite(dt) || dt <= 0) return this.level;
     const q = this.tuning.quality;
     this.elapsed += dt;
     this.frames++;

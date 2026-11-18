@@ -1,0 +1,111 @@
+{
+  "$comment": "Explore's things to find (GDD: Explore). Draft revised against NHS and NICE guidance. Clinical and lived-experience review required before release (CLAUDE.md rule 5 applies in spirit). Plain UK English, no statistics, no diagnosis, no methods. Each visit gives every text a different place and a different object to be written on.",
+  "status": "draft-awaiting-review",
+  "where": {
+    "stone": "Carved into the standing stone",
+    "circle": "Cut into the tallest stone of the circle",
+    "cairn": "Scratched on the top stone of the cairn",
+    "ruin": "Painted on the wall of the old cottage",
+    "totem": "Carved down the wooden totem",
+    "well": "Carved round the stones of the old well",
+    "bench": "Carved into the back of the bench",
+    "shelter": "Carved into a post of the shelter",
+    "statue": "Carved at the foot of the statue",
+    "hut": "Written on the door of the cottage",
+    "shrine": "Written inside the little shrine",
+    "camp": "Carved into the log by the cold campfire",
+    "columns": "Carved round the stone block among the columns"
+  },
+  "texts": [
+    {
+      "id": "anxiety",
+      "title": "Anxiety",
+      "body": [
+        "Anxiety can feel like an alarm going off in your body. Your heart races, your stomach churns and your mind keeps asking \"what if?\".",
+        "Most people feel anxious sometimes. When the worry keeps coming back, feels hard to switch off or gets in the way of everyday life, it can help to talk to someone.",
+        "Talking therapies such as cognitive behavioural therapy (CBT) can help. Medication is an option for some people. A GP can help you work out what might suit you."
+      ]
+    },
+    {
+      "id": "panic",
+      "title": "Panic attacks",
+      "body": [
+        "A panic attack is a sudden rush of intense fear. Your heart may pound, you might feel dizzy or short of breath, and it can feel as though something terrible is about to happen.",
+        "Panic attacks usually pass within minutes. Gentle, steady breathing can help. Other conditions can feel similar. Get emergency help for sudden chest pain that won't go away, or chest pain with breathlessness.",
+        "If attacks keep coming back, or worry about the next one starts to shape your day, a GP can help. CBT is one treatment option."
+      ]
+    },
+    {
+      "id": "intrusive",
+      "title": "Intrusive thoughts",
+      "body": [
+        "Unwanted thoughts, images or urges can pop into anyone's mind. Some are upsetting or shocking, especially when they involve something you would never choose to do.",
+        "An unwanted thought can feel vivid and frightening. Having it does not mean you want it to happen or that you will act on it.",
+        "Trying to get certainty about a thought by checking, replaying it or asking for reassurance can keep the worry going. If that cycle is taking up your time or causing distress, you can ask for help."
+      ]
+    },
+    {
+      "id": "ocd",
+      "title": "OCD",
+      "body": [
+        "Obsessive compulsive disorder can trap you in a loop. An unwanted thought, doubt or feeling causes distress. You feel driven to do something to ease it, such as checking, washing, counting or going over things in your head.",
+        "The relief can be brief, and the urge to do it again can return. Much of that effort can be invisible to other people.",
+        "A type of CBT called exposure and response prevention (ERP) can help you gradually face what triggers the distress and practise doing less of what keeps the cycle going."
+      ]
+    },
+    {
+      "id": "depression",
+      "title": "Depression",
+      "body": [
+        "Depression can feel like heaviness, emptiness or numbness. Things you usually enjoy can lose their appeal. Sleep or appetite may change, and even small tasks can take a lot of effort.",
+        "When you feel hopeless or like a burden, those feelings can be hard to see past. You can tell someone how you feel, even if you only have a few words for it.",
+        "Talking therapies can help, and medication is an option for some people. If you're having thoughts of suicide, tell someone you trust and seek urgent support. Eject, at the top right, opens support options. If you can't keep yourself safe, get emergency help now."
+      ]
+    },
+    {
+      "id": "social",
+      "title": "Social anxiety",
+      "body": [
+        "Social anxiety can feel like a lasting fear of being watched, judged or embarrassed. You might dread a conversation beforehand and replay it long after it's over.",
+        "It can make everyday things harder, from speaking in class or at work to meeting friends. You might start avoiding things you would otherwise want to do.",
+        "CBT designed for social anxiety can help you work through these fears and gradually return to situations you have been avoiding."
+      ]
+    },
+    {
+      "id": "health",
+      "title": "Health anxiety",
+      "body": [
+        "Health anxiety is worry about being or becoming ill that takes up a lot of time or gets in the way of life. An ache or a change in your body can feel like a sign that something is seriously wrong.",
+        "Checking your body, searching online or asking for reassurance might settle the worry for a while. It can soon come back, and that cycle can be exhausting.",
+        "A GP can talk through any symptoms that concern you and help you find support. CBT can help you change how you respond when the worry comes up."
+      ]
+    },
+    {
+      "id": "trauma",
+      "title": "After something terrible",
+      "body": [
+        "After something frightening or distressing, you might feel on edge, sleep badly or find yourself going over what happened. For many people, these reactions ease with time.",
+        "For some, the distress lasts or shows up later. There may be nightmares, moments when it feels as if it's happening again, or a strong urge to avoid reminders.",
+        "If these reactions are hard to cope with or get in the way of daily life, you can ask for help. Therapies designed for trauma can help, even years later."
+      ]
+    },
+    {
+      "id": "asking",
+      "title": "Asking for help",
+      "body": [
+        "It can be hard to tell someone how you feel. You might worry they won't understand, or wonder if what you're going through is serious enough to bring up.",
+        "You can ask for help whenever you're struggling. A GP, a counsellor or someone you trust is a place to start. It's fine to say \"I don't know how to explain this, but I'm having a hard time\".",
+        "If saying it aloud feels difficult, you could write it down or send a message. If the first conversation doesn't help, it's OK to try someone else."
+      ]
+    },
+    {
+      "id": "supporting",
+      "title": "If someone you love is struggling",
+      "body": [
+        "Give them time to talk. Listen without judging and take what they tell you seriously.",
+        "Ask what would help. You could offer to sit with them, help with a practical task or go with them to an appointment. Keep checking in without putting pressure on them to talk.",
+        "Make room for your own needs too. It's OK to ask for support yourself."
+      ]
+    }
+  ]
+}

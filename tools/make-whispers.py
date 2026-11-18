@@ -2,16 +2,20 @@
 """
 Placeholder whispered voice lines, made offline with Kokoro or eSpeak NG.
 
-Each line in src/audio/voiceLines.json is spoken by three stock voices, converted to a
-whisper and aligned in near-unison (the GDD's genderless, echoey,
-"from nowhere" whisper), lightly breathed, and written twice: a dry take and a wet take with a
+With Kokoro (the default), each line in src/audio/voiceLines.json is spoken by ONE of eight British
+voices (chosen per line, so the voices differ from line to line), then turned into a real whisper with the
+WORLD vocoder: the speech is analysed into its vocal-tract envelope and resynthesised with no pitch at all,
+so every frame is breath shaped by the mouth, with formants raised a little and the low end thinned, as in
+real whispering. (The older approach, three voices stacked in unison and de-voiced frame by frame with LPC,
+left a quarter of the frames voiced and sounded like a distorted normal voice; it remains for --engine espeak.)
+Each line is lightly breathed and written twice: a dry take and a wet take with a
 pure echo-and-reverb return (three echoes and a dark 4.5 s tail) that the game mixes under it. Output: Opus in OGG, with an AAC
 fallback (audio-only MP4, .mp4: the same AAC as .m4a, and a type every static host serves) for older
 iOS Safari, plus manifest.json, in public/audio/voices/.
 
 This is a stand-in until real recordings exist (docs/voice-recording-kit.md). It is
 deterministic for a given engine/model. Needs numpy, scipy, espeakng-loader and ffmpeg;
-Kokoro also needs kokoro-onnx and model/voice files in KOKORO_DIR (see CLAUDE.md).
+Kokoro also needs kokoro-onnx, pyworld and model/voice files in KOKORO_DIR (see CLAUDE.md).
 
     npm run voices:setup                         # prepare _kokoro environment and models
     npm run voices:generate                      # regenerate the current runtime bank
@@ -79,8 +83,16 @@ def speak(text: str, voice: str, wpm: int) -> np.ndarray:
 
 # --- Kokoro (82M-parameter neural voice, Apache-2.0) through ONNX Runtime ------------------------
 KOKORO_DIR = Path(__import__("os").environ.get("KOKORO_DIR", str(ROOT / "_kokoro/models")))
-# All British (en-gb) so the stacked whisper has an English accent: a woman, a man and a second woman. (voice, speed, gain)
-KOKORO_VOICES = [("bf_emma", 0.82, 1.00), ("bm_george", 0.82, 0.85), ("bf_isabella", 0.82, 0.80)]
+# All British (en-gb). One voice type per line, so the whispers are many different people, not one chorus.
+# (name, Kokoro voice, formant raise): whispered vowels sit a little higher than spoken ones. A whisper has no pitch, so age is
+# heard in the formants (the length of the vocal tract): "young" is Alice with them raised much further, a younger person,
+# not a child (no children's voices).
+KOKORO_VOICES = [
+    ("bf_emma", "bf_emma", 1.10), ("bm_george", "bm_george", 1.07), ("bf_isabella", "bf_isabella", 1.10),
+    ("bm_lewis", "bm_lewis", 1.07), ("bf_alice", "bf_alice", 1.10), ("bm_daniel", "bm_daniel", 1.07),
+    ("bf_lily", "bf_lily", 1.10), ("bm_fable", "bm_fable", 1.07), ("young", "bf_alice", 1.25),
+]
+VOICE_TYPES = {name: (kokoro, formant) for name, kokoro, formant in KOKORO_VOICES}
 _kokoro: dict = {}
 
 
@@ -212,13 +224,54 @@ def align_take(x: np.ndarray, reference: np.ndarray) -> np.ndarray:
     return aligned[:len(reference)]
 
 
-def whisper_stack(text: str, rng: np.random.Generator) -> np.ndarray:
+def assign_voices(line_ids: list[str]) -> dict[str, str]:
+    """
+    A Kokoro voice for every line: the same number of lines for each voice (give or take one), in an order
+    shuffled by a hash of the id, so neighbouring lines in the bank are usually different people.
+    """
+    ordered = sorted(line_ids, key=lambda i: hashlib.sha256(i.encode()).hexdigest())
+    return {line_id: KOKORO_VOICES[n % len(KOKORO_VOICES)][0] for n, line_id in enumerate(ordered)}
+
+
+def world_whisper(x: np.ndarray, formant: float = 1.08) -> np.ndarray:
+    """
+    Speech to whisper with the WORLD vocoder: keep the spectral envelope (the shape of the mouth), drop the
+    pitch entirely, and resynthesise from noise. Formants are raised slightly and the low end is thinned,
+    which is what happens to the voice when someone really whispers.
+    """
+    import pyworld as pw
+
+    x = np.ascontiguousarray(x, dtype=np.float64)
+    if len(x) < SR // 20 or not np.any(x):
+        return np.zeros(len(x))
+    f0, t = pw.harvest(x, SR, f0_floor=60, f0_ceil=500, frame_period=5.0)
+    envelope = pw.cheaptrick(x, f0, t, SR)
+    freqs = np.linspace(0, SR / 2, envelope.shape[1])
+    envelope = np.array([np.interp(freqs / formant, freqs, frame) for frame in envelope])
+    y = pw.synthesize(np.zeros_like(f0), envelope, np.ones_like(envelope), SR, frame_period=5.0)
+    y = signal.sosfilt(signal.butter(4, 320, btype="high", fs=SR, output="sos"), y)
+    presence = signal.sosfilt(signal.butter(2, [1500, 6500], btype="band", fs=SR, output="sos"), y)
+    return (y + 0.6 * presence)[:len(x)]
+
+
+def kokoro_whisper(text: str, voice: str, rng: np.random.Generator) -> np.ndarray:
+    kokoro, base = VOICE_TYPES.get(voice, (voice, 1.08))
+    formant = base + rng.uniform(-0.02, 0.02)
+    speed = rng.uniform(0.8, 0.92)  # whispering is slower and more careful than speaking
+    take = trim(kokoro_speak(text, kokoro, speed))
+    if not np.any(take):
+        raise ValueError(f"TTS produced an empty or silent take for {text!r}")
+    mix = trim(world_whisper(take, formant), 0.02)
+    env = signal.sosfilt(signal.butter(2, 12, btype="low", fs=SR, output="sos"), np.abs(mix))
+    breath = signal.sosfilt(signal.butter(4, [2200, 6500], btype="band", fs=SR, output="sos"), rng.standard_normal(len(mix)))
+    return peak_normalize(mix + breath * env * 0.06)
+
+
+def whisper_stack(text: str, rng: np.random.Generator, voice: str | None = None) -> np.ndarray:
     if ENGINE == "kokoro":
-        voices = KOKORO_VOICES
-        takes = [trim(kokoro_speak(text, v, sp)) for v, sp, _ in voices]
-    else:
-        voices = VOICES
-        takes = [trim(speak(text, v, wpm)) for v, wpm, _ in voices]
+        return kokoro_whisper(text, voice or KOKORO_VOICES[0][0], rng)
+    voices = VOICES
+    takes = [trim(speak(text, v, wpm)) for v, wpm, _ in voices]
     if any(not np.any(t) for t in takes):
         raise ValueError(f"TTS produced an empty or silent take for {text!r}")
     # Detect/replace voicing before time warping can obscure the original pitch periods.
@@ -373,9 +426,10 @@ def main() -> None:
     model_hash = hashlib.sha256(model.read_bytes()).hexdigest() if ENGINE == "kokoro" and model.is_file() else None
     source_hash = hashlib.sha256(args.lines.read_bytes()).hexdigest()
     dependencies = {}
-    for package in ["numpy", "scipy", "kokoro-onnx", "onnxruntime", "espeakng-loader"]:
+    for package in ["numpy", "scipy", "kokoro-onnx", "onnxruntime", "espeakng-loader", "pyworld"]:
         try: dependencies[package] = importlib.metadata.version(package)
         except importlib.metadata.PackageNotFoundError: pass
+    voices = assign_voices([line["id"] for line in lines])
     generated = 0
     destination = OUT
     # Stage everything first: failed generation must not leave a partially replaced runtime bank.
@@ -388,7 +442,8 @@ def main() -> None:
             print(f"Generating {line['id']}…", flush=True)
             seed = sum(ord(c) for c in line["id"]) * 977
             rng = np.random.default_rng(seed)
-            performance = whisper_stack(line["text"], rng)
+            voice = line.get("voice") or voices[line["id"]] if ENGINE == "kokoro" else "espeak-stack"
+            performance = whisper_stack(line["text"], rng, voice if ENGINE == "kokoro" else None)
             dry = pad(performance)
             wet_take = pad(wet(performance, rng))
             stem = f"voice-{SPEAKER}-{line['id']}"
@@ -398,11 +453,11 @@ def main() -> None:
                 encode(wav, f"{stem}{suffix}")
             manifest["lines"][line["id"]] = {"dry": stem, "wet": f"{stem}-wet"}
             manifest["generation"][line["id"]] = {
-                "engine": ENGINE, "text": line["text"], "source_sha256": source_hash,
+                "engine": ENGINE, "voice": voice, "method": "world-unvoiced" if ENGINE == "kokoro" else "lpc-stack", "text": line["text"], "source_sha256": source_hash,
                 "generator_sha256": generator_hash, "model_sha256": model_hash, "dependencies": dependencies,
             }
             generated += 1
-            print(f"{line['id']:<20} {len(dry) / SR:4.1f}s dry  periodicity {periodicity(dry):.2f}  {line['text']}", flush=True)
+            print(f"{line['id']:<20} {voice:<12} {len(dry) / SR:4.1f}s dry  periodicity {periodicity(dry):.2f}  {line['text']}", flush=True)
             if args.spectrogram == line["id"]:
                 png = Path(tmp) / f"{line['id']}.png"
                 spectrogram_png(dry, png, f"{line['id']} (dry)")

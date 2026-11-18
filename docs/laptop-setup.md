@@ -23,6 +23,8 @@ node tools/setup.mjs --fix --full
 - It lists every asset group the game loads (models, textures, voices, ambience, the meadow music and woodland beds, the icons) and says how to make anything that is missing.
 - It exits with code 0 only when everything is in place.
 
+The current asset checks include photographic foliage and wildflowers (`src/visual/foliageCards.json` and `public/textures/foliage/`), scanned rocks/stumps/logs, find models and the sky photo. The old `src/visual/flowerData.json` is no longer used. Restore the compressed outputs when moving machines; rebuilding the cards requires the Poly Haven source sheets listed in `CREDITS.md` and `tools/make-foliage.py`.
+
 Then start it:
 
 ```bash

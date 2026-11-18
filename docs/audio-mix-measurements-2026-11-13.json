@@ -1,0 +1,69 @@
+{
+  "measuredOn": "2026-11-13",
+  "method": "ffmpeg loudnorm input integrated loudness and true peak; full Opus recordings; original files unchanged",
+  "targetLufs": -23,
+  "additionalFormatCheck": {
+    "file": "audio/music/good-times.mp4",
+    "inputLufs": -19.93,
+    "inputTruePeakDb": -2.09,
+    "appliedGainDb": -3.11
+  },
+  "recordings": [
+    {
+      "stem": "audio/music/good-times",
+      "lufs": -19.89,
+      "peakDb": -1.98,
+      "sha256": "145c814587257b218c18c3e14d5e4b9fbf41fe68b94e8960db97fa9854fe39ff",
+      "appliedGainDb": -3.11
+    },
+    {
+      "stem": "audio/supplied/happy-guitar",
+      "lufs": -23.0,
+      "peakDb": -8.07,
+      "sha256": "952afeb151e87149238c1591b3d469417567c3cce31a2a903640f143a32b93c0",
+      "appliedGainDb": 0
+    },
+    {
+      "stem": "audio/supplied/classical-piano",
+      "lufs": -23.0,
+      "peakDb": -7.2,
+      "sha256": "f5dfcbc71faa1a65d17171c1ad525d0437aee9983b01e4cc67aae56d9722e376",
+      "appliedGainDb": 0
+    },
+    {
+      "stem": "audio/supplied/calm-guitar-1",
+      "lufs": -23.01,
+      "peakDb": -7.57,
+      "sha256": "b5ee8c8143c8ed36c3506d6cc16a0818731dee9249192fe1bcb9b70417dc13c7",
+      "appliedGainDb": 0
+    },
+    {
+      "stem": "audio/supplied/calm-1",
+      "lufs": -23.01,
+      "peakDb": -4.09,
+      "sha256": "be58e71889f0500c8fae18e0ec23523e84ba9d13252084d9f276e919bcf31aed",
+      "appliedGainDb": 0
+    },
+    {
+      "stem": "audio/supplied/calm-guitar-2",
+      "lufs": -23.0,
+      "peakDb": -9.34,
+      "sha256": "55b3f23b1fcd7e83bdf07812ca4def75be941e5826a8da38f0e7f2cfc001d000",
+      "appliedGainDb": 0
+    },
+    {
+      "stem": "audio/supplied/calm-2",
+      "lufs": -23.0,
+      "peakDb": -6.54,
+      "sha256": "b1b9129c54c0f1211a3ce4e821e0a28547cbfd6c3d5b4c69d85ad47aca3da666",
+      "appliedGainDb": 0
+    },
+    {
+      "stem": "audio/supplied/calm-guitar-3",
+      "lufs": -23.01,
+      "peakDb": -8.31,
+      "sha256": "1bff0b795a604e7f1ed17778d47b45aece533be0a092be1e761a0c7bbaaa0c66",
+      "appliedGainDb": 0
+    }
+  ]
+}

@@ -17,6 +17,12 @@ vi.mock("@babylonjs/core/AudioV2/webAudio/webAudioEngine", () => ({ CreateAudioE
 vi.mock("./MusicDirector", async (importOriginal) => ({ ...await importOriginal<typeof import("./MusicDirector")>(), MusicDirector: class { init = vi.fn(); update = vi.fn(); stopAll = vi.fn(); } }));
 vi.mock("./ambienceFiles", () => ({ loadAmbience: async () => new Map() }));
 vi.mock("./realVoices", () => ({ loadRealVoices: async () => new Map(VOICE_LINES.flatMap(l => [false,true].map(wet => [`${l.id}:${wet ? 'wet' : 'dry'}`, {duration:30,numberOfChannels:1,length:3000,sampleRate:100,getChannelData:()=>new Float32Array(3000).fill(0.3)}])) ) }));
+const live: AudioDirector[] = [];
+const makeDirector = (...args: ConstructorParameters<typeof AudioDirector>) => {
+  const director = new AudioDirector(...args);
+  live.push(director);
+  return director;
+};
 beforeEach(() => {
   fake.sounds.clear(); fake.buses.clear(); fake.previewGains.length=0;
   vi.stubGlobal("AudioContext", class {
@@ -31,10 +37,10 @@ beforeEach(() => {
     }
   });
 });
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => { for (const director of live.splice(0)) director.stopAll(); vi.unstubAllGlobals(); });
 const here = { x:0,z:0,yaw:0 };
 it("plays the first low-distress whisper at a usable gain instead of consuming it in the dread fade", async () => {
-  const d = new AudioDirector(INTENSITY_PRESETS.standard,tuning,false,2);
+  const d = makeDirector(INTENSITY_PRESETS.standard,tuning,false,2);
   await d.init({} as Camera);
   let firstGain: number | undefined;
   for (let t=0;t<35;t+=0.1) {
@@ -46,7 +52,7 @@ it("plays the first low-distress whisper at a usable gain instead of consuming i
   expect(firstGain!).toBeGreaterThan(0.15);
 });
 it("a downgrade fades/stops both layers of retired voices even while paused", async () => {
-  const d = new AudioDirector(INTENSITY_PRESETS.full,tuning,false,2);
+  const d = makeDirector(INTENSITY_PRESETS.full,tuning,false,2);
   await d.init({} as Camera);
   for (let i=0;i<60;i++) d.update(1,here,100);
   const before = d.voices.emitters.slice();
@@ -62,7 +68,7 @@ it("a downgrade fades/stops both layers of retired voices even while paused", as
   }
 });
 it("makeup and settings previews cannot exceed the Gentle bus ceiling", async () => {
-  const d = new AudioDirector(INTENSITY_PRESETS.gentle,tuning,false,2);
+  const d = makeDirector(INTENSITY_PRESETS.gentle,tuning,false,2);
   await d.init({} as Camera);
   const cap = 10 ** (-12/20);
   for (let i=0;i<60;i++) {
@@ -77,11 +83,24 @@ it("makeup and settings previews cannot exceed the Gentle bus ceiling", async ()
   d.stopPreview();
 });
 it("keeps an ordinary six-metre whisper intelligible rather than attenuating it into the bed", async () => {
-  const d = new AudioDirector(INTENSITY_PRESETS.standard,tuning,false,2);
+  const d = makeDirector(INTENSITY_PRESETS.standard,tuning,false,2);
   await d.init({} as Camera);
   const options = fake.options.get(`${VOICE_LINES[0].id}-dry`)!;
   const reference = Number(options.spatialMinDistance);
   const rolloff = Number(options.spatialRolloffFactor);
   const attenuation = reference / (reference + rolloff * (6-reference));
   expect(attenuation).toBeGreaterThanOrEqual(0.75);
+});
+
+it("Explore creates no whispered voice sounds or guide chimes", async () => {
+  const d = makeDirector(INTENSITY_PRESETS.standard,tuning,false,2);
+  await d.init({} as Camera, { mode: "explore" });
+  expect(d.realVoiceFiles).toBe(0);
+  expect([...fake.sounds.keys()].some(name => name.startsWith("chime-") || name.endsWith("-dry") || name.endsWith("-wet"))).toBe(false);
+});
+
+it("the silent preview creates no playable sounds", async () => {
+  const d = makeDirector(INTENSITY_PRESETS.standard,tuning,false,2);
+  await d.init({} as Camera, { mode: "preview" });
+  expect(fake.sounds.size).toBe(0);
 });

@@ -2,24 +2,6 @@
   {
     "theme": "doubt",
     "level": 1,
-    "text": "Did you lock it?",
-    "id": "doubt-1-draft-01"
-  },
-  {
-    "theme": "doubt",
-    "level": 1,
-    "text": "You didn't check properly.",
-    "id": "doubt-1-draft-02"
-  },
-  {
-    "theme": "doubt",
-    "level": 1,
-    "text": "Just once more.",
-    "id": "doubt-1-draft-03"
-  },
-  {
-    "theme": "doubt",
-    "level": 1,
     "text": "Was that really okay?",
     "id": "doubt-1-draft-04"
   },
@@ -176,12 +158,6 @@
   {
     "theme": "doubt",
     "level": 1,
-    "text": "Did you turn it off?",
-    "id": "doubt-1-draft-06"
-  },
-  {
-    "theme": "doubt",
-    "level": 1,
     "text": "Are you sure you're sure?",
     "id": "doubt-1-draft-07"
   },
@@ -190,12 +166,6 @@
     "level": 1,
     "text": "What if it was you?",
     "id": "whatif-1-draft-05"
-  },
-  {
-    "theme": "doubt",
-    "level": 1,
-    "text": "Check once more.",
-    "id": "doubt-1-draft-08"
   },
   {
     "theme": "whatif",

@@ -67,7 +67,7 @@ head("3. Assets the game loads");
 const missing = { models: [], textures: [], voices: [], ambience: [], music: [], data: [], icons: [] };
 
 for (const m of ["fox", "rabbit", "deer"]) if (size(`public/models/${m}.glb`) < 1000) missing.models.push(`public/models/${m}.glb`);
-for (const f of ["src/visual/butterflyData.json", "src/visual/flowerData.json"]) if (size(f) < 100) missing.data.push(f);
+for (const f of ["src/visual/butterflyData.json", "src/visual/foliageCards.json"]) if (size(f) < 100) missing.data.push(f);
 for (const f of ["public/icons/icon-192.png", "public/icons/icon-512.png", "public/manifest.webmanifest"]) if (size(f) === 0) missing.icons.push(f);
 
 try {
@@ -75,6 +75,31 @@ try {
   for (const v of Object.values(t.textures)) for (const f of [v.diffuse, v.normal]) if (size(`public/textures/${f}`) === 0) missing.textures.push(`public/textures/${f}`);
 } catch {
   missing.textures.push("public/textures/manifest.json");
+}
+
+// Photo cards replaced the baked cartoon flowers. Check every card, including the wildflower atlas.
+try {
+  for (const card of Object.values(json("src/visual/foliageCards.json").cards)) {
+    if (size(`public/textures/foliage/${card.file}`) === 0) missing.textures.push(`public/textures/foliage/${card.file}`);
+  }
+} catch {
+  missing.data.push("src/visual/foliageCards.json (unreadable)");
+}
+// Scans, finds and the sky are referenced by tuning rather than the texture manifest.
+try {
+  const tuning = json("src/state/tuning.json");
+  const sky = tuning.scenery.skyPhoto.file;
+  if (size(`public/${sky}`) === 0) missing.textures.push(`public/${sky}`);
+  for (const group of ["rocks", "stumps", "logs"]) for (const model of tuning.scenery.scans[group]) {
+    const file = `public/models/scans/${model.file}`;
+    if (size(file) === 0) missing.models.push(file);
+  }
+  for (const model of Object.values(tuning.explore.finds.files)) {
+    if (typeof model !== "object" || !model?.file) continue; // tuning includes a $comment alongside the file records
+    if (size(`public/${model.file}`) === 0) missing.models.push(`public/${model.file}`);
+  }
+} catch {
+  missing.data.push("src/state/tuning.json (unreadable asset references)");
 }
 
 try {
@@ -117,10 +142,10 @@ const report = (label, list, how) => {
   if (list.length > 4) note(`... and ${list.length - 4} more`);
   note(`How to make them: ${how}`);
 };
-report("models (fox, rabbit, deer)", missing.models, "needs Blender's Python module and the source models in raw-assets/models (see tools/make-models.py and CREDITS.md); they are normally committed, so `git pull` or `git checkout -- public/models` first");
-report("butterfly and flower shapes", missing.data, "needs Blender; run tools/make-butterfly.py and tools/make-flowers.py (see their headers); normally committed");
+report("models (guides, scans and finds)", missing.models, "restore the compressed assets from the project; guide models use tools/make-models.py, scans use tools/make-scans.mjs, and finds include owner-supplied files (see CREDITS.md)");
+report("butterfly shape and foliage atlas data", missing.data, "restore src/visual/butterflyData.json and src/visual/foliageCards.json; regeneration uses tools/make-butterfly.py and tools/make-foliage.py with their raw sources");
 report("app icons and manifest", missing.icons, "restore from git: `git checkout -- public`");
-report("textures", missing.textures, "download the four Poly Haven sets listed in CREDITS.md into raw-assets/gfx/ph/ (1k diffuse and normal JPGs) and run tools/make-textures.py (needs Pillow)");
+report("textures (surfaces, foliage, flowers and sky)", missing.textures, "restore public/textures from the project; regeneration uses the sources in CREDITS.md and tools/make-textures.py, tools/make-foliage.py and tools/make-birch-bark.py (see their headers)");
 report("whispered voices", missing.voices, "tools/make-whispers.py (Kokoro or eSpeak: see its header and CLAUDE.md); they are normally committed");
 report("recorded ambience (heartbeat, creak, wind, night bed)", missing.ambience, "tools/make-ambience.py (downloads CC0 sounds from OpenGameArt; needs numpy, scipy, ffmpeg and a network)");
 report("owner-supplied music and woodland beds", missing.music, "these came from the owner and cannot be regenerated: copy Good-Times-chosic.com_.mp3 and the two Ominous_woodland WAVs back and encode them with the ffmpeg commands in docs/laptop-setup.md");

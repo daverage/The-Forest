@@ -23,15 +23,17 @@ export function chooseFormat(formats: readonly string[], canPlayOgg: boolean): s
  * Fetch and decode one audio file. Some static hosts (the preview host among them) do not serve audio files in a way the
  * browser can use, so a base64 text copy (`<file>.b64.txt`, written by tools/package-artifact.mjs) is tried if the file itself fails.
  */
-export async function decodeAudioFile(ctx: BaseAudioContext, url: URL): Promise<AudioBuffer | null> {
+export async function decodeAudioFile(ctx: BaseAudioContext, url: URL, signal?: AbortSignal): Promise<AudioBuffer | null> {
+  if (signal?.aborted) return null;
   try {
-    const r = await fetch(url);
+    const r = await fetch(url, { signal });
     if (r.ok) return await ctx.decodeAudioData(await r.arrayBuffer());
   } catch {
     /* try the base64 copy */
   }
+  if (signal?.aborted) return null;
   try {
-    const r = await fetch(`${url.href}.b64.txt`);
+    const r = await fetch(`${url.href}.b64.txt`, { signal });
     if (!r.ok) return null;
     const bin = atob((await r.text()).trim());
     const bytes = new Uint8Array(bin.length);
@@ -66,25 +68,32 @@ export function formatOrder(formats: readonly string[], canPlayOgg: boolean): st
  * Fetch and decode the listed files, a few at a time. A file that is missing or won't decode in the preferred
  * format is tried in the other one; only if both fail does that line keep its synthesised whisper.
  */
-export async function loadRealVoices(ctx: BaseAudioContext, directoryUrl: string): Promise<Map<string, AudioBuffer>> {
+export async function loadRealVoices(ctx: BaseAudioContext, directoryUrl: string, progress: (completed: number, total: number) => void = () => {}, wanted: (lineId: string) => boolean = () => true, signal?: AbortSignal): Promise<Map<string, AudioBuffer>> {
   const found = new Map<string, AudioBuffer>();
   try {
-    const res = await fetch(new URL("manifest.json", directoryUrl));
+    if (signal?.aborted) return found;
+    const res = await fetch(new URL("manifest.json", directoryUrl), { signal });
     if (!res.ok) return found;
     const manifest = (await res.json()) as VoiceManifest;
     const canOgg = typeof document !== "undefined" && document.createElement("audio").canPlayType('audio/ogg; codecs="opus"') !== "";
     const order = formatOrder(manifest.formats ?? [], canOgg);
     if (order.length === 0) return found;
-    const queue = voiceFiles(manifest, order[0]).map((item) => ({ key: item.key, id: item.file.slice(0, item.file.lastIndexOf(".")) }));
+    const queue = voiceFiles(manifest, order[0]).filter(item => wanted(item.key.split(":")[0])).map((item) => ({ key: item.key, id: item.file.slice(0, item.file.lastIndexOf(".")) }));
+    const total = queue.length;
+    let completed = 0;
+    progress(completed, total);
     const worker = async () => {
       for (let item = queue.shift(); item; item = queue.shift()) {
+        if (signal?.aborted) return;
         for (const format of order) {
-          const buffer = await decodeAudioFile(ctx, new URL(`${item.id}.${format}`, directoryUrl));
+          if (signal?.aborted) return;
+          const buffer = await decodeAudioFile(ctx, new URL(`${item.id}.${format}`, directoryUrl), signal);
           if (buffer) {
             found.set(item.key, buffer);
             break;
           }
         }
+        progress(++completed, total);
       }
     };
     await Promise.all(Array.from({ length: 6 }, worker));

@@ -30,6 +30,10 @@ export function mountScreen(root: HTMLElement, content: HTMLElement, options: Sc
   const wrapper = document.createElement('div');
   wrapper.className = `page-shell page-${options.name}`;
   wrapper.dataset.screen = options.name;
+  wrapper.insertAdjacentHTML('beforeend', `<div class="page-masthead" aria-label="The Forest">
+    <span class="forest-mark" aria-hidden="true"><svg viewBox="0 0 32 32" fill="none"><path d="M16 5 8 17h5l-6 9h18l-6-9h5L16 5Zm0 21v4" /></svg></span>
+    <span>The Forest<span class="masthead-note">An experience by Andrzej &amp; Olivia</span></span>
+  </div>`);
   wrapper.append(content);
   wrapper.insertAdjacentHTML('beforeend', copyrightHtml());
   root.append(wrapper);

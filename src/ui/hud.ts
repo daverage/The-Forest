@@ -30,6 +30,8 @@ export interface HudHandlers {
   onStay: () => void;
   /** Show "Go to the light" in Pause (off in the anxiety-only mode, where there is no light to go to). */
   lightButton?: boolean;
+  /** Show the intensity choice in Pause (off in explore, which has nothing to make more or less intense). */
+  intensityChoice?: boolean;
   /** What aftercare should offer (credits) once the experience ends. */
   aftercare: () => AftercareOptions;
 }
@@ -47,6 +49,7 @@ export interface Hud {
   finish: () => void;
   /** A small, quiet line at the edge of the screen that fades by itself (the gentle check-in). Shows once only. */
   showCheckIn: () => void;
+  movementHint: (show: boolean, touch: boolean) => void;
 }
 
 export function createHud(root: HTMLElement, handlers: HudHandlers): Hud {
@@ -58,7 +61,7 @@ export function createHud(root: HTMLElement, handlers: HudHandlers): Hud {
   bar.className = "hud";
   bar.innerHTML = `
     <button type="button" id="pause-btn" class="hud-pause">Pause</button>
-    <button type="button" id="eject-btn" class="hud-eject">Eject</button>`;
+    <button type="button" id="eject-btn" class="hud-eject">Eject<span class="hud-exit-note">to a calm place</span></button>`;
   root.appendChild(bar);
 
   const menu = document.createElement("section");
@@ -66,8 +69,14 @@ export function createHud(root: HTMLElement, handlers: HudHandlers): Hud {
   menu.hidden = true;
   menu.setAttribute("aria-labelledby", "pause-title");
   menu.innerHTML = `
-    <h2 id="pause-title">Paused</h2>
-    <p>Take as long as you like.</p>
+    <header class="page-heading"><p class="eyebrow">There is no hurry</p><h2 id="pause-title">Paused</h2>
+    <p class="page-lead">Take as long as you like.</p></header>
+    <div class="actions pause-actions">
+      <button class="button-primary" type="button" id="resume-btn">Resume <span aria-hidden="true">→</span></button>
+      <button type="button" id="menu-light-btn" aria-describedby="menu-light-note">Open the way to the meadow</button>
+      <button type="button" id="menu-settings-btn">Settings</button>
+      <button type="button" id="menu-eject-btn">Eject to a calm place</button>
+    </div><p class="small" id="menu-light-note">The forest will begin to clear. You can walk out at your own pace.</p>
     <fieldset class="intensity">
       <legend>How intense it is</legend>
       <label><input type="radio" name="pause-intensity" value="gentle" /><span><strong>Gentle</strong></span></label>
@@ -77,12 +86,7 @@ export function createHud(root: HTMLElement, handlers: HudHandlers): Hud {
       <div id="pause-custom" hidden></div>
       <p class="small">A change takes effect within a couple of seconds.</p>
     </fieldset>
-    <div class="actions">
-      <button type="button" id="resume-btn">Resume</button>
-      <button type="button" id="menu-light-btn">Go to the light</button>
-      <button type="button" id="menu-settings-btn">Settings</button>
-      <button type="button" id="menu-eject-btn">Eject to a calm place</button>
-    </div>`;
+`;
   root.appendChild(menu);
 
   const customSlot = menu.querySelector<HTMLElement>("#pause-custom")!;
@@ -222,7 +226,21 @@ export function createHud(root: HTMLElement, handlers: HudHandlers): Hud {
     timers.push(window.setTimeout(() => note.remove(), 14000));
   };
 
-  if (handlers.lightButton === false) menu.querySelector<HTMLElement>("#menu-light-btn")!.hidden = true;
+  const movement = document.createElement("p");
+  movement.className = "movement-hint";
+  movement.setAttribute("role", "status");
+  movement.hidden = true;
+  bar.append(movement);
+  const movementHint = (show: boolean, touch: boolean) => {
+    if (movement.hidden === !show) return;
+    movement.textContent = touch ? "Hold on the forest to walk. Slide left or right to turn." : "Use ↑ or W to walk. Use ← and →, or A and D, to turn.";
+    movement.hidden = !show;
+  };
+  if (handlers.lightButton === false) {
+    menu.querySelector<HTMLElement>("#menu-light-btn")!.hidden = true;
+    menu.querySelector<HTMLElement>("#menu-light-note")!.hidden = true;
+  }
+  if (handlers.intensityChoice === false) menu.querySelector<HTMLElement>("fieldset.intensity")!.hidden = true;
 
-  return { pause, eject, dispose, showFinish, showCheckIn, finish: finishNow, showMenu: () => { menu.hidden = false; focusHeading(menu); } };
+  return { pause, eject, dispose, showFinish, showCheckIn, movementHint, finish: finishNow, showMenu: () => { menu.hidden = false; focusHeading(menu); } };
 }

@@ -52,3 +52,21 @@ describe("brightness", () => {
     expect(dim({ field: 1, light: 100 }).sky[2]).toBeCloseTo(full({ field: 1, light: 100 }).sky[2], 6);
   });
 });
+
+describe("explore's daylight", () => {
+  it("is brighter, clearer and more colourful than the journey's forest, with no grain, and never dimmed", () => {
+    const dusk = at({});
+    const day = at({ day: 1 });
+    expect(day.ambient).toBeGreaterThan(dusk.ambient);
+    expect(day.fogDensity).toBeLessThan(dusk.fogDensity);
+    expect(day.grade.saturation).toBeGreaterThan(0);
+    expect(day.grade.grain).toBe(0);
+    expect(at({ day: 1, brightness: 0.6 }).ambient).toBeCloseTo(day.ambient, 6);
+  });
+
+  it("still gives way to the meadow, which is the brightest place", () => {
+    const meadow = at({ day: 1, field: 1 });
+    expect(meadow.ambient).toBeCloseTo(at({ field: 1 }).ambient, 6);
+    expect(meadow.ambient).toBeGreaterThan(at({ day: 1 }).ambient);
+  });
+});

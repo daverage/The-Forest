@@ -40,9 +40,9 @@ describe("the feeling of being watched", () => {
     expect(helped).toBeLessThan(alone);
   });
 
-  it("uses all three kinds over a long visit, never the same one twice in a row", () => {
+  it("uses both kinds over a long visit (the watcher figure has its own rhythm), never the same one twice in a row", () => {
     const e = run(3000, { distress: 90, helped: 0, field: 0 }, 9);
-    expect(new Set(e.map((x) => x.kind)).size).toBe(3);
+    expect(new Set(e.map((x) => x.kind)).size).toBe(2);
     for (let i = 1; i < e.length; i++) expect(e[i].kind).not.toBe(e[i - 1].kind);
   });
 

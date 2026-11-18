@@ -1,16 +1,16 @@
 /**
  * The feeling of being watched (pure scheduler). Now and then, never often, and only while Distress is up and the player is alone
- * with it, one of three things happens, picked by the weights in tuning:
+ * with it, one of two things happens, picked by the weights in tuning:
  *  - "behind": a small sound a few metres away, outside the field of view (a leaf, a twig), that stops the moment the player turns to it,
- *  - "hush": the forest holds its breath for a couple of seconds,
- *  - "peripheral": a dark presence at the edge of the view that cannot be turned to.
- * Nothing here is a figure, a voice or a pursuer, and nothing comes closer. Each must be allowed by the EventPacer first.
+ *  - "hush": the forest holds its breath for a couple of seconds.
+ * The watcher (a figure in the distance, which follows) has its own rhythm, growing with Distress: visual/watcherDirector.ts.
+ * Each of these must be allowed by the EventPacer first.
  */
 import type { Tuning } from "../state/StateModel";
 import type { EventPacer } from "./pacer";
 import type { Rng } from "./rng";
 
-export type PresenceKind = "behind" | "hush" | "peripheral";
+export type PresenceKind = "behind" | "hush";
 
 export interface PresenceInput {
   distress: number;

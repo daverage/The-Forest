@@ -1,0 +1,90 @@
+{
+  "note": "Foliage cards made by tools/make-foliage.py from Poly Haven CC0 scans (fir_tree_01, pine_tree_01, tree_small_02, grass_medium_01, fern_02, shrub_03; wildflowers from dandelion_01, celandine_01, periwinkle_plant, flower_ursinia, flower_gazania, flower_empodium)",
+  "cards": {
+    "fir-branch": {
+      "file": "fir-branch.webp",
+      "mean": [
+        0.2634,
+        0.3125,
+        0.1492
+      ],
+      "size": [
+        512,
+        256
+      ]
+    },
+    "pine-branch": {
+      "file": "pine-branch.webp",
+      "mean": [
+        0.3067,
+        0.2983,
+        0.195
+      ],
+      "size": [
+        512,
+        256
+      ]
+    },
+    "leaf-clump": {
+      "file": "leaf-clump.webp",
+      "mean": [
+        0.269,
+        0.3723,
+        0.2188
+      ],
+      "size": [
+        512,
+        512
+      ]
+    },
+    "shrub-clump": {
+      "file": "shrub-clump.webp",
+      "mean": [
+        0.4039,
+        0.4876,
+        0.1278
+      ],
+      "size": [
+        512,
+        512
+      ]
+    },
+    "grass-tuft": {
+      "file": "grass-tuft.webp",
+      "mean": [
+        0.2828,
+        0.3022,
+        0.1465
+      ],
+      "size": [
+        512,
+        256
+      ]
+    },
+    "fern-fronds": {
+      "file": "fern-fronds.webp",
+      "mean": [
+        0.2896,
+        0.3519,
+        0.132
+      ],
+      "size": [
+        512,
+        512
+      ]
+    },
+    "wildflowers": {
+      "file": "wildflowers.webp",
+      "mean": [
+        0.4804,
+        0.4055,
+        0.1432
+      ],
+      "size": [
+        2048,
+        512
+      ],
+      "cells": 8
+    }
+  }
+}

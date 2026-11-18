@@ -7,7 +7,9 @@ records every source and cut. Run again after editing cuts to audition.
 """
 import array
 import json
+import math
 import subprocess
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -37,9 +39,27 @@ def cuts(p, seconds, count):
 sources_config = json.loads((ROOT / 'tools/supplied-audio-sources.json').read_text())
 effects_enabled = (sources_config['effects']['generatedDuringPaidSubscription'] is True or sources_config['effects'].get('nonCommercialReleaseConfirmed') is True)
 records = []
+# Music (Pixabay Content License): the meadow and explore playlist. Stem -> source filename prefix in RAW.
+MUSIC = [('happy-guitar','andriig-happy'),('classical-piano','andriih-classical'),
+         ('calm-guitar-1','litesaturation-calm-guitar-music-free'),('calm-guitar-2','litesaturation-calm-guitar-no-copyright'),
+         ('calm-guitar-3','litesaturation-calm-guitar-background-music'),('calm-1','leberch-calm-589656'),('calm-2','leberch-calm-calm-music')]
+MUSIC_STEMS = [stem for stem,_ in MUSIC]
 
-def encode(stem, sources, seconds=None, start=0, crossfade=0, prepared=False, stereo=False):
-    if stem not in ["happy-guitar", "classical-piano"] and not effects_enabled:
+def make_seamless(temp, seconds, stereo):
+    """Blend the last `seconds` into the first and drop them, so the file loops with no seam (for a looping bed, e.g. the brook)."""
+    ch = 2 if stereo else 1
+    a = array.array('f', run(['-i', str(temp), '-f', 'f32le', '-ac', str(ch), '-ar', str(SR), '-']).stdout)
+    frames = int(seconds * SR)
+    L = frames * ch
+    n = len(a) - L
+    for i in range(L):
+        k = (i // ch) / frames
+        a[i] = a[i] * math.sin(k * math.pi / 2) + a[n + i] * math.cos(k * math.pi / 2)
+    del a[n:]
+    subprocess.run(['ffmpeg', '-nostdin', '-hide_banner', '-y', '-f', 'f32le', '-ar', str(SR), '-ac', str(ch), '-i', '-', str(temp)], input=a.tobytes(), capture_output=True, check=True)
+
+def encode(stem, sources, seconds=None, start=0, crossfade=0, prepared=False, stereo=False, loop=0):
+    if stem not in MUSIC_STEMS and not effects_enabled:
         prepared = True
     dest = PREPARED if prepared else OUT
     dest.mkdir(parents=True, exist_ok=True)
@@ -56,6 +76,8 @@ def encode(stem, sources, seconds=None, start=0, crossfade=0, prepared=False, st
     else:
         trim = ['-ss', str(start)] + (['-t', str(seconds)] if seconds else [])
         run([*inputs, *trim, '-ac', '2' if stereo else '1', '-ar', str(SR), str(temp)])
+    if loop:
+        make_seamless(temp, loop, stereo)
     n=duration(temp)
     fade = f'afade=t=in:d=0.015,afade=t=out:st={max(0,n-0.06)}:d=0.06,' if seconds else ''
     measured=run(['-i',str(temp),'-af',fade+'loudnorm=I=-23:TP=-2:LRA=11:print_format=json','-f','null','-']).stderr.decode()
@@ -80,6 +102,35 @@ def encode(stem, sources, seconds=None, start=0, crossfade=0, prepared=False, st
 
 def group(prefix): return sorted(RAW.glob(prefix+'*.wav'))
 
+def write_manifest(all_records):
+    (OUT/'manifest.json').write_text(json.dumps({'enabled':effects_enabled,'formats':['ogg','mp4'],'files':{r['stem']:r['stem'] for r in all_records if not r['preparedOnly'] and r['stem'] not in [*MUSIC_STEMS,'meadow-bed']},'records':all_records},indent=2)+'\n')
+
+def water():
+    # The brook in explore (2026-11-13): the owner's "gentle water flowing" take (preferred to the earlier four "gentle sound of
+    # water" takes), made into a seamless loop.
+    encode('water-brook', sorted(RAW.glob('gentle_water_flowing*.wav'))[:1], loop=2.5)
+    # Wading through it (2026-11-13): one take with two steps in shallow water, cut into one file per step.
+    for i, (start, length) in enumerate([(0.0, 0.72), (0.93, 0.8)]):
+        for p in sorted(RAW.glob('footsteps_in_shallow*.wav'))[:1]:
+            encode(f'step-water-{i}', [p], length, start)
+
+if '--water' in sys.argv:
+    water()
+    old = json.loads((OUT/'manifest.json').read_text())['records']
+    fresh = {r['stem'] for r in records}
+    write_manifest([r for r in old if r['stem'] not in fresh] + records)
+    sys.exit(0)
+
+if '--music' in sys.argv:
+    # Music only (new tracks added later): the effects stay as they are, their manifest records are kept.
+    for stem,name in MUSIC:
+        if not (OUT/(stem+'.ogg')).exists() or '--all-music' in sys.argv:
+            encode(stem,list(RAW.glob(name+'*.mp3')),stereo=True)
+    old = json.loads((OUT/'manifest.json').read_text())['records']
+    fresh = {r['stem'] for r in records}
+    write_manifest([r for r in old if r['stem'] not in fresh] + records)
+    sys.exit(0)
+
 for surface in ['leaves','grass']:
     for i,p in enumerate(group('Footsteps_on_'+surface)):
         for j,start in enumerate(cuts(p,0.55,2)):
@@ -90,9 +141,13 @@ for i,p in enumerate(group('Individual_bird')):
 encode('wind',[*group('Wind_in_branches')[:2]],crossfade=3)
 encode('dark-strings',[*group('Dark_pad')[:2]],crossfade=3)
 encode('meadow-bed',group('60_s_or_more'),crossfade=3,stereo=True)
-for prefix,stem in [('Held_breath','breath'),('Swallow,','rustle'),('Faint_high','ring')]:
+# Breathing is the watcher's (2026-11-11); swallow/clothing and ringing are still prepared only.
+for i,p in enumerate(group('Held_breath')):
+    encode(f'breath-{i}',[p])
+for prefix,stem in [('Swallow,','rustle'),('Faint_high','ring')]:
     for i,p in enumerate(group(prefix)):
         encode(f'{stem}-{i}',[p],prepared=True)
-for stem,name in [('happy-guitar','andriig-happy'),('classical-piano','andriih-classical')]:
+for stem,name in MUSIC:
     encode(stem,list(RAW.glob(name+'*.mp3')),stereo=True)
-(OUT/'manifest.json').write_text(json.dumps({'enabled':effects_enabled,'formats':['ogg','mp4'],'files':{r['stem']:r['stem'] for r in records if not r['preparedOnly'] and r['stem'] not in ['happy-guitar','classical-piano','meadow-bed']},'records':records},indent=2)+'\n')
+water()
+write_manifest(records)

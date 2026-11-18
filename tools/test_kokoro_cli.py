@@ -26,12 +26,12 @@ class KokoroCliTests(unittest.TestCase):
     def test_preview_lines_map_to_the_integrated_runtime_bank(self):
         drafts=json.loads((cli.ROOT/'docs/voice-lines-draft.json').read_text())
         runtime=json.loads((cli.ROOT/'src/audio/voiceLines.json').read_text())
-        self.assertEqual(len(drafts),63)
-        self.assertEqual(len({x['id'] for x in drafts}),63)
-        self.assertEqual(len({x['text'] for x in drafts}),63)
-        self.assertEqual(len(runtime),81)
+        self.assertEqual(len(drafts),58)
+        self.assertEqual(len({x['id'] for x in drafts}),58)
+        self.assertEqual(len({x['text'] for x in drafts}),58)
+        self.assertEqual(len(runtime),75)
         by_text={x['text']:x for x in runtime}
-        self.assertEqual(len(by_text),81)
+        self.assertEqual(len(by_text),75)
         for line in drafts:
             self.assertEqual(by_text[line['text']]['theme'],line['theme'])
             self.assertEqual(by_text[line['text']]['level'],line['level'])

@@ -33,3 +33,43 @@ it("a load completing after eject never starts playback", async () => {
   expect(s.play).not.toHaveBeenCalled();
   expect(s.dispose).toHaveBeenCalledOnce();
 });
+
+it("prepares the next recording before the crossfade without playing it early or decoding a third", async () => {
+  const a = sound(), b = sound(), c = sound();
+  const load = vi.fn().mockResolvedValueOnce({ sound: a, duration: 20, gain: .7 }).mockResolvedValueOnce({ sound: b, duration: 20 }).mockResolvedValueOnce({ sound: c, duration: 20 });
+  const p = new RecordedPlaylist(3, 4, load, 0, 6);
+  p.update(.1, 1); await flush();
+  p.update(10, 1); await flush();
+  expect(load).toHaveBeenCalledTimes(2);
+  expect(b.play).not.toHaveBeenCalled();
+  p.update(6, 1);
+  expect(b.play).toHaveBeenCalledOnce();
+  p.update(2, 1); await flush();
+  expect(a.volume).toBeLessThanOrEqual(.7);
+  expect(load).toHaveBeenCalledTimes(2);
+  p.dispose();
+});
+
+it("releases a prefetched recording when leaving before the next track starts", async () => {
+  const a = sound(), b = sound();
+  const load = vi.fn().mockResolvedValueOnce({ sound: a, duration: 20 }).mockResolvedValueOnce({ sound: b, duration: 20 });
+  const p = new RecordedPlaylist(2, 4, load, 0, 6);
+  p.update(.1, 1); await flush(); p.update(10, 1); await flush();
+  p.dispose();
+  expect(b.play).not.toHaveBeenCalled();
+  expect(b.dispose).toHaveBeenCalledOnce();
+});
+
+it("uses the audio clock after a pause or slow frames, so an ended recording cannot leave a long silent gap", async () => {
+  const a = sound(), b = sound();
+  let now = 0;
+  const load = vi.fn().mockResolvedValueOnce({ sound: a, duration: 20 }).mockResolvedValueOnce({ sound: b, duration: 20 });
+  const p = new RecordedPlaylist(2, 4, load, 0, 6, () => now);
+  p.update(.1, 1); await flush();
+  now = 10; p.update(.1, 1); await flush();
+  expect(b.play).not.toHaveBeenCalled();
+  now = 40; p.update(.1, 1);
+  expect(a.dispose).toHaveBeenCalledOnce();
+  expect(b.play).toHaveBeenCalledOnce();
+  p.dispose();
+});

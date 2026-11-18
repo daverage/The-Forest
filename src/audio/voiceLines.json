@@ -1,8 +1,8 @@
 [
   {
-    "id": "doubt-1-01",
+    "id": "doubt-2-01",
     "theme": "doubt",
-    "level": 1,
+    "level": 2,
     "text": "You're making it all up."
   },
   {
@@ -12,15 +12,9 @@
     "text": "Are you sure?"
   },
   {
-    "id": "doubt-1-03",
+    "id": "doubt-2-02",
     "theme": "doubt",
-    "level": 1,
-    "text": "Check again."
-  },
-  {
-    "id": "doubt-1-04",
-    "theme": "doubt",
-    "level": 1,
+    "level": 2,
     "text": "You're a liar."
   },
   {
@@ -106,24 +100,6 @@
     "theme": "hopelessness",
     "level": 3,
     "text": "It will always be like this."
-  },
-  {
-    "id": "doubt-1-05",
-    "theme": "doubt",
-    "level": 1,
-    "text": "Did you lock it?"
-  },
-  {
-    "id": "doubt-1-06",
-    "theme": "doubt",
-    "level": 1,
-    "text": "You didn't check properly."
-  },
-  {
-    "id": "doubt-1-07",
-    "theme": "doubt",
-    "level": 1,
-    "text": "Just once more."
   },
   {
     "id": "doubt-1-08",
@@ -282,12 +258,6 @@
     "text": "Everyone can see."
   },
   {
-    "id": "doubt-1-10",
-    "theme": "doubt",
-    "level": 1,
-    "text": "Did you turn it off?"
-  },
-  {
     "id": "doubt-1-11",
     "theme": "doubt",
     "level": 1,
@@ -298,12 +268,6 @@
     "theme": "whatif",
     "level": 1,
     "text": "What if it was you?"
-  },
-  {
-    "id": "doubt-1-12",
-    "theme": "doubt",
-    "level": 1,
-    "text": "Check once more."
   },
   {
     "id": "whatif-1-09",

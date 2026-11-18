@@ -73,6 +73,7 @@ export class VoiceDirector {
     /** Length in seconds of a line's audio (from the real buffer, or an estimate). */
     private readonly lineDuration: (line: VoiceLine, wet: boolean) => number,
     private readonly lines: readonly VoiceLine[] = VOICE_LINES,
+    private readonly lineReady: (line: VoiceLine) => boolean = () => true,
   ) {}
 
   setIntensity(settings: IntensitySettings): Emitter[] {
@@ -119,7 +120,8 @@ export class VoiceDirector {
   /** Base spacing between starts; early phrases also reserve silence after their words. */
   gapSeconds(distress: number): number {
     const v = this.tuning.voices;
-    return lerp(v.gapMaxSeconds, v.gapMinSeconds, clamp01(distress / 100));
+    // Eased: the gap stays long through the early, milder Distress and closes mostly towards the peak.
+    return lerp(v.gapMaxSeconds, v.gapMinSeconds, clamp01(distress / 100) ** v.gapCurve);
   }
 
   /**
@@ -141,6 +143,9 @@ export class VoiceDirector {
         e.angle = e.slide.from + wrapAngle(e.slide.to - e.slide.from) * eased;
         if (k >= 1) e.slide = null;
       } else {
+        // Drift slowly, but turn back at the edge of the arc behind: a voice never wanders into view by itself.
+        const rel = wrapAngle(e.angle - listener.yaw);
+        if (Math.abs(rel) < this.tuning.voices.behindMinDeg * DEG && Math.sign(rel) * e.driftRate < 0) e.driftRate = -e.driftRate;
         e.angle += e.driftRate * dt;
       }
       if (e.age >= e.duration) {
@@ -160,13 +165,15 @@ export class VoiceDirector {
       if (e) {
         spawned.push(e);
         const wanted = this.targetVoices(distress, reduction);
+        const overlapFrom = this.intensity.voiceOverlapFromDistress ?? this.tuning.voices.overlapFromDistress;
         const ordinary = (this.gapSeconds(distress) / wanted) * (0.85 + 0.3 * this.rng());
         // Short real phrases must overlap too. Counting long padded buffers in tests hid serial playback.
         const packed = e.duration / wanted * this.tuning.voices.overlapFillRatio;
         this.spawnTimer = this.murmur
           ? lerp(this.tuning.voices.murmurGapMin, this.tuning.voices.murmurGapMax, this.rng())
-          : wanted > 1 && distress >= (this.intensity.voiceOverlapFromDistress ?? this.tuning.voices.overlapFromDistress)
-            ? Math.max(this.tuning.voices.minStartGapSeconds, Math.min(ordinary, packed))
+          : wanted > 1 && distress >= overlapFrom
+            ? // Overlap eases in: spacing closes from the ordinary gap to the packed one over overlapRampDistress, never all at once.
+              Math.max(this.tuning.voices.minStartGapSeconds, lerp(ordinary, Math.min(ordinary, packed), clamp01((distress - overlapFrom) / this.tuning.voices.overlapRampDistress)))
             : Math.max(ordinary, e.duration + this.tuning.voices.quietBetweenSeconds);
       }
     }
@@ -192,7 +199,8 @@ export class VoiceDirector {
     if (!line) return null;
     const v = this.tuning.voices;
     const t = clamp01(distress / 100);
-    const shoulder = this.rng() < v.shoulderChance;
+    // Never right at the ear while the dread is still building.
+    const shoulder = distress >= v.shoulderFromDistress && this.rng() < v.shoulderChance;
 
     let rel: number;
     let distance: number;
@@ -253,7 +261,7 @@ export class VoiceDirector {
     const maxLevel = distress >= v.level3Distress ? 3 : distress >= v.level2Distress ? 2 : 1;
     const active = new Set(this.emitters.map((e) => e.line.id));
     const allowed = this.lines.filter(
-      (l) => l.level <= maxLevel && this.intensity.voiceThemes.includes(l.theme) && !active.has(l.id),
+      (l) => l.level <= maxLevel && this.intensity.voiceThemes.includes(l.theme) && !active.has(l.id) && this.lineReady(l),
     );
     if (allowed.length === 0) return null;
 

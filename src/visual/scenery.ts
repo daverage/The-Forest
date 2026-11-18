@@ -24,8 +24,12 @@ import type { Tuning } from "../state/StateModel";
 import { FlapPlugin, WindPlugin, windState } from "./wind";
 import { speciesAt, treeLook, type Cover, type Species, type Tuft } from "../world/scatter";
 import type { Flower, Tree } from "../world/tiles";
-import flowerData from "./flowerData.json";
+import { importGlb } from "./loadGlb";
+import { AtlasCellPlugin, VegetationBudgetPlugin, bushPlant, cardMaterial, cardTint, coniferCrown, fernPlant, flowerCards, grassTuft, leafyCrown, seedOf, WILDFLOWER_CELLS, type CardName } from "./foliage";
+import { meadowPatch, plantRank, withinPlantBudget, type PlantBudget } from "./vegetation";
 import butterflyData from "./butterflyData.json";
+import { hillSurface } from "./hills";
+import { treeSurface } from "./treeSurface";
 
 type Rgb = readonly number[];
 const tint = (c: Rgb, k: number, v: number): number[] => {
@@ -70,20 +74,6 @@ const treeAt = (x: number, z: number, sx: number, sy: number, sz: number, spin: 
     .multiply(Matrix.RotationYawPitchRoll(spin, leanX, leanZ))
     .multiply(Matrix.Translation(x, 0, z));
 
-/** Stacked cones from `start` upwards, merged into one mesh (a conifer's crown). */
-function coneStack(scene: Scene, name: string, o: { start: number; tiers: number; tierHeight: number; step: number; radius: number; taper: number; tess?: number }): Mesh {
-  const parts: Mesh[] = [];
-  for (let i = 0; i < o.tiers; i++) {
-    const r = o.radius * (1 - o.taper * i);
-    const cone = CreateCylinder(`${name}${i}`, { height: o.tierHeight, diameterBottom: r * 2, diameterTop: 0, tessellation: o.tess ?? 9 }, scene);
-    cone.position.y = o.start + i * o.step + o.tierHeight / 2;
-    parts.push(cone);
-  }
-  const merged = Mesh.MergeMeshes(parts, true, true) as Mesh;
-  merged.name = name;
-  return merged;
-}
-
 function litMaterial(scene: Scene, name: string): StandardMaterial {
   const m = new StandardMaterial(name, scene);
   m.diffuseColor = Color3.White(); // the colour comes from each instance
@@ -124,7 +114,8 @@ function groundTexture(scene: Scene, size: number): DynamicTexture {
 }
 
 /** The sky, painted relative to the horizon colour (white at the horizon, bluer and darker overhead, a few soft clouds). */
-function skyTexture(scene: Scene, horizon: Rgb, zenithTint: Rgb): DynamicTexture {
+/** `quick`: the blue rises quickly above the horizon (explore's clear day). `clouds`: how strongly the clouds are painted (1 = the meadow's). */
+function skyTexture(scene: Scene, horizon: Rgb, zenithTint: Rgb, quick = false, clouds = 1): DynamicTexture {
   const w = 1024;
   const h = 512;
   const tex = new DynamicTexture("skyTex", { width: w, height: h }, scene, true);
@@ -134,6 +125,11 @@ function skyTexture(scene: Scene, horizon: Rgb, zenithTint: Rgb): DynamicTexture
   const css = (c: readonly number[]) => `rgb(${c.map((v) => Math.round(Math.min(1, v) * 255)).join(",")})`;
   const z = css(horizon.map((c, i) => c * zenithTint[i]));
   grad.addColorStop(0, z);
+  if (quick) {
+    const mid = css(horizon.map((c, i) => c * (0.3 + 0.7 * zenithTint[i])));
+    grad.addColorStop(0.42, mid);
+    grad.addColorStop(0.58, mid);
+  }
   grad.addColorStop(0.5, css(horizon));
   grad.addColorStop(1, z);
   ctx.fillStyle = grad;
@@ -146,7 +142,7 @@ function skyTexture(scene: Scene, horizon: Rgb, zenithTint: Rgb): DynamicTexture
     for (const flip of [false, true]) {
       const y = flip ? h - cy : cy;
       for (let k = 0; k < 9; k++) {
-        ctx.fillStyle = `rgba(255,255,255,${0.05 + rnd() * 0.08})`;
+        ctx.fillStyle = `rgba(255,255,255,${Math.min(1, (0.05 + rnd() * 0.08) * clouds)})`;
         const px = cx + (rnd() - 0.5) * 140;
         const py = y + (rnd() - 0.5) * 16;
         const rx = 48 + rnd() * 80;
@@ -226,15 +222,15 @@ export class Scenery {
   private readonly sunDiscMat: StandardMaterial;
   private readonly trunks: Instanced;
   private readonly birchTrunks: Instanced;
+  private readonly beechTrunks: Instanced;
+  private readonly beechMat: StandardMaterial;
   private readonly shadows: Instanced;
-  private readonly roots: Instanced;
   private readonly stumps: Instanced;
   private readonly crownShadows: Instanced;
   private readonly shadowMat: StandardMaterial;
   private readonly crownShadowMat: StandardMaterial;
   private readonly shafts: Instanced;
   private playerX = 0;
-  private flowerCuts: number[] = [];
   private butterflies!: Flock;
   private birds!: Flock;
   private butterflyState: Array<{ ax: number; az: number; h: number; phase: number; speed: number; vis: number; here: boolean }> = [];
@@ -248,16 +244,33 @@ export class Scenery {
   private readonly birchMat: StandardMaterial;
   readonly moon: DirectionalLight;
   /** Average colour of each photographic texture once loaded (so tints keep the mood colour), else null. */
-  private means: { ground: number[] | null; meadow: number[] | null; bark: number[] | null; birch: number[] | null } = { ground: null, meadow: null, bark: null, birch: null };
+  private means: { ground: number[] | null; meadow: number[] | null; bark: number[] | null; birch: number[] | null; beech: number[] | null } = { ground: null, meadow: null, bark: null, birch: null, beech: null };
   private lastTrees: { near: readonly Tree[]; far: readonly Tree[] } = { near: [], far: [] };
   private lastField = 0;
   private lastGround: Rgb = [0.2, 0.2, 0.2];
-  private readonly crownMeshes: Record<"spruce" | "fir" | "pine" | "birch" | "snag", Instanced>;
+  private readonly crownMeshes: Record<Species, Instanced>;
+  /** How common each kind of tree is (explore has its own, with more broadleaves). */
+  species: Partial<Record<Species, number>>;
   private readonly ferns: Instanced;
+  private readonly bushes: Instanced;
+  private readonly mushroomCaps: Instanced;
+  private readonly mushroomStems: Instanced;
+  /** 0–1: explore's daylight (the sun shines in the forest, no moon). */
+  private day = 0;
+  private pathMesh: Mesh | null = null;
+  private readonly scene: Scene;
   private readonly rocks: Instanced;
   private readonly logs: Instanced;
+  /**
+   * Photo-scanned rocks, stumps and fallen trunks (Poly Haven CC0, simplified by tools/make-scans.mjs), once loaded (loadScans):
+   * they then take the place of the built rocks, stumps and logs. Several shapes of rock and stump, so no two neighbours match.
+   */
+  private scans: { rocks: Instanced[]; stumps: Instanced[]; logs: Instanced[] } | null = null;
+  private lastCover: readonly Cover[] = [];
+  /** The sky photo has loaded and is on the dome (the painted day sky then never replaces it). */
+  private skyPhotoLoaded = false;
   private readonly grass: Instanced;
-  private readonly flowers: Instanced[];
+  private readonly flowers: Instanced;
   private readonly hills: Mesh;
   private readonly farHills: Mesh;
   private readonly farHillsMat: StandardMaterial;
@@ -267,11 +280,24 @@ export class Scenery {
   private readonly motes: ParticleSystem;
   private readonly moteAnchor = new Vector3();
   private readonly period: number;
+  private readonly groundBudget: PlantBudget;
+  private readonly crownBudget: PlantBudget;
+  private qualityLevel = 0;
+  private qualityElapsed = Infinity;
+  private qualityFrom: { density: number; distance: number; crownDensity: number; crownDistance: number };
+  private lastGrass: readonly Tuft[] = [];
+  private lastFlowers: readonly Flower[] = [];
 
   constructor(scene: Scene, private readonly tuning: Tuning) {
     const w = tuning.world;
     const sc = tuning.scenery;
     this.period = sc.groundTexturePeriod;
+    this.species = sc.species;
+    this.scene = scene;
+    const q = tuning.quality;
+    this.groundBudget = { density: q.grassDensity[0], distance: q.grassDistance[0], fade: q.plantFadeMetres, band: q.plantDensityBand, x: 0, z: 0 };
+    this.crownBudget = { ...this.groundBudget, density: q.crownDensity[0], distance: q.crownDetailDistance[0] };
+    this.qualityFrom = { density: this.groundBudget.density, distance: this.groundBudget.distance, crownDensity: this.crownBudget.density, crownDistance: this.crownBudget.distance };
 
     // Ground: a big plane that follows the player in whole texture periods, so the pattern stays put.
     this.groundMat = new StandardMaterial("ground", scene);
@@ -292,20 +318,48 @@ export class Scenery {
     this.meadow.position.y = 0.02;
     this.meadow.material = this.meadowMat;
     this.meadow.isPickable = false;
+    this.meadow.alphaIndex = 4; // after the sky (1 to 3), before explore's paths (5)
     this.meadow.setEnabled(false);
 
-    // Trunks (tapered) and conifer crowns (stacked cones, merged into one mesh).
-    const trunkMesh = CreateCylinder("trunk", { height: w.trunkHeight, diameterBottom: w.trunkRadius * 2, diameterTop: w.trunkRadius * 2 * sc.trunkTopRatio, tessellation: 8 }, scene);
+    // A single stem and root surface avoids mismatched bark scale, collars and joins at ground level.
+    const stem = (name: string) => {
+      const mesh = new Mesh(name, scene);
+      const surface = treeSurface(w.trunkHeight, w.trunkRadius, sc.trunkTopRatio, sc.roots);
+      const data = new VertexData();
+      data.positions = surface.positions;
+      data.indices = surface.indices;
+      data.uvs = surface.uvs;
+      const normals: number[] = [];
+      VertexData.ComputeNormals(surface.positions, surface.indices, normals);
+      // The duplicated UV seam needs matching normals as well as matching positions.
+      const stride = sc.roots.segments + 1;
+      for (let i = 0; i < surface.sideVertexCount; i += stride) {
+        const first = i * 3, last = (i + sc.roots.segments) * 3;
+        const normal = new Vector3(normals[first] + normals[last], normals[first + 1] + normals[last + 1], normals[first + 2] + normals[last + 2]).normalize();
+        normal.toArray(normals, first);
+        normal.toArray(normals, last);
+      }
+      data.normals = normals;
+      data.applyToMesh(mesh);
+      return mesh;
+    };
+    const trunkMesh = stem("trunk");
     this.barkMat = litMaterial(scene, "bark");
     new WindPlugin(this.barkMat, sc.wind.treeAmount, sc.wind.treeSpeed, true);
     trunkMesh.material = this.barkMat;
     this.trunks = new Instanced(trunkMesh);
     // A separate mesh, not a clone: clones share geometry, and thin-instance colours then get mixed up.
-    const birchMesh = CreateCylinder("birchTrunk", { height: w.trunkHeight, diameterBottom: w.trunkRadius * 2, diameterTop: w.trunkRadius * 2 * sc.trunkTopRatio, tessellation: 8 }, scene);
+    const birchMesh = stem("birchTrunk");
     this.birchMat = litMaterial(scene, "birchBark");
     new WindPlugin(this.birchMat, sc.wind.treeAmount, sc.wind.treeSpeed, true);
     birchMesh.material = this.birchMat;
     this.birchTrunks = new Instanced(birchMesh);
+    // Beech: smooth grey-green bark (its own mesh and material; a clone would mix up the instance colours).
+    const beechMesh = stem("beechTrunk");
+    this.beechMat = litMaterial(scene, "beechBark");
+    new WindPlugin(this.beechMat, sc.wind.treeAmount, sc.wind.treeSpeed, true);
+    beechMesh.material = this.beechMat;
+    this.beechTrunks = new Instanced(beechMesh);
 
     // Soft contact shadows under every tree: a dark radial gradient on a flat disc just above the ground.
     const softDisc = (name: string, alpha: number, radius: number) => {
@@ -382,24 +436,6 @@ export class Scenery {
     this.shafts = new Instanced(shaftMesh);
     shaftMesh.setEnabled(false);
 
-    // Root flares: low, splayed roots at the foot of every trunk, so trees grip the ground instead of poking out of it.
-    const rootParts: Mesh[] = [];
-    for (let i = 0; i < sc.roots.count; i++) {
-      const root = CreateCylinder(`root${i}`, { height: sc.roots.length, diameterBottom: sc.roots.radius, diameterTop: 0.02, tessellation: 5 }, scene);
-      root.bakeTransformIntoVertices(Matrix.Translation(0, sc.roots.length / 2, 0));
-      root.rotation.z = 1.4 - 0.12 * (i % 2); // lying almost flat, rising a little to the trunk
-      root.rotation.y = (i / sc.roots.count) * Math.PI * 2 + i * 0.7;
-      root.scaling.y = 0.8 + 0.4 * ((i * 5) % 3) / 2;
-      root.bakeCurrentTransformIntoVertices();
-      rootParts.push(root);
-    }
-    const flare = CreateCylinder("flare", { height: sc.roots.height, diameterBottom: sc.roots.radius * 3.2, diameterTop: sc.roots.radius * 1.4, tessellation: 7 }, scene);
-    flare.bakeTransformIntoVertices(Matrix.Translation(0, sc.roots.height / 2 - 0.05, 0));
-    rootParts.push(flare);
-    const rootMesh = Mesh.MergeMeshes(rootParts, true, true) as Mesh;
-    rootMesh.name = "roots";
-    rootMesh.material = litMaterial(scene, "roots");
-    this.roots = new Instanced(rootMesh);
     // Broken stumps: a short, jagged trunk with a splintered top.
     const stumpMesh = CreateCylinder("stump", { height: 1.1, diameterBottom: 0.95, diameterTop: 0.55, tessellation: 6 }, scene);
     stumpMesh.bakeTransformIntoVertices(Matrix.Translation(0, 0.55, 0));
@@ -418,29 +454,24 @@ export class Scenery {
       new WindPlugin(m, sc.wind.treeAmount, sc.wind.treeSpeed, true);
       return m;
     };
-    const fir = coneStack(scene, "firCrown", { start: sc.crownStartHeight, tiers: sc.crownTiers, tierHeight: sc.crownTierHeight, step: sc.crownTierStep, radius: sc.crownRadius, taper: sc.crownRadiusTaper });
-    fir.material = crownMat("firNeedles");
-    const spruce = coneStack(scene, "spruceCrown", { ...sc.spruce, start: sc.spruce.start, tierHeight: sc.spruce.tierHeight, step: sc.spruce.step, tess: 8 });
-    spruce.material = crownMat("spruceNeedles");
-    // A pine: bare trunk, then a wide, flat, umbrella-like top.
-    const pine = coneStack(scene, "pineCrown", { start: sc.pine.crownStart, tiers: sc.pine.tiers, tierHeight: sc.pine.tierHeight, step: sc.pine.step, radius: sc.pine.radius, taper: sc.pine.taper, tess: 10 });
-    pine.material = crownMat("pineNeedles");
-    // A birch: pale and bare in the upper trunk, with thin branches reaching out and up (the round leaf balls it once had
-    // looked out of place against everything else in the forest).
-    const twigs: Mesh[] = [];
-    for (let i = 0; i < sc.birchBranches.count; i++) {
-      const len = sc.birchBranches.length * (1 - 0.06 * i);
-      const twig = CreateCylinder(`twig${i}`, { height: len, diameterBottom: 0.07, diameterTop: 0.01, tessellation: 4 }, scene);
-      twig.bakeTransformIntoVertices(Matrix.Translation(0, len / 2, 0));
-      twig.rotation.z = (i % 2 ? -1 : 1) * (0.55 + 0.07 * (i % 4)); // angled upward, like a birch
-      twig.rotation.y = i * 2.1;
-      twig.position.y = sc.birchBranches.start + i * sc.birchBranches.step;
-      twig.bakeCurrentTransformIntoVertices();
-      twigs.push(twig);
-    }
-    const birchCrown = Mesh.MergeMeshes(twigs, true, true) as Mesh;
-    birchCrown.name = "birchCrown";
-    birchCrown.material = crownMat("birchBranches");
+    // Conifers and broadleaves are photo cards (visual/foliage.ts, textures from tools/make-foliage.py): branch sprays for fir,
+    // spruce and pine, leafy clumps for oak, beech and birch. Each keeps its old silhouette (height, spread) and tuned colour.
+    const cardCrownMat = (name: string, card: CardName) => {
+      const m = cardMaterial(scene, name, card);
+      new WindPlugin(m, sc.wind.treeAmount, sc.wind.treeSpeed, true);
+      return m;
+    };
+    const fc = sc.foliage;
+    const fir = coniferCrown(scene, "firCrown", { ...fc.fir, seed: seedOf("fir") });
+    fir.material = cardCrownMat("firNeedles", "fir-branch");
+    const spruce = coniferCrown(scene, "spruceCrown", { ...fc.spruce, seed: seedOf("spruce") });
+    spruce.material = cardCrownMat("spruceNeedles", "fir-branch");
+    // A pine: bare trunk, then a wide, flat top of long-needled sprays.
+    const pine = coniferCrown(scene, "pineCrown", { ...fc.pine, seed: seedOf("pine") });
+    pine.material = cardCrownMat("pineNeedles", "pine-branch");
+    // A birch: a light, open crown of small leafy clumps high on the pale trunk.
+    const birchCrown = leafyCrown(scene, "birchCrown", { ...fc.birch, seed: seedOf("birch") });
+    birchCrown.material = cardCrownMat("birchLeaves", "leaf-clump");
     // A dead tree: a few bare branches sticking out of the upper trunk.
     const sticks: Mesh[] = [];
     for (let i = 0; i < sc.snag.branches; i++) {
@@ -455,23 +486,16 @@ export class Scenery {
     const snagCrown = Mesh.MergeMeshes(sticks, true, true) as Mesh;
     snagCrown.name = "snagBranches";
     snagCrown.material = crownMat("snagBranches");
-    this.crownMeshes = { fir: new Instanced(fir), spruce: new Instanced(spruce), pine: new Instanced(pine), birch: new Instanced(birchCrown), snag: new Instanced(snagCrown) };
+    const oak = leafyCrown(scene, "oakCrown", { ...fc.oak, seed: seedOf("oak") });
+    oak.material = cardCrownMat("oakLeaves", "leaf-clump");
+    const beech = leafyCrown(scene, "beechCrown", { ...fc.beech, seed: seedOf("beech") });
+    beech.material = cardCrownMat("beechLeaves", "leaf-clump");
+    this.crownMeshes = { fir: new Instanced(fir), spruce: new Instanced(spruce), pine: new Instanced(pine), birch: new Instanced(birchCrown), snag: new Instanced(snagCrown), oak: new Instanced(oak), beech: new Instanced(beech) };
 
     // Forest floor: ferns (low flattened cones), rocks and fallen logs.
-    // A fern: a ring of arching, tapering fronds.
-    const fronds: Mesh[] = [];
-    for (let i = 0; i < sc.fern.fronds; i++) {
-      const frond = CreateCylinder(`frond${i}`, { height: sc.fern.length, diameterBottom: sc.fern.width, diameterTop: 0.01, tessellation: 4 }, scene);
-      frond.bakeTransformIntoVertices(Matrix.Translation(0, sc.fern.length / 2, 0));
-      frond.scaling.z = 0.25; // flat, like a leaf
-      frond.rotation.x = sc.fern.tilt + (i % 2) * 0.25;
-      frond.rotation.y = (i / sc.fern.fronds) * Math.PI * 2 + i * 0.4;
-      frond.bakeCurrentTransformIntoVertices();
-      fronds.push(frond);
-    }
-    const fernMesh = Mesh.MergeMeshes(fronds, true, true) as Mesh;
-    fernMesh.name = "fern";
-    fernMesh.material = litMaterial(scene, "fern");
+    // A fern: a ring of arching fronds (photo cards of real fern fronds).
+    const fernMesh = fernPlant(scene, "fern", { ...fc.fern, seed: seedOf("fern") });
+    fernMesh.material = cardMaterial(scene, "fern", "fern-fronds");
     new WindPlugin(fernMesh.material as StandardMaterial, sc.wind.grassAmount * 0.6, sc.wind.speed * 1.2);
     this.ferns = new Instanced(fernMesh);
     const rockMesh = CreateSphere("rock", { diameter: 0.7, segments: 4 }, scene);
@@ -482,96 +506,64 @@ export class Scenery {
     logMesh.bakeCurrentTransformIntoVertices();
     logMesh.material = litMaterial(scene, "log");
     this.logs = new Instanced(logMesh);
+    // Explore's undergrowth: low clumps of leaves (bramble, holly, hazel), and little clusters of brown mushrooms.
+    const bushMesh = bushPlant(scene, "bush", sc.bush.size, seedOf("bush"));
+    bushMesh.material = cardMaterial(scene, "bushLeaves", "shrub-clump");
+    new WindPlugin(bushMesh.material as StandardMaterial, sc.wind.grassAmount * 0.3, sc.wind.speed);
+    this.bushes = new Instanced(bushMesh);
+    const spots: Array<[number, number, number]> = [[0, 0, 1], [0.13, 0.07, 0.7], [-0.09, 0.12, 0.55]];
+    const caps = spots.map(([x, z, k], i) => {
+      const cap = CreateSphere(`cap${i}`, { diameter: 0.16 * k, segments: 5, slice: 0.5 }, scene);
+      cap.scaling.y = 0.6;
+      cap.position.set(x, 0.12 * k, z);
+      cap.bakeCurrentTransformIntoVertices();
+      return cap;
+    });
+    const capMesh = Mesh.MergeMeshes(caps, true, true) as Mesh;
+    capMesh.name = "mushroomCaps";
+    capMesh.material = litMaterial(scene, "mushroomCap");
+    this.mushroomCaps = new Instanced(capMesh);
+    const stems = spots.map(([x, z, k], i) => {
+      const stem = CreateCylinder(`stem${i}`, { height: 0.12 * k, diameterTop: 0.03 * k, diameterBottom: 0.04 * k, tessellation: 5 }, scene);
+      stem.position.set(x, 0.06 * k, z);
+      stem.bakeCurrentTransformIntoVertices();
+      return stem;
+    });
+    const stemMesh = Mesh.MergeMeshes(stems, true, true) as Mesh;
+    stemMesh.name = "mushroomStems";
+    stemMesh.material = litMaterial(scene, "mushroomStem");
+    this.mushroomStems = new Instanced(stemMesh);
 
-    // Meadow: grass clumps (a fan of five blades each, so the grass reads as grass and not as scattered cones), and flowers on stems.
-    // Each clump is a fan of five flat, tapering blades (three triangles each, drawn from both sides): about a quarter of the
-    // triangles of the round blades it replaces, which matters on a phone (the meadow had grown past 300 000 triangles).
-    // Darker at the root, lighter at the tip, which gives the meadow depth and shade for free.
-    const gPos: number[] = [];
-    const gNrm: number[] = [];
-    const gCol: number[] = [];
-    const gIdx: number[] = [];
-    for (let i = 0; i < 5; i++) {
-      const yaw = (i / 5) * Math.PI * 2 + i * 0.6;
-      const lean = 0.18 + 0.12 * (i % 3);
-      const cy = Math.cos(yaw);
-      const sy = Math.sin(yaw);
-      // The blade in its own plane: width across x, height up y, leaning out along z.
-      const pts: Array<[number, number, number, number]> = [
-        [-0.075, 0, 0, 0.5],
-        [0.075, 0, 0, 0.5],
-        [-0.05, 0.36, 0.36 * Math.tan(lean), 0.75],
-        [0.05, 0.36, 0.36 * Math.tan(lean), 0.75],
-        [0, 0.72, 0.72 * Math.tan(lean) * 1.5, 1],
-      ];
-      const o = gPos.length / 3;
-      for (const [x, y, z, shade] of pts) {
-        gPos.push(x * cy + z * sy, y, -x * sy + z * cy);
-        gNrm.push(-Math.sin(yaw) * 0.2 + sy, 0.7, cy * 0.8);
-        gCol.push(shade, shade, shade, 1);
-      }
-      gIdx.push(o, o + 1, o + 3, o, o + 3, o + 2, o + 2, o + 3, o + 4);
-    }
-    const grassMesh = new Mesh("grass", scene);
-    const grassVd = new VertexData();
-    grassVd.positions = gPos;
-    grassVd.normals = gNrm;
-    grassVd.colors = gCol;
-    grassVd.indices = gIdx;
-    grassVd.applyToMesh(grassMesh);
-    const grassMat = litMaterial(scene, "grass");
-    grassMat.backFaceCulling = false;
-    grassMat.twoSidedLighting = true;
+    // Grass: tufts of three crossed photo cards (real grass, tools/make-foliage.py), in the meadow and, in explore, under the trees.
+    const grassMesh = grassTuft(scene, "grass", fc.grass.width, fc.grass.height);
+    const grassMat = cardMaterial(scene, "grass", "grass-tuft");
     new WindPlugin(grassMat, sc.wind.grassAmount, sc.wind.speed * 1.4);
-    grassMat.emissiveColor = new Color3(0.08, 0.12, 0.05);
     grassMesh.material = grassMat;
     this.grass = new Instanced(grassMesh);
-    // Flowers: the three flower props of the Low Poly Nature Pack, in seven colours (tools/make-flowers.py; see CREDITS.md). The pack's
-    // own stems and leaves are kept, so they stand up out of the grass.
-    const flowerMat = litMaterial(scene, "flowerMat");
-    flowerMat.emissiveColor = new Color3(0.2, 0.2, 0.2);
-    flowerMat.backFaceCulling = false;
+    // Wildflowers: real flower scans (dandelion, celandine, periwinkle, ursinia, gazania, empodium; tools/make-foliage.py), eight
+    // plants in one atlas, each flower showing its own cell (AtlasCellPlugin): one mesh, one draw call.
+    const flowerMesh = flowerCards(scene, "wildflowers", sc.foliage.flowers.width, sc.foliage.flowers.height);
+    const flowerMat = cardMaterial(scene, "wildflowers", "wildflowers");
     new WindPlugin(flowerMat, sc.wind.grassAmount * 0.8, sc.wind.speed * 1.3);
-    this.flowers = Object.entries(flowerData).map(([name, g]) => {
-      const mesh = new Mesh(`flower-${name}`, scene);
-      const vd = new VertexData();
-      vd.positions = g.positions;
-      vd.normals = g.normals;
-      vd.colors = g.colors;
-      vd.indices = g.indices;
-      vd.applyToMesh(mesh);
-      mesh.material = flowerMat;
-      return new Instanced(mesh);
-    });
-    // A flower's `hue` (0 to 1) picks its colour by these shares.
-    let acc = 0;
-    this.flowerCuts = Object.values(flowerData).map((g) => (acc += g.share));
+    new AtlasCellPlugin(flowerMat, WILDFLOWER_CELLS);
+    flowerMesh.material = flowerMat;
+    this.flowers = new Instanced(flowerMesh);
 
-    // Rolling hills far away, so the meadow has a horizon with depth in it. They follow the player (they are very far).
-    // Rolling hills far away, in two layers (the far one paler and bluer, as distant land looks), smooth and evenly lit so there are
-    // no hard facets or seams. They follow the player (they are very far).
+    // Two bands of rolling terrain, with shaded slopes. Their haze is applied below rather than using the forest's dense fog,
+    // which turned the whole horizon almost white. They follow the player, like distant scenery.
     const hillRing = (name: string, radius: number, height: number, phase: number): { mesh: Mesh; mat: StandardMaterial } => {
-      const ring = sc.hills.segments;
-      const pos: number[] = [];
-      const idx: number[] = [];
-      for (let i = 0; i <= ring; i++) {
-        const a = (i / ring) * Math.PI * 2;
-        const h = height * (0.55 + 0.3 * Math.sin(a * 3 + phase) + 0.25 * Math.sin(a * 7 + phase * 3) + 0.12 * Math.sin(a * 13 + phase * 5));
-        for (const [r, y] of [[radius + 40, -2], [radius, h * 0.6], [radius - 35, 0]] as const) pos.push(Math.sin(a) * r, y, Math.cos(a) * r);
-      }
-      for (let i = 0; i < ring; i++) {
-        const o = i * 3;
-        idx.push(o, o + 3, o + 1, o + 1, o + 3, o + 4, o + 1, o + 4, o + 2, o + 2, o + 4, o + 5);
-      }
+      const surface = hillSurface(radius, height, phase, sc.hills);
       const vd = new VertexData();
-      vd.positions = pos;
-      vd.indices = idx;
+      vd.positions = surface.positions;
+      vd.indices = surface.indices;
+      vd.colors = surface.colors;
       vd.normals = [];
-      VertexData.ComputeNormals(pos, idx, vd.normals);
+      VertexData.ComputeNormals(surface.positions, surface.indices, vd.normals);
       const mesh = new Mesh(name, scene);
       vd.applyToMesh(mesh);
       const mat = new StandardMaterial(`${name}Mat`, scene);
-      mat.disableLighting = true; // an even colour: the fog and the sky do the shading
+      mat.disableLighting = true; // slope shading is baked into vertex colours, independent of the local forest lights
+      mat.fogEnabled = false;
       mat.specularColor = Color3.Black();
       mat.backFaceCulling = false;
       mesh.material = mat;
@@ -609,10 +601,13 @@ export class Scenery {
     const fuselage = [0, 0.3, 0.05, 0.12, 0.04, -0.2, 0.0, -0.36, -0.04, -0.2, -0.05, 0.12];
     const birdMesh = flatShape(scene, "birds", [wingOf(1), wingOf(-1), fuselage]);
     new FlapPlugin(birdMesh.material as StandardMaterial, 0.55, 7, true);
+    (birdMesh.material as StandardMaterial).fogEnabled = false; // seen against the sky, never lost in the forest's haze
     this.birds = new Flock(birdMesh, sc.life.birds, [[0.1, 0.1, 0.13], [0.16, 0.15, 0.17], [0.92, 0.92, 0.95]]);
     this.butterflyState = Array.from({ length: sc.life.butterflies }, (_, i) => ({ ax: 0, az: 0, h: 0.5 + 1.3 * ((i * 0.37) % 1), phase: i * 1.9, speed: 0.8 + 0.5 * ((i * 0.61) % 1), vis: 0, here: false }));
 
-    for (const i of [this.ferns, this.rocks, this.logs, this.grass, ...this.flowers, this.stumps, ...Object.values(this.crownMeshes)]) i.mesh.setEnabled(false);
+    for (const i of [this.ferns, this.grass, this.flowers, this.bushes]) new VegetationBudgetPlugin(i.mesh.material as StandardMaterial, this.groundBudget);
+    for (const i of Object.values(this.crownMeshes)) if (i.mesh.isVerticesDataPresent("foliageRank")) new VegetationBudgetPlugin(i.mesh.material as StandardMaterial, this.crownBudget, true);
+    for (const i of [this.ferns, this.rocks, this.logs, this.grass, this.flowers, this.stumps, this.bushes, this.mushroomCaps, this.mushroomStems, ...Object.values(this.crownMeshes)]) i.mesh.setEnabled(false);
 
     // Sky dome and sun: invisible in the forest, fading in with the meadow.
     this.skyMat = new StandardMaterial("sky", scene);
@@ -744,7 +739,7 @@ export class Scenery {
         normal.vScale = vScale;
         normal.anisotropicFilteringLevel = 4;
         mat.bumpTexture = normal;
-        mat.bumpTexture.level = sc.normalStrength;
+        mat.bumpTexture.level = key === "ground" || key === "meadow" ? sc.normalStrength : sc.barkNormalStrength;
         this.means[key] = info.mean;
         this.setTrees(this.lastTrees.near, this.lastTrees.far);
         this.update(0, 0, this.lastField, this.lastGround, true);
@@ -754,10 +749,11 @@ export class Scenery {
       diffuse.anisotropicFilteringLevel = 4;
     };
     const period = this.period;
-    apply("forest_ground_04", this.groundMat, 400 / period, 400 / period, "ground");
-    apply("forrest_ground_01", this.meadowMat, 400 / sc.meadowTexturePeriod, 400 / sc.meadowTexturePeriod, "meadow");
+    apply("forest_leaves_02", this.groundMat, 400 / period, 400 / period, "ground");
+    apply("grass004", this.meadowMat, 400 / sc.meadowTexturePeriod, 400 / sc.meadowTexturePeriod, "meadow");
     apply("knotted_pine_bark", this.barkMat, 1, sc.barkRepeatsAlong, "bark");
-    apply("bark_platanus", this.birchMat, 1, sc.barkRepeatsAlong, "birch");
+    apply("birch_bark", this.birchMat, 1, sc.barkRepeatsAlong, "birch");
+    apply("beech_bark", this.beechMat, 1, sc.barkRepeatsAlong, "beech");
   }
 
   private tinted(c: readonly number[], mean: number[] | null): number[] {
@@ -772,10 +768,11 @@ export class Scenery {
     const h = this.tuning.world.trunkHeight;
     const trunks: Array<{ m: Matrix; c: Rgb }> = [];
     const birchTrunks: Array<{ m: Matrix; c: Rgb }> = [];
-    const crowns: Record<Species, Array<{ m: Matrix; c: Rgb }>> = { spruce: [], fir: [], pine: [], birch: [], snag: [] };
+    const beechTrunks: Array<{ m: Matrix; c: Rgb }> = [];
+    const crowns: Record<Species, Array<{ m: Matrix; c: Rgb }>> = { spruce: [], fir: [], pine: [], birch: [], snag: [], oak: [], beech: [] };
     const farFrom = near.length; // the far tree line is conifers only: bare poles read as odd in the distance
     [...near, ...far].forEach((t, i) => {
-      const kind = speciesAt(t.x, t.z, sc.species, i >= farFrom);
+      const kind = speciesAt(t.x, t.z, this.species, i >= farFrom);
       const look = treeLook(t.x, t.z, sc.lean.maxDegrees, sc.lean.heightVariation);
       const k = (t.scale - 0.8) / 0.5; // 0–1 from the tree's own size
       const tall = look.height * (kind === "pine" ? sc.pine.trunkHeightScale : 1);
@@ -784,9 +781,16 @@ export class Scenery {
       const trunk = treeAt(t.x, t.z, t.scale, tall, t.scale, spin, look.leanX, look.leanZ, (h * tall) / 2);
       // The crown sits at the trunk's base and tilts with it, so its height is measured up the leaning trunk.
       const crown = (sy: number, sw: number) => treeAt(t.x, t.z, t.scale * sw, sy, t.scale * sw, spin, look.leanX, look.leanZ);
-      if (kind === "birch") {
+      if (kind === "oak" || kind === "beech") {
+        // Broadleaves: oak shorter and stouter with dark bark, beech taller with smooth grey bark.
+        const b = sc.broadleaf[kind];
+        const stem = treeAt(t.x, t.z, t.scale * b.girth, tall * b.trunkHeightScale, t.scale * b.girth, spin, look.leanX, look.leanZ, (h * tall * b.trunkHeightScale) / 2);
+        if (kind === "beech") beechTrunks.push({ m: stem, c: tint(this.tinted(sc.broadleaf.beech.trunkColor, this.means.beech), k, sc.trunkColorVariation) });
+        else trunks.push({ m: stem, c: tint(this.tinted(sc.conifertrunkColor, this.means.bark), k, sc.trunkColorVariation) });
+        crowns[kind].push({ m: crown(look.height * (0.92 + 0.16 * k), 1), c: tint(cardTint("leaf-clump", b.color), 1 - k, sc.crownColorVariation) });
+      } else if (kind === "birch") {
         birchTrunks.push({ m: trunk, c: tint(this.tinted(sc.birchTrunkColor, this.means.birch), k, sc.trunkColorVariation) });
-        crowns.birch.push({ m: crown(look.height, 1), c: tint(sc.birchBranches.color, k, 0.25) });
+        crowns.birch.push({ m: crown(look.height, 1), c: tint(cardTint("leaf-clump", sc.foliage.birch.color), k, sc.crownColorVariation) });
       } else if (kind === "snag") {
         trunks.push({ m: trunk, c: tint(this.tinted(sc.snag.trunkColor, this.means.bark), k, sc.trunkColorVariation) });
         crowns.snag.push({ m: crown(look.height, 1), c: tint(sc.snag.color, k, 0.3) });
@@ -794,18 +798,18 @@ export class Scenery {
         trunks.push({ m: trunk, c: tint(this.tinted(sc.conifertrunkColor, this.means.bark), k, sc.trunkColorVariation) });
         // The far tree line is a soft blue-green, so the meadow's horizon is gentle and not a black fence.
         const far = i >= farFrom;
-        if (kind === "spruce") crowns.spruce.push({ m: crown(look.height * (0.9 + 0.25 * k), 0.95), c: far ? tint(sc.treeLineColor, k, 0.3) : tint(sc.spruce.color, 1 - k, sc.crownColorVariation) });
-        else if (kind === "fir") crowns.fir.push({ m: crown(look.height * (0.85 + 0.3 * k), 0.95), c: far ? tint(sc.treeLineColor, 1 - k, 0.3) : tint(sc.crownColor, 1 - k, sc.crownColorVariation) });
-        else crowns.pine.push({ m: crown(look.height * sc.pine.trunkHeightScale, 1), c: tint(sc.pine.color, 1 - k, sc.crownColorVariation) });
+        if (kind === "spruce") crowns.spruce.push({ m: crown(look.height * (0.9 + 0.25 * k), 0.95), c: tint(cardTint("fir-branch", far ? sc.treeLineColor : sc.spruce.color), 1 - k, far ? 0.3 : sc.crownColorVariation) });
+        else if (kind === "fir") crowns.fir.push({ m: crown(look.height * (0.85 + 0.3 * k), 0.95), c: tint(cardTint("fir-branch", far ? sc.treeLineColor : sc.crownColor), 1 - k, far ? 0.3 : sc.crownColorVariation) });
+        else crowns.pine.push({ m: crown(look.height * sc.pine.trunkHeightScale, 1), c: tint(cardTint("pine-branch", sc.pine.color), 1 - k, sc.crownColorVariation) });
       }
     });
     this.trunks.set(trunks);
     this.birchTrunks.set(birchTrunks);
+    this.beechTrunks.set(beechTrunks);
     // Shadows under the nearby trees (the far tree line is too distant to matter).
     const flat = (x: number, z: number, r: number) => at(x, 0.04, z, r, 1, r);
-    this.roots.set(near.map((t) => ({ m: treeAt(t.x, t.z, t.scale, 1, t.scale, t.x * 5.1 + t.z, 0, 0), c: tint(sc.roots.color, (t.scale - 0.8) / 0.5, 0.3) })));
     this.shadows.set(near.map((t) => ({ m: flat(t.x, t.z, t.scale), c: [0, 0, 0] })));
-    this.crownShadows.set(near.filter((t) => speciesAt(t.x, t.z, sc.species) !== "snag").map((t) => ({ m: flat(t.x, t.z, t.scale), c: [0, 0, 0] })));
+    this.crownShadows.set(near.filter((t) => speciesAt(t.x, t.z, this.species) !== "snag").map((t) => ({ m: flat(t.x, t.z, t.scale), c: [0, 0, 0] })));
     // A shaft in about every fourth gap between the nearby trees: a spot from the tile, leaning one way.
     const lean = (sc.shafts.slantDegrees * Math.PI) / 180;
     // The shafts go where the player can see them: the trees nearest to the player, every second one.
@@ -823,48 +827,271 @@ export class Scenery {
   }
 
   setCover(cover: readonly Cover[]): void {
+    this.lastCover = cover;
+    cover = cover.filter(c => (c.kind !== "fern" && c.kind !== "bush") || withinPlantBudget(c, this.groundBudget));
     const sc = this.tuning.scenery;
+    const scans = this.scans;
+    const rockSets = scans ? scans.rocks.map(() => [] as Array<{ m: Matrix; c: Rgb }>) : [];
+    const stumpSets = scans ? scans.stumps.map(() => [] as Array<{ m: Matrix; c: Rgb }>) : [];
+    const logSets = scans ? scans.logs.map(() => [] as Array<{ m: Matrix; c: Rgb }>) : [];
+    // Which shape a piece of cover gets: fixed by where it lies, so it never changes as tiles refresh.
+    const pick = (c: Cover, n: number) => Math.floor(Math.abs(Math.sin(c.x * 12.9898 + c.z * 78.233) * 43758.5453) % 1 * n);
+    const photo = (c: Cover) => tint([1, 1, 1], c.shade, 0.3); // the scans carry their own colour
     const ferns: Array<{ m: Matrix; c: Rgb }> = [];
     const rocks: Array<{ m: Matrix; c: Rgb }> = [];
     const logs: Array<{ m: Matrix; c: Rgb }> = [];
     const stumps: Array<{ m: Matrix; c: Rgb }> = [];
+    const bushes: Array<{ m: Matrix; c: Rgb }> = [];
+    const caps: Array<{ m: Matrix; c: Rgb }> = [];
+    const stems: Array<{ m: Matrix; c: Rgb }> = [];
     for (const c of cover) {
-      if (c.kind === "fern") ferns.push({ m: at(c.x, 0, c.z, c.scale * 1.3, c.scale * 0.9, c.scale * 1.3, c.rot), c: tint(sc.fernColor, c.shade, 0.45) });
-      else if (c.kind === "rock") rocks.push({ m: at(c.x, 0.1 * c.scale, c.z, c.scale * 1.3, c.scale * 0.55, c.scale, c.rot), c: tint(sc.rockColor, c.shade, 0.35) });
-      else if (c.kind === "stump") stumps.push({ m: treeAt(c.x, c.z, c.scale, c.scale, c.scale, c.rot, 0.08 * Math.sin(c.rot * 3), 0.08 * Math.cos(c.rot * 5)), c: tint(sc.stumpColor, c.shade, 0.3) });
+      if (c.kind === "bush") {
+        bushes.push({ m: at(c.x, 0, c.z, c.scale, c.scale * (0.8 + 0.4 * c.shade), c.scale, c.rot), c: tint(cardTint("shrub-clump", sc.bush.color), c.shade, 0.4) });
+        continue;
+      }
+      if (c.kind === "mushroom") {
+        const m = at(c.x, 0, c.z, c.scale, c.scale, c.scale, c.rot);
+        caps.push({ m, c: tint(sc.mushroom.capColor, c.shade, 0.35) });
+        stems.push({ m, c: tint(sc.mushroom.stemColor, c.shade, 0.15) });
+        continue;
+      }
+      if (c.kind === "fern") ferns.push({ m: at(c.x, 0, c.z, c.scale * 1.3, c.scale * 0.9, c.scale * 1.3, c.rot), c: tint(cardTint("fern-fronds", sc.fernColor), c.shade, 0.45) });
+      else if (c.kind === "rock") {
+        if (scans) rockSets[pick(c, rockSets.length)].push({ m: at(c.x, -0.06 * c.scale, c.z, c.scale, c.scale * (0.8 + 0.4 * c.shade), c.scale, c.rot), c: photo(c) });
+        else rocks.push({ m: at(c.x, 0.1 * c.scale, c.z, c.scale * 1.3, c.scale * 0.55, c.scale, c.rot), c: tint(sc.rockColor, c.shade, 0.35) });
+      } else if (c.kind === "stump") {
+        if (scans) stumpSets[pick(c, stumpSets.length)].push({ m: at(c.x, -0.04, c.z, c.scale, c.scale, c.scale, c.rot), c: photo(c) });
+        else stumps.push({ m: treeAt(c.x, c.z, c.scale, c.scale, c.scale, c.rot, 0.08 * Math.sin(c.rot * 3), 0.08 * Math.cos(c.rot * 5)), c: tint(sc.stumpColor, c.shade, 0.3) });
+      } else if (scans) logSets[pick(c, logSets.length)].push({ m: at(c.x, -0.03, c.z, c.scale, c.scale, c.scale, c.rot), c: photo(c) });
       else logs.push({ m: at(c.x, 0.2 * c.scale, c.z, c.scale, c.scale, c.scale, c.rot), c: tint(sc.logColor, c.shade, 0.3) });
     }
     this.ferns.set(ferns);
     this.rocks.set(rocks);
     this.logs.set(logs);
     this.stumps.set(stumps);
+    if (scans) {
+      scans.rocks.forEach((r, i) => r.set(rockSets[i]));
+      scans.stumps.forEach((r, i) => r.set(stumpSets[i]));
+      scans.logs.forEach((r, i) => r.set(logSets[i]));
+    }
+    this.bushes.set(bushes);
+    this.mushroomCaps.set(caps);
+    this.mushroomStems.set(stems);
+  }
+
+  /**
+   * Load the photo-scanned rocks, stumps and fallen trunks (public/models/scans, textures in public/textures), and use them in
+   * place of the built ones from then on. Each piece is scaled to the size the built one had (`scenery.scans`), so the forest's
+   * layout and collision are unchanged. If anything fails, the built ones stay.
+   */
+  async loadScans(modelsUrl: string, texturesUrl: string): Promise<void> {
+    const sc = this.tuning.scenery.scans;
+    let manifest: { textures: Record<string, { diffuse: string; normal: string; mean: number[] }> };
+    try {
+      manifest = await (await fetch(new URL("manifest.json", texturesUrl))).json();
+    } catch {
+      return;
+    }
+    const materials = new Map<string, StandardMaterial>();
+    const materialFor = (name: string) => {
+      let m = materials.get(name);
+      if (m) return m;
+      const info = manifest.textures[name];
+      m = new StandardMaterial(`scan-${name}`, this.scene);
+      m.specularColor = new Color3(0.04, 0.04, 0.04);
+      // glTF texture co-ordinates run top-down: load the photos the same way (no flip).
+      m.diffuseTexture = new Texture(new URL(info.diffuse, texturesUrl).href, this.scene, false, false, Texture.TRILINEAR_SAMPLINGMODE);
+      m.bumpTexture = new Texture(new URL(info.normal, texturesUrl).href, this.scene, false, false, Texture.TRILINEAR_SAMPLINGMODE);
+      m.bumpTexture.level = sc.normalStrength;
+      materials.set(name, m);
+      return m;
+    };
+    const load = async (piece: { file: string; texture: string; size: number }): Promise<Instanced | null> => {
+      try {
+        const result = await importGlb(new URL(piece.file, modelsUrl).href, this.scene);
+        const mesh = result.meshes.find((m) => m instanceof Mesh && m.getTotalVertices() > 0) as Mesh | undefined;
+        if (!mesh) return null;
+        mesh.computeWorldMatrix(true);
+        mesh.setParent(null);
+        mesh.bakeCurrentTransformIntoVertices();
+        for (const m of result.meshes) if (m !== mesh) m.dispose();
+        // Scale to the built piece's size (its longest side across the ground, in metres).
+        mesh.refreshBoundingInfo();
+        const b = mesh.getBoundingInfo().boundingBox;
+        const across = Math.max(b.maximum.x - b.minimum.x, b.maximum.z - b.minimum.z);
+        mesh.scaling.setAll(piece.size / across);
+        mesh.bakeCurrentTransformIntoVertices();
+        mesh.material = materialFor(piece.texture);
+        mesh.name = `scan-${piece.file}`;
+        return new Instanced(mesh);
+      } catch (e) {
+        console.warn(`Scan ${piece.file} did not load; the built one stays:`, e);
+        return null;
+      }
+    };
+    const group = async (list: ReadonlyArray<{ file: string; texture: string; size: number }>) => (await Promise.all(list.map(load))).filter((x): x is Instanced => x !== null);
+    const [rocks, stumps, logs] = await Promise.all([group(sc.rocks), group(sc.stumps), group(sc.logs)]);
+    if (rocks.length === 0 || stumps.length === 0 || logs.length === 0) return;
+    this.scans = { rocks, stumps, logs };
+    this.rocks.set([]);
+    this.stumps.set([]);
+    this.logs.set([]);
+    this.setCover(this.lastCover);
+  }
+
+  /**
+   * A real sky (a Poly Haven CC0 sky photo, top half only, `scenery.skyPhoto`) on the dome, for explore and the meadow: the painted
+   * sky stays until it has loaded, and if it fails. `uOffset` turns it so the sun in the photo sits where the sun is.
+   */
+  useSkyPhoto(url: string): void {
+    const sp = this.tuning.scenery.skyPhoto;
+    // The dome's texture co-ordinates run from the top down: load the photo without the usual flip.
+    const tex = new Texture(url, this.scene, false, false, Texture.TRILINEAR_SAMPLINGMODE, () => {
+      this.skyPhotoLoaded = true;
+      const old = this.skyMat.emissiveTexture;
+      this.skyMat.emissiveTexture = tex;
+      this.skyMat.emissiveColor = Color3.Black(); // added to the texture, not multiplied: black, or the photo washes out to white
+      if (old !== tex) old?.dispose();
+    });
+    tex.wrapV = Texture.CLAMP_ADDRESSMODE;
+    tex.vScale = sp.vScale;
+    tex.vOffset = sp.vOffset;
+    tex.uOffset = sp.uOffset;
+    tex.level = sp.tone;
+  }
+
+  /** Explore's clear daytime sky: bluer, with the blue rising quickly above the trees, and clearer clouds. */
+  useDaySky(horizon: readonly number[], zenithTint: readonly number[], clouds: number): void {
+    if (this.skyPhotoLoaded) return; // the real sky is already up
+    const old = this.skyMat.emissiveTexture;
+    this.skyMat.emissiveTexture = skyTexture(this.scene, horizon, zenithTint, true, clouds);
+    old?.dispose();
+  }
+
+  /**
+   * Explore's footpaths: a soft-edged strip of trodden earth along each path (one mesh for all of them, laid just above the ground and
+   * the meadow floor), made once when the map is.
+   */
+  setPaths(paths: ReadonlyArray<ReadonlyArray<{ x: number; z: number }>>, halfWidth: number, color: readonly number[]): void {
+    this.pathMesh?.dispose();
+    this.pathMesh = null;
+    if (paths.length === 0) return;
+    const pos: number[] = [];
+    const nrm: number[] = [];
+    const uv: number[] = [];
+    const idx: number[] = [];
+    for (const path of paths) {
+      let along = 0;
+      for (let i = 0; i < path.length; i++) {
+        const a = path[Math.max(0, i - 1)];
+        const b = path[Math.min(path.length - 1, i + 1)];
+        const dx = b.x - a.x;
+        const dz = b.z - a.z;
+        const len = Math.hypot(dx, dz) || 1;
+        // Across the path: perpendicular to its direction; a little wider and narrower along its length, as a worn path is.
+        const w = halfWidth * (1 + 0.25 * Math.sin(i * 0.9 + path.length));
+        const nx = (dz / len) * w;
+        const nz = (-dx / len) * w;
+        if (i > 0) along += Math.hypot(path[i].x - path[i - 1].x, path[i].z - path[i - 1].z);
+        const o = pos.length / 3;
+        pos.push(path[i].x - nx, 0.04, path[i].z - nz, path[i].x + nx, 0.04, path[i].z + nz);
+        nrm.push(0, 1, 0, 0, 1, 0);
+        uv.push(0, along / 4, 1, along / 4);
+        if (i > 0) idx.push(o - 2, o, o - 1, o - 1, o, o + 1);
+      }
+    }
+    const mesh = new Mesh("paths", this.scene);
+    const vd = new VertexData();
+    vd.positions = pos;
+    vd.normals = nrm;
+    vd.uvs = uv;
+    vd.indices = idx;
+    vd.applyToMesh(mesh);
+    // Soft edges: opaque in the middle, fading out to both sides, so the path blends into the forest floor.
+    const tex = new DynamicTexture("pathEdge", { width: 64, height: 4 }, this.scene, true);
+    const c = tex.getContext() as unknown as CanvasRenderingContext2D;
+    const g = c.createLinearGradient(0, 0, 64, 0);
+    g.addColorStop(0, "rgb(0,0,0)");
+    g.addColorStop(0.3, "rgb(235,235,235)");
+    g.addColorStop(0.7, "rgb(235,235,235)");
+    g.addColorStop(1, "rgb(0,0,0)");
+    c.fillStyle = g;
+    c.fillRect(0, 0, 64, 4);
+    tex.update();
+    tex.getAlphaFromRGB = true;
+    const mat = new StandardMaterial("pathMat", this.scene);
+    mat.diffuseColor = Color3.FromArray(color as number[]);
+    mat.specularColor = Color3.Black();
+    // The same soft mottling as the forest floor, so the path is trodden earth and not a painted stripe.
+    const mottle = groundTexture(this.scene, 128);
+    mottle.uScale = 0.5;
+    mottle.vScale = 0.5;
+    mat.diffuseTexture = mottle;
+    mat.opacityTexture = tex;
+    mat.backFaceCulling = false; // a flat strip: seen from above whichever way its triangles wind
+    mat.zOffset = -2;
+    mesh.material = mat;
+    mesh.isPickable = false;
+    mesh.alphaIndex = 5; // after the meadow floor (4), so the path shows on the meadow too
+    this.pathMesh = mesh;
+  }
+
+  setViewPosition(x: number, z: number): void {
+    this.playerX = this.groundBudget.x = this.crownBudget.x = x;
+    this.playerZ = this.groundBudget.z = this.crownBudget.z = z;
+  }
+
+  setQuality(level: number): void {
+    if (level === this.qualityLevel) return;
+    this.qualityFrom = { density: this.groundBudget.density, distance: this.groundBudget.distance, crownDensity: this.crownBudget.density, crownDistance: this.crownBudget.distance };
+    this.qualityLevel = Math.max(0, Math.min(2, level));
+    this.qualityElapsed = 0;
   }
 
   setGrass(tufts: readonly Tuft[]): void {
-    const colors = this.tuning.scenery.grassColors;
+    this.lastGrass = tufts;
+    const fc = this.tuning.scenery.foliage;
+    tufts = tufts.filter(t => withinPlantBudget(t, this.groundBudget) && plantRank(t.z, t.x) < fc.patchDensityFloor + (1 - fc.patchDensityFloor) * meadowPatch(t.x, t.z, fc.patchMetres));
+    // The photo already has its own light and shade: the tuned colours (made for flat blades) are taken at grassPhotoTone of their strength.
+    const colors = this.tuning.scenery.grassColors.map((c) => cardTint("grass-tuft", c.map((v) => v * this.tuning.scenery.foliage.grassPhotoTone)));
     this.grass.set(tufts.map((t) => ({ m: at(t.x, 0, t.z, t.scale, t.scale * 0.55 * (0.8 + 0.7 * t.shade), t.scale, t.rot), c: colors[Math.floor(t.shade * colors.length) % colors.length] })));
   }
 
   setFlowers(flowers: readonly Flower[]): void {
-    const kindOf = (hue: number) => Math.max(0, this.flowerCuts.findIndex((c) => hue < c));
-    this.flowers.forEach((inst, k) => {
-      const mine = flowers.filter((f) => kindOf(f.hue) === k);
-      inst.set(
-        mine.map((f) => {
-          const tint = 0.9 + 0.1 * Math.abs(Math.sin(f.x * 7.3 + f.z * 3.1));
-          const size = f.size * 1.8;
-          return { m: at(f.x, 0, f.z, size, size * (0.9 + 0.3 * (f.size - 0.7)), size, f.hue * 53, 0.06 * Math.sin(f.x), 0.06 * Math.cos(f.z)), c: [tint, tint, tint] as Rgb };
-        }),
-      );
-    });
+    this.lastFlowers = flowers;
+    flowers = flowers.filter(f => withinPlantBudget(f, this.groundBudget));
+    // Each flower's `hue` (0 to 1) picks one of the atlas's plants; its size sets its height.
+    this.flowers.set(
+      flowers.map((f) => {
+        const tint = 0.85 + 0.2 * Math.abs(Math.sin(f.x * 7.3 + f.z * 3.1));
+        const size = f.size * 1.8;
+        return { m: at(f.x, 0, f.z, size, size * (0.9 + 0.3 * (f.size - 0.7)), size, f.hue * 53, 0.06 * Math.sin(f.x), 0.06 * Math.cos(f.z)), c: [tint, tint, tint] as Rgb };
+      }),
+    );
+    if (flowers.length > 0) {
+      const cells = new Float32Array(flowers.length);
+      flowers.forEach((f, i) => (cells[i] = Math.min(WILDFLOWER_CELLS - 1, Math.floor(f.hue * WILDFLOWER_CELLS))));
+      this.flowers.mesh.thinInstanceSetBuffer("atlasCell", cells, 1, true);
+    }
   }
 
   /** Every frame: the wind's clock, the shadows' fade into the meadow, and the light shafts (faint moonlight always, warmer and stronger as Light rises). */
   animate(dt: number, light: number, field: number): void {
     const sc = this.tuning.scenery;
+    const q = this.tuning.quality;
+    if (this.qualityElapsed < q.transitionSeconds) {
+      this.qualityElapsed += dt;
+      const t = Math.min(1, this.qualityElapsed / q.transitionSeconds);
+      const blend = (a: number, b: number) => a + (b - a) * t;
+      this.groundBudget.density = blend(this.qualityFrom.density, q.grassDensity[this.qualityLevel]);
+      this.groundBudget.distance = blend(this.qualityFrom.distance, q.grassDistance[this.qualityLevel]);
+      this.crownBudget.density = blend(this.qualityFrom.crownDensity, q.crownDensity[this.qualityLevel]);
+      this.crownBudget.distance = blend(this.qualityFrom.crownDistance, q.crownDetailDistance[this.qualityLevel]);
+      if (t === 1) { this.setGrass(this.lastGrass); this.setFlowers(this.lastFlowers); this.setCover(this.lastCover); }
+    }
     windState.time += dt;
     windState.strength = this.reducedMotion ? sc.wind.reducedMotionFactor : 1;
-    this.animateLife(dt, field);
+    this.animateLife(dt, field, Math.max(field, this.day));
     this.shadowMat.alpha = sc.shadow.alpha * (1 - field);
     this.crownShadowMat.alpha = sc.shadow.crownAlpha * (1 - field);
     const lit = Math.min(1, Math.max(0, (light - sc.shafts.fromLight) / (100 - sc.shafts.fromLight)));
@@ -877,18 +1104,19 @@ export class Scenery {
   }
 
   /** Butterflies and birds in the meadow: they fade in with it, and each drifts on its own path. */
-  private animateLife(dt: number, field: number): void {
+  /** `sky`: how much open sky there is (the meadow, or explore's daylight): the birds fly whenever there is. */
+  private animateLife(dt: number, field: number, sky = field): void {
     const life = this.tuning.scenery.life;
     const on = field > 0.5;
     this.butterflies.mesh.setEnabled(on);
-    this.birds.mesh.setEnabled(on);
-    if (!on) return;
+    this.birds.mesh.setEnabled(sky > 0.5);
+    if (sky <= 0.5) return;
     const calm = this.reducedMotion ? 0.5 : 1;
     const t = windState.time * calm;
     const px = this.playerX;
     const pz = this.playerZ;
     // Butterflies: each has a spot in the meadow and flutters round it; one that falls far behind fades out and returns ahead of the player.
-    this.butterflyState.forEach((b, i) => {
+    if (on) this.butterflyState.forEach((b, i) => {
       const dist = Math.hypot(b.ax - px, b.az - pz);
       const wantHere = b.here && dist < life.butterflyRange;
       b.vis = Math.min(1, Math.max(0, b.vis + (wantHere ? dt : -dt) / 1.2));
@@ -907,7 +1135,7 @@ export class Scenery {
       const size = life.butterflySize * b.vis * field;
       this.butterflies.put(i, Matrix.Compose(new Vector3(size, size, size), Quaternion.RotationYawPitchRoll(heading, 0.15 * Math.sin(wob * 2), 0), new Vector3(x, y, z)));
     });
-    this.butterflies.commit();
+    if (on) this.butterflies.commit();
     // Birds: slow circles high above the player, gliding most of the time with a few beats of the wings.
     for (let i = 0; i < this.birds.count; i++) {
       const spin = (i % 2 === 0 ? 1 : -1) * (0.035 + 0.01 * (i % 3)) * calm;
@@ -915,14 +1143,41 @@ export class Scenery {
       const r = life.birdRadius[0] + (life.birdRadius[1] - life.birdRadius[0]) * ((i * 0.43) % 1);
       const h = life.birdHeight[0] + (life.birdHeight[1] - life.birdHeight[0]) * ((i * 0.71) % 1) + Math.sin(t * 0.2 + i) * 2;
       const heading = a + (spin > 0 ? Math.PI / 2 : -Math.PI / 2);
-      const size = life.birdSize * field;
+      const size = life.birdSize * sky;
       this.birds.put(i, Matrix.Compose(new Vector3(size, size, size), Quaternion.RotationYawPitchRoll(heading, 0, 0.2 * Math.sin(t * 0.3 + i)), new Vector3(px + Math.sin(a) * r, h, pz + Math.cos(a) * r)));
     }
     this.birds.commit();
   }
 
+  /**
+   * Explore's brook: the materials that must leave a hole where the water runs (the forest floor, the meadow floor, the footpaths),
+   * each with the height of its surface; and the forest floor's own material with the texture co-ordinates it would have at a point,
+   * so the brook's banks carry on the floor seamlessly (the floor's texture stays put in the world as the floor follows the player).
+   */
+  groundForWater(): { cut: Array<{ material: StandardMaterial; y: number }>; floor: StandardMaterial; uvAt: (x: number, z: number) => [number, number] } {
+    const pos = this.ground.getVerticesData("position")!;
+    const uv = this.ground.getVerticesData("uv")!;
+    // The plane's corners: fit u along x and v along z (CreateGround's mapping is linear in each).
+    let ix = 0;
+    let iz = 0;
+    for (let i = 1; i < pos.length / 3; i++) {
+      if (Math.abs(pos[i * 3] - pos[0]) > 1 && Math.abs(pos[i * 3 + 2] - pos[2]) < 1e-6) ix = i;
+      if (Math.abs(pos[i * 3 + 2] - pos[2]) > 1 && Math.abs(pos[i * 3] - pos[0]) < 1e-6) iz = i;
+    }
+    const du = (uv[ix * 2] - uv[0]) / (pos[ix * 3] - pos[0]);
+    const dv = (uv[iz * 2 + 1] - uv[1]) / (pos[iz * 3 + 2] - pos[2]);
+    const uvAt = (x: number, z: number): [number, number] => [uv[0] + (x - pos[0]) * du, uv[1] + (z - pos[2]) * dv];
+    const cut = [
+      { material: this.groundMat, y: 0 },
+      { material: this.meadowMat, y: this.meadow.position.y },
+    ];
+    if (this.pathMesh?.material) cut.push({ material: this.pathMesh.material as StandardMaterial, y: 0.04 });
+    return { cut, floor: this.groundMat, uvAt };
+  }
+
   /** Every frame: keep the ground under the player, and fade the sky, sun and meadow floor in with the meadow (0–1). */
-  update(x: number, z: number, field: number, ground: Rgb, force = false): void {
+  update(x: number, z: number, field: number, ground: Rgb, force = false, day = this.day): void {
+    this.day = day;
     this.playerX = x;
     this.playerZ = z;
     this.lastField = field;
@@ -930,23 +1185,30 @@ export class Scenery {
     const sx = Math.round(x / this.period) * this.period;
     const sz = Math.round(z / this.period) * this.period;
     if (!force) {
-      this.ground.position.x = this.meadow.position.x = sx;
-      this.ground.position.z = this.meadow.position.z = sz;
+      this.ground.position.x = sx;
+      this.ground.position.z = sz;
+      // Each surface must move by its own whole repeat, otherwise its pattern jumps underfoot.
+      const meadowPeriod = this.tuning.scenery.meadowTexturePeriod;
+      this.meadow.position.x = Math.round(x / meadowPeriod) * meadowPeriod;
+      this.meadow.position.z = Math.round(z / meadowPeriod) * meadowPeriod;
     }
     const g = this.tinted(ground, this.means.ground);
     this.groundMat.diffuseColor.copyFromFloats(g[0], g[1], g[2]);
     const m = this.tinted(this.tuning.visual.groundField, this.means.meadow);
     this.meadowMat.diffuseColor.copyFromFloats(m[0], m[1], m[2]);
     const on = field > 0.02;
+    // The sky: the meadow's, and explore's daylight sky over the forest (seen through the gaps in the crowns), with the sun.
+    const sky = Math.max(field, day);
+    const skyOn = sky > 0.02;
     this.meadow.setEnabled(on);
     this.ground.setEnabled(field < 0.97); // fully in the meadow, the forest floor is hidden under it
     this.meadowMat.alpha = field > 0.995 ? 1 : field; // fully opaque once the meadow is all there
-    this.sky.setEnabled(on);
-    this.sunDisc.setEnabled(on);
-    this.skyMat.alpha = field;
-    this.sunDiscMat.alpha = field * field;
-    this.sunGlow.setEnabled(on);
-    this.sunGlowMat.alpha = field * field * 0.9;
+    this.sky.setEnabled(skyOn);
+    this.sunDisc.setEnabled(skyOn);
+    this.skyMat.alpha = sky;
+    this.sunDiscMat.alpha = sky * sky;
+    this.sunGlow.setEnabled(skyOn);
+    this.sunGlowMat.alpha = sky * sky * 0.9;
     this.hills.setEnabled(on);
     this.hills.position.x = x;
     this.hills.position.z = z;
@@ -954,14 +1216,25 @@ export class Scenery {
     this.farHills.position.x = x;
     this.farHills.position.z = z;
     const hc = this.tuning.scenery.hills;
-    const k = 0.45 + 0.55 * field;
-    this.hillsMat.emissiveColor.copyFromFloats(hc.color[0] * k, hc.color[1] * k, hc.color[2] * k);
-    this.farHillsMat.emissiveColor.copyFromFloats(hc.farColor[0] * k, hc.farColor[1] * k, hc.farColor[2] * k);
+    // Fade out of the forest haze gradually; at full daylight the far layer remains bluer and softer than the near one.
+    const hillColour = (mat: StandardMaterial, color: number[], haze: number) => {
+      const amount = 1 - (1 - haze) * field;
+      const fog = this.hills.getScene().fogColor;
+      mat.emissiveColor.copyFromFloats(
+        color[0] + (fog.r - color[0]) * amount,
+        color[1] + (fog.g - color[1]) * amount,
+        color[2] + (fog.b - color[2]) * amount,
+      );
+    };
+    hillColour(this.hillsMat, hc.color, hc.haze);
+    hillColour(this.farHillsMat, hc.farColor, hc.farHaze);
     this.moteAnchor.set(x, 0, z);
     const wantMotes = field > 0.4 && !this.reducedMotion;
     if (wantMotes && !this.motes.isStarted()) this.motes.start();
     else if (!wantMotes && this.motes.isStarted()) this.motes.stop();
-    this.sun.intensity = this.tuning.scenery.sunLightIntensity * field;
-    this.moon.intensity = this.tuning.scenery.moonIntensity * (1 - field);
+    // Explore's daylight: the sun also shines in the forest, and there is no moon.
+    const sunny = Math.max(field, day * this.tuning.explore.visual.sunIntensity / this.tuning.scenery.sunLightIntensity);
+    this.sun.intensity = this.tuning.scenery.sunLightIntensity * sunny;
+    this.moon.intensity = this.tuning.scenery.moonIntensity * (1 - field) * (1 - day);
   }
 }

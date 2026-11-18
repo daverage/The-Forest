@@ -16,6 +16,7 @@ import { synthChime } from "./chime";
 import { synthHeartbeat } from "./synth/beds";
 import { synthChirp } from "./birdsong";
 import { synthFootstep, type Surface } from "./synth/footsteps";
+import { synthBrook } from "./synth/water";
 import { EventPacer } from "./pacer";
 import { BIRD_KINDS, pickBird, synthBird, type BirdKind } from "./synth/meadow";
 import { MusicDirector, DEFAULT_GAINS, type MixGains } from "./MusicDirector";
@@ -24,6 +25,7 @@ import { loadRealVoices } from "./realVoices";
 import { reliefOf, type MixInput } from "./mix";
 import { prepareVoiceBuffer } from "./voiceBuffer";
 import { echoLevels } from "./echo";
+import { suppliedForMode, type AudioMode, type AudioProgress } from "./loading";
 import { createRng } from "./rng";
 import { VOICE_LINES, type VoiceLine } from "./voiceLines";
 import type { IntensitySettings } from "../state/intensity";
@@ -76,6 +78,10 @@ export class AudioDirector {
   private readonly durations = new Map<string, number>();
   private readonly playing = new Map<number, StaticSound[]>();
   private paused = false;
+  private mode: AudioMode = "journey";
+  private stopped = false;
+  private released = false;
+  private readonly loads = new AbortController();
   private readonly chimes = new Map<GuideId, { sound: StaticSound; timer: number }>();
   private birds: StaticSound[] = [];
   /** The meadow's birds, one or two of each kind, so it sounds like many different birds. */
@@ -83,7 +89,16 @@ export class AudioDirector {
   private lastBird: BirdKind | null = null;
   private guidesBus!: AudioBus;
   private ambienceBus!: AudioBus;
+  /** Explore's brook: a looping sound placed each frame at the nearest bit of water (recorded; made in code if that fails). */
+  private water: { brook: StaticSound } | null = null;
+  /** The brook's volume now (for the tuning panel's "playing now"). */
+  waterLevels = { brook: 0 };
   private readonly steps: Record<Surface, StaticSound[]> = { leaves: [], grass: [] };
+  /** Steps in shallow water (explore's brook; supplied, two takes). None: wading sounds like walking on leaves. */
+  private readonly waterSteps: StaticSound[] = [];
+  /** The watcher's footsteps (the same leaf steps, placed in the world where it is) and its breathing. */
+  private readonly followerSteps: StaticSound[] = [];
+  private readonly breaths: StaticSound[] = [];
   private stepIndex = 0;
   private birdTimer = 0;
   private chimeClock = 0;
@@ -105,7 +120,7 @@ export class AudioDirector {
     this.pacer = new EventPacer(tuning);
     this.music.pacer = this.pacer;
     // A voice "lasts" as long as its words; its echo rings on after it.
-    this.voices = new VoiceDirector(intensity, tuning, createRng(seed), (line) => this.durations.get(this.key(line, false)) ?? 3);
+    this.voices = new VoiceDirector(intensity, tuning, createRng(seed), (line) => this.durations.get(this.key(line, false)) ?? 3, VOICE_LINES, line => this.sounds.has(this.key(line, false)) && this.sounds.has(this.key(line, true)));
   }
 
   private key(line: VoiceLine, wet: boolean) {
@@ -113,15 +128,20 @@ export class AudioDirector {
   }
 
   /** Must be called from a user gesture (the start button). */
-  async init(camera: Camera): Promise<void> {
+  async init(camera: Camera, options: { mode?: AudioMode; onProgress?: AudioProgress } = {}): Promise<void> {
+    this.mode = options.mode ?? "journey";
+    const report = options.onProgress ?? (() => {});
     // We own the AudioContext so we can synthesise buffers with its sample rate.
     this.ctx = new AudioContext({ latencyHint: "playback" });
     this.engine = await CreateAudioEngineAsync({ audioContext: this.ctx, resumeOnInteraction: true });
+    if (this.stopped) { this.releaseEngine(); return; }
     await this.engine.unlockAsync();
     this.engine.listener.attach(camera);
 
-    const supplied = await loadAmbience(this.ctx, new URL("audio/supplied/", document.baseURI).href);
-    await this.music.init(this.engine, this.ctx, supplied);
+    const supplied = this.mode === "preview" ? new Map<string, AudioBuffer>() : await loadAmbience(this.ctx, new URL("audio/supplied/", document.baseURI).href, key => suppliedForMode(this.mode, key), (done, total) => report("Loading surrounding sounds", done, total), this.loads.signal);
+    if (this.stopped) { this.releaseEngine(); return; }
+    await this.music.init(this.engine, this.ctx, supplied, { mode: this.mode, onProgress: report });
+    if (this.stopped) { this.releaseEngine(); return; }
     const beat = synthHeartbeat(this.ctx.sampleRate,false);
     const beatBuffer = this.ctx.createBuffer(1,beat.length,this.ctx.sampleRate);
     beatBuffer.copyToChannel(beat as Float32Array<ArrayBuffer>,0);
@@ -135,7 +155,7 @@ export class AudioDirector {
     // HRTF (the budget is shared; GDD: Mobile limits), the others use cheaper panning.
     // Together they make a D major chord (D6, A5, F#5) when the guides are in step.
     const pitches: Record<GuideId, number> = { rabbit: 1174.66, deer: 880, support: 739.99 };
-    for (const id of ["rabbit", "deer", "support"] as const) {
+    for (const id of this.mode === "journey" ? ["rabbit", "deer", "support"] as const : []) {
       const samples = synthChime(ctx.sampleRate, pitches[id]);
       const buffer = ctx.createBuffer(1, samples.length, ctx.sampleRate);
       buffer.copyToChannel(samples as Float32Array<ArrayBuffer>, 0);
@@ -154,6 +174,7 @@ export class AudioDirector {
 
     // Birdsong: a handful of short chirps on an ambience bus (lowest HRTF priority: equal-power).
     const ambienceBus = (this.ambienceBus = await this.engine.createBusAsync("ambience", { volume: this.tuning.audio.birdVolume }));
+    if (this.mode === "preview") { report("Sound preparation complete", 1, 1); return; }
     const birdRng = createRng(4242);
     for (let i = 0; i < 6; i++) {
       const samples = synthChirp(ctx.sampleRate, birdRng);
@@ -188,7 +209,21 @@ export class AudioDirector {
         const buffer = ctx.createBuffer(1, samples.length, ctx.sampleRate);
         buffer.copyToChannel(samples as Float32Array<ArrayBuffer>, 0);
         this.steps[surface].push(await this.engine.createSoundAsync(`step-${surface}-${i}`, supplied.get(`step-${surface}-${i}`) ?? buffer, { outBus: ambienceBus }));
+        if (surface === "leaves" && i < 4) {
+          this.followerSteps.push(await this.engine.createSoundAsync(`follower-step-${i}`, supplied.get(`step-${surface}-${i}`) ?? buffer, {
+            spatialEnabled: true, spatialPanningModel: "equalpower", spatialDistanceModel: "inverse", spatialMinDistance: 3, spatialRolloffFactor: 0.4, outBus: ambienceBus,
+          }));
+        }
       }
+    }
+    for (let i = 0; supplied.has(`step-water-${i}`); i++) {
+      this.waterSteps.push(await this.engine.createSoundAsync(`step-water-${i}`, supplied.get(`step-water-${i}`)!, { outBus: ambienceBus }));
+    }
+    // The watcher's breathing: a held breath and release (supplied); nothing is synthesised in its place.
+    for (let i = 0; supplied.has(`breath-${i}`); i++) {
+      this.breaths.push(await this.engine.createSoundAsync(`breath-${i}`, supplied.get(`breath-${i}`)!, {
+        spatialEnabled: true, spatialPanningModel: "equalpower", spatialDistanceModel: "inverse", spatialMinDistance: 3, spatialRolloffFactor: 0.4, outBus: ambienceBus,
+      }));
     }
     const meadowRng = createRng(909);
     for (const kind of BIRD_KINDS) {
@@ -205,10 +240,30 @@ export class AudioDirector {
       } else this.meadowBirds.set(kind, list);
     }
     // Recorded or generated voice files where there are any; the synthesised whisper otherwise.
-    const real = await loadRealVoices(this.ctx, new URL("audio/voices/", document.baseURI).href);
+    if (this.mode === "explore") { report("Sound preparation complete", 1, 1); return; }
+    const early = VOICE_LINES.filter(line => line.level === 1);
+    const earlyIds = new Set(early.map(line => line.id));
+    const real = await loadRealVoices(this.ctx, new URL("audio/voices/", document.baseURI).href, (done, total) => report("Loading the first whispered voices", done, total), id => earlyIds.has(id), this.loads.signal);
     this.realVoiceFiles = real.size;
+    await this.installVoices(real, early);
+    report("Sound preparation complete", 1, 1);
+    // The more intense phrases load during the introduction and the quiet opening. Selection only uses ready sounds.
+    void this.loadLaterVoices(earlyIds).catch(() => undefined);
+  }
+
+  private async loadLaterVoices(earlyIds: ReadonlySet<string>): Promise<void> {
+    if (this.stopped) return;
+    const real = await loadRealVoices(this.ctx, new URL("audio/voices/", document.baseURI).href, undefined, id => !earlyIds.has(id), this.loads.signal);
+    if (this.stopped) return;
+    this.realVoiceFiles += real.size;
+    await this.installVoices(real, VOICE_LINES.filter(line => !earlyIds.has(line.id)));
+  }
+
+  private async installVoices(real: Map<string, AudioBuffer>, lines: readonly VoiceLine[]): Promise<void> {
+    const ctx = this.ctx;
     const rng = createRng(12345);
-    for (const line of VOICE_LINES) {
+    for (const line of lines) {
+      if (this.stopped) { this.releaseEngine(); return; }
       const dry = real.get(`${line.id}:dry`);
       if (dry) {
         const ready = prepareVoiceBuffer(ctx, dry, real.get(`${line.id}:wet`), this.tuning);
@@ -233,6 +288,7 @@ export class AudioDirector {
           spatialRolloffFactor: this.tuning.voices.spatialRolloff,
           outBus: this.voicesBus,
         });
+        if (this.stopped) { sound.dispose(); return; }
         this.sounds.set(this.key(line, wet), sound);
         this.durations.set(this.key(line, wet), buffer.duration);
       }
@@ -280,7 +336,7 @@ export class AudioDirector {
   setPaused(paused: boolean): void {
     this.paused = paused;
     const seconds = this.tuning.safety.pauseFadeMs / 1000;
-    (this.engine.defaultMainBus ?? this.voicesBus).setVolume(paused ? 0 : 1, { duration: seconds });
+    (this.engine?.defaultMainBus ?? this.voicesBus)?.setVolume(paused ? 0 : 1, { duration: seconds });
   }
 
   /**
@@ -322,12 +378,59 @@ export class AudioDirector {
   }
 
   /** Stops every voice and fades out (Eject). */
+  /** Explore: start the brook (silent until `setWater` places it and gives it a volume). */
+  async enableWater(): Promise<void> {
+    if (this.water || !this.engine) return;
+    const rng = createRng(4711);
+    // The brook: the supplied recording (four takes of gentle water, one long seamless loop) when it loads; otherwise made in code.
+    const recorded = await loadAmbience(this.ctx, new URL("audio/supplied/", document.baseURI).href, (key) => key === "water-brook", undefined, this.loads.signal).catch(() => new Map<string, AudioBuffer>());
+    if (this.stopped) return;
+    const make = async (name: string, samples: Float32Array | AudioBuffer) => {
+      let buffer: AudioBuffer;
+      if (samples instanceof Float32Array) {
+        buffer = this.ctx.createBuffer(1, samples.length, this.ctx.sampleRate);
+        buffer.copyToChannel(samples as Float32Array<ArrayBuffer>, 0);
+      } else buffer = samples;
+      const sound = await this.engine.createSoundAsync(name, buffer, {
+        loop: true, volume: 0, spatialEnabled: true, spatialPanningModel: "equalpower", spatialDistanceModel: "inverse", spatialMinDistance: 4, spatialRolloffFactor: 0.5, outBus: this.ambienceBus,
+      });
+      sound.play();
+      return sound;
+    };
+    this.water = { brook: await make("brook", recorded.get("water-brook") ?? synthBrook(this.ctx.sampleRate, rng)) };
+  }
+
+  /** Every frame in explore: where the nearest bit of brook is, and how loud it should be (0 when out of hearing). */
+  setWater(brook: { x: number; z: number; volume: number }): void {
+    // Gentle at the start: it waits, then fades in slowly, so the brook never arrives before the music.
+    const st = this.tuning.explore.stream;
+    const k = Math.min(1, Math.max(0, (this.introClock - st.brookDelaySeconds) / st.brookFadeInSeconds));
+    const volume = brook.volume * k * k * (3 - 2 * k);
+    this.waterLevels = { brook: volume };
+    if (!this.water) return;
+    this.water.brook.spatial.position.set(brook.x, 0, brook.z);
+    this.water.brook.volume = volume;
+  }
+
   stopAll(): void {
+    if (this.stopped) return;
+    this.stopped = true;
+    this.loads.abort();
     this.stopPreview();
+    this.water?.brook.stop();
     this.setPaused(true);
     this.music.stopAll();
     for (const s of this.sounds.values()) s.stop(); // including any echo still ringing
     this.playing.clear();
+    window.setTimeout(() => this.releaseEngine(), this.tuning.safety.pauseFadeMs);
+  }
+
+  private releaseEngine(): void {
+    if (!this.engine || this.released) return;
+    this.released = true;
+    this.engine?.dispose?.();
+    const closing = this.ctx?.close?.();
+    void closing?.catch(() => undefined);
   }
 
   update(dt: number, listener: Listener, distress: number, extras: AudioFrame = {}): void {
@@ -359,13 +462,13 @@ export class AudioDirector {
     this.busGain += (target - this.busGain) * (1 - Math.exp(-dt / this.tuning.audio.busSmoothSeconds));
     this.voicesBus.volume = Math.min(this.ceilingGain, this.busGain);
 
-    if (extras.atmosphere) this.music.update(dt, extras.atmosphere, listener, this.intensity.rhymeDistortion, gains, gains.whispers > 0 && this.voices.emitters.length > 0);
     // No chimes in the meadow: the guides are resting there and the birds and guitar carry the sound.
     this.updateGuideChimes(dt, extras.birdChorus ? {} : extras.guides ?? {}, extras.harmony ?? 0, extras.beacon ?? 0);
     this.updateBirds(dt, listener, extras.birdEverySeconds ?? null, extras.birdChorus ?? false);
     const { spawned, ended } = this.voices.update(dt, listener, dread > 0.02 ? distress : 0, (extras.voiceReduction ?? 0) + Math.floor(relief * 2));
     for (const e of ended) this.playing.delete(e.id);
     for (const e of spawned) this.start(e, listener, distress, gains.echo);
+    if (extras.atmosphere) this.music.update(dt, extras.atmosphere, listener, this.intensity.rhymeDistortion, gains, gains.whispers > 0 && this.voices.emitters.length > 0);
     for (const e of this.voices.emitters) {
       const layers = this.playing.get(e.id);
       if (!layers) continue;
@@ -417,14 +520,36 @@ export class AudioDirector {
   }
 
   /** One footstep on the given surface, a little different each time (running is a bit louder and sharper). */
-  footstep(surface: Surface, running: boolean): void {
-    const list = this.steps[surface];
+  /** `scale`: explore's footsteps are softer (a calm walk, not the journey's loud, close steps). */
+  footstep(surface: Surface | "water", running: boolean, scale = 1): void {
+    const list = surface === "water" ? (this.waterSteps.length > 0 ? this.waterSteps : this.steps.leaves) : this.steps[surface];
     if (list.length === 0 || this.paused) return;
     this.stepIndex = (this.stepIndex + 1 + Math.floor(this.birdRng() * (list.length - 1))) % list.length;
     const sound = list[this.stepIndex];
-    sound.volume = this.tuning.audio.footstepVolume * (running ? 1.4 : 1) * (0.75 + 0.5 * this.birdRng());
+    sound.volume = this.tuning.audio.footstepVolume * scale * (running ? 1.4 : 1) * (0.75 + 0.5 * this.birdRng());
     sound.playbackRate = 0.9 + 0.2 * this.birdRng();
     sound.play();
+  }
+
+  /** One of the watcher's footsteps, at a place in the world (falling in with the player's own; a little heavier, never louder than theirs). */
+  followerStep(x: number, z: number, volume: number): void {
+    if (this.followerSteps.length === 0 || this.paused) return;
+    const sound = this.followerSteps[Math.floor(this.birdRng() * this.followerSteps.length)];
+    sound.spatial.position.set(x, 0.2, z);
+    sound.volume = Math.min(this.tuning.audio.footstepVolume, this.tuning.audio.footstepVolume * volume * (0.85 + 0.3 * this.birdRng()));
+    sound.playbackRate = 0.84 + 0.1 * this.birdRng();
+    sound.play();
+  }
+
+  /** The watcher breathes, at a place in the world. Returns false if there is no breath sound to play. */
+  presenceBreath(x: number, z: number, volume: number): boolean {
+    if (this.breaths.length === 0 || this.paused) return false;
+    const sound = this.breaths[Math.floor(this.birdRng() * this.breaths.length)];
+    sound.spatial.position.set(x, 1.6, z);
+    sound.volume = volume * (0.85 + 0.3 * this.birdRng());
+    sound.playbackRate = 0.92 + 0.12 * this.birdRng();
+    sound.play();
+    return true;
   }
 
   /** Birdsong returns in fragments near the third guide, and in the meadow as a varied chorus. */

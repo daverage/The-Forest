@@ -15,7 +15,7 @@ WORK = ROOT / '_kokoro'
 PYTHON = WORK / '.venv' / ('Scripts/python.exe' if os.name == 'nt' else 'bin/python')
 MODELS = WORK / 'models'
 REPO = 'https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX/resolve/4685882'
-FILES = {'model_quantized.onnx':'onnx/model_quantized.onnx', **{f'{v}.bin':f'voices/{v}.bin' for v in ['bf_emma','bm_george','bf_isabella']}}
+FILES = {'model_quantized.onnx':'onnx/model_quantized.onnx', **{f'{v}.bin':f'voices/{v}.bin' for v in ['bf_emma','bm_george','bf_isabella','bm_lewis','bf_alice','bm_daniel','bf_lily','bm_fable']}}
 
 def run(args, **kwargs):
     subprocess.run([str(x) for x in args], check=True, cwd=ROOT, **kwargs)
@@ -25,7 +25,7 @@ def check():
     if not shutil.which('ffmpeg'): issues.append('ffmpeg missing (install with brew install ffmpeg)')
     if not PYTHON.is_file(): issues.append('Kokoro Python environment missing')
     else:
-        result = subprocess.run([str(PYTHON), '-c', 'import numpy, scipy, espeakng_loader, kokoro_onnx, onnxruntime, soundfile'], capture_output=True, text=True)
+        result = subprocess.run([str(PYTHON), '-c', 'import numpy, scipy, espeakng_loader, kokoro_onnx, onnxruntime, soundfile, pyworld'], capture_output=True, text=True)
         if result.returncode: issues.append('Kokoro dependencies incomplete: ' + result.stderr.strip())
     for name in FILES:
         p = MODELS / name

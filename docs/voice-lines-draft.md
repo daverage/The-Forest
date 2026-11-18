@@ -2,7 +2,9 @@
 
 **Integrated at the owner’s request for testing. Clinical and lived-experience review remains outstanding.**
 
-This consolidates the two earlier draft lists into one bank: 63 distinct extras. The conflicting “You’re a burden” line has been removed, following the recording kit’s guidance. No replacement line has been invented. The 18 original lines and these 63 extras now form the 81-line runtime bank in `src/audio/voiceLines.json`.
+This consolidates the two earlier draft lists into one bank: 58 distinct extras. The conflicting “You’re a burden” line has been removed, following the recording kit’s guidance. No replacement line has been invented. The original lines and these extras now form the 75-line runtime bank in `src/audio/voiceLines.json`.
+
+Removed on 2026-11-11 at the owner's request (they felt out of place in a forest): the lines about checking a concrete action, "Did you lock it?", "You didn't check properly.", "Just once more.", "Did you turn it off?", "Check once more." and the original "Check again.". At the same time "You're making it all up." and "You're a liar." moved from level 1 to level 2 (`doubt-2-01`, `doubt-2-02`), so the first minutes carry only quiet doubts.
 
 The machine-readable source is `docs/voice-lines-draft.json`. Preview generation writes only to ignored `_kokoro/preview/`. Preview regeneration does not change the experience. The table maps preview IDs to their runtime IDs; panic lines are restricted to Full intensity and level 3.
 
@@ -12,9 +14,6 @@ To preview one line: `npm run voices:preview -- --only doubt-1-draft-01`. To pre
 
 | Preview ID | Runtime ID | Theme | Level | Line |
 | --- | --- | --- | --- | --- |
-| doubt-1-draft-01 | doubt-1-05 | doubt | 1 | Did you lock it? |
-| doubt-1-draft-02 | doubt-1-06 | doubt | 1 | You didn't check properly. |
-| doubt-1-draft-03 | doubt-1-07 | doubt | 1 | Just once more. |
 | doubt-1-draft-04 | doubt-1-08 | doubt | 1 | Was that really okay? |
 | doubt-1-draft-05 | doubt-1-09 | doubt | 1 | You can't be certain. |
 | whatif-1-draft-01 | whatif-1-04 | whatif | 1 | What if you missed something? |
@@ -41,10 +40,8 @@ To preview one line: `npm run voices:preview -- --only doubt-1-draft-01`. To pre
 | panic-3-draft-03 | panic-3-03 | panic | 3 | You can't breathe properly. |
 | panic-3-draft-04 | panic-3-04 | panic | 3 | You're losing control. |
 | panic-3-draft-05 | panic-3-05 | panic | 3 | Everyone can see. |
-| doubt-1-draft-06 | doubt-1-10 | doubt | 1 | Did you turn it off? |
 | doubt-1-draft-07 | doubt-1-11 | doubt | 1 | Are you sure you're sure? |
 | whatif-1-draft-05 | whatif-1-08 | whatif | 1 | What if it was you? |
-| doubt-1-draft-08 | doubt-1-12 | doubt | 1 | Check once more. |
 | whatif-1-draft-06 | whatif-1-09 | whatif | 1 | What if you said the wrong thing? |
 | doubt-1-draft-09 | doubt-1-13 | doubt | 1 | Was that right? |
 | doubt-1-draft-10 | doubt-1-14 | doubt | 1 | Did you really? |

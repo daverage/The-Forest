@@ -30,7 +30,14 @@
     "bird-6": "bird-6",
     "bird-7": "bird-7",
     "wind": "wind",
-    "dark-strings": "dark-strings"
+    "dark-strings": "dark-strings",
+    "breath-0": "breath-0",
+    "breath-1": "breath-1",
+    "breath-2": "breath-2",
+    "breath-3": "breath-3",
+    "water-brook": "water-brook",
+    "step-water-0": "step-water-0",
+    "step-water-1": "step-water-1"
   },
   "records": [
     {
@@ -316,7 +323,7 @@
       "start": 0,
       "seconds": 4.0,
       "inputLUFS": "-54.88",
-      "preparedOnly": true
+      "preparedOnly": false
     },
     {
       "stem": "breath-1",
@@ -326,7 +333,7 @@
       "start": 0,
       "seconds": 4.0,
       "inputLUFS": "-57.52",
-      "preparedOnly": true
+      "preparedOnly": false
     },
     {
       "stem": "breath-2",
@@ -336,7 +343,7 @@
       "start": 0,
       "seconds": 4.0,
       "inputLUFS": "-56.34",
-      "preparedOnly": true
+      "preparedOnly": false
     },
     {
       "stem": "breath-3",
@@ -346,7 +353,7 @@
       "start": 0,
       "seconds": 4.0,
       "inputLUFS": "-51.17",
-      "preparedOnly": true
+      "preparedOnly": false
     },
     {
       "stem": "rustle-0",
@@ -446,6 +453,86 @@
       "start": 0,
       "seconds": 137.587,
       "inputLUFS": "-15.56",
+      "preparedOnly": false
+    },
+    {
+      "stem": "calm-guitar-1",
+      "sources": [
+        "litesaturation-calm-guitar-music-free-557431.mp3"
+      ],
+      "start": 0,
+      "seconds": 182.184,
+      "inputLUFS": "-15.30",
+      "preparedOnly": false
+    },
+    {
+      "stem": "calm-guitar-2",
+      "sources": [
+        "litesaturation-calm-guitar-no-copyright-557433.mp3"
+      ],
+      "start": 0,
+      "seconds": 232.464,
+      "inputLUFS": "-13.39",
+      "preparedOnly": false
+    },
+    {
+      "stem": "calm-guitar-3",
+      "sources": [
+        "litesaturation-calm-guitar-background-music-557429.mp3"
+      ],
+      "start": 0,
+      "seconds": 147.432,
+      "inputLUFS": "-14.51",
+      "preparedOnly": false
+    },
+    {
+      "stem": "calm-1",
+      "sources": [
+        "leberch-calm-589656.mp3"
+      ],
+      "start": 0,
+      "seconds": 184.033,
+      "inputLUFS": "-22.96",
+      "preparedOnly": false
+    },
+    {
+      "stem": "calm-2",
+      "sources": [
+        "leberch-calm-calm-music-595679.mp3"
+      ],
+      "start": 0,
+      "seconds": 136.046,
+      "inputLUFS": "-22.09",
+      "preparedOnly": false
+    },
+    {
+      "stem": "water-brook",
+      "sources": [
+        "gentle_water_flowing_#1-1794567137097.wav"
+      ],
+      "start": 0,
+      "seconds": 22.5,
+      "inputLUFS": "-46.28",
+      "preparedOnly": false
+    },
+    {
+      "stem": "step-water-0",
+      "sources": [
+        "footsteps_in_shallow_#3-1794566830375.wav"
+      ],
+      "start": 0.0,
+      "seconds": 0.72,
+      "inputLUFS": "-30.64",
+      "preparedOnly": false
+    },
+    {
+      "stem": "step-water-1",
+      "sources": [
+        "footsteps_in_shallow_#3-1794566830375.wav"
+      ],
+      "start": 0.93,
+      "seconds": 0.8,
+      "inputLUFS": "-31.09",
       "preparedOnly": false
     }
   ]

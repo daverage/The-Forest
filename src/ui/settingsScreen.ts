@@ -4,7 +4,7 @@ import { mountScreen } from "./screen";
  * Plain words only: "turning speed", "how wide the picture is", never "sensitivity" or "FOV". Changes apply at once
  * and are saved on the device. Interface copy says "the experience", never "the game".
  */
-import { DEFAULT_SETTINGS, saveSettings, type KeyValueStore, type Settings } from "./settings";
+import { BRIGHTNESS_RANGE, DEFAULT_SETTINGS, saveSettings, type KeyValueStore, type Settings } from "./settings";
 
 export interface SettingsHandlers {
   /** Called with the new settings after every change (the page applies them live). */
@@ -29,15 +29,19 @@ export function showSettings(root: HTMLElement, current: Settings, store: KeyVal
   screen.className = "panel settings";
   screen.setAttribute("aria-labelledby", "settings-title");
   screen.innerHTML = `
-    <h2 id="settings-title">Settings</h2>
-    <h2>Sound</h2><p class="small">Changes are saved on this device when storage is available. ${handlers.onPreview ? 'Changing a volume plays a short sample.' : 'Sound samples are available in Settings once the experience has started.'}</p>
+    <header class="page-heading"><p class="eyebrow">Make yourself comfortable</p><h1 id="settings-title">Settings</h1><p class="page-lead">Adjust the experience to suit you. Changes are saved on this device when storage is available.</p><button class="button-quiet" type="button" id="s-close-top">Back to where I was <span aria-hidden="true">↗</span></button></header>
+    <section class="settings-group" aria-labelledby="sound-title"><h2 id="sound-title">Sound</h2><p class="small">${handlers.onPreview ? 'Changing a volume plays a short sample.' : 'Sound samples are available in Settings once the experience has started.'}</p>
     ${slider("s-voices", "Voices", 0, 1, 0.05, s.volumeVoices)}
     ${slider("s-music", "Music", 0, 1, 0.05, s.volumeMusic)}
     ${slider("s-ambience", "Surrounding sounds", 0, 1, 0.05, s.volumeAmbience)}
     ${slider("s-heart", "Heartbeat", 0, 1, 0.05, s.volumeHeartbeat)}
     ${toggle("s-mono", "Mono audio (same mix in both ears)", s.monoAudio, "Removes stereo separation. Turn on subtitles to read the voices and their direction.")}
     ${toggle("s-subtitles", "Show what the voices say, and where they are", s.subtitles, "Includes spoken words and their direction. Turn this on if you prefer to read or cannot hear the audio.")}
-    <h2>Picture</h2>
+    </section><section class="settings-group" aria-labelledby="picture-title"><h2 id="picture-title">Picture</h2>
+    <div class="calibrate" id="s-bright-sample" aria-hidden="true" style="filter: brightness(${s.brightness})">
+      <svg viewBox="0 0 120 120" role="presentation"><path d="M60 8 L84 44 H72 L94 74 H78 L100 104 H66 V116 H54 V104 H20 L42 74 H26 L48 44 H36 Z" /></svg>
+    </div>
+    ${slider("s-bright", "Brightness", BRIGHTNESS_RANGE.min, BRIGHTNESS_RANGE.max, 0.05, s.brightness, "Move the slider until the tree in the dark box is only just visible.")}
     <label class="row" for="s-motion"><span>Reduce visual effects and movement</span>
       <select id="s-motion">
         <option value="system"${s.reduceMotion === "system" ? " selected" : ""}>Follow my device</option>
@@ -46,12 +50,12 @@ export function showSettings(root: HTMLElement, current: Settings, store: KeyVal
       </select></label>
     <p class="small hint">On: removes blur, grain and static at the edges, and reduces movement in the scenery. Walking and some animation remain.</p>
     ${slider("s-fov", "How wide the picture is", 60, 90, 1, s.fieldOfView, "Wider shows more at the sides.")}
-    <h2>Moving</h2>
+    </section><section class="settings-group" aria-labelledby="moving-title"><h2 id="moving-title">Moving</h2>
     ${slider("s-turn", "Turning speed", 0.5, 2, 0.05, s.turningSpeed)}
     ${toggle("s-assist", "Help me follow the animals", s.assistedFollow, "On: an animal counts as followed from a little further away. Off: you have to stay closer.")}
-    <div class="actions">
-      <button type="button" id="s-reset">Reset to default settings</button>
-      <button type="button" id="s-done">Done</button>
+    </section><div class="actions page-actions">
+      <button class="button-primary" type="button" id="s-done">Done</button>
+      <button class="button-quiet" type="button" id="s-reset">Reset to default settings</button>
     </div>`;
   const page = mountScreen(root, screen, { name: "settings", keepHud: true, onClose: handlers.onClose });
   for (const range of screen.querySelectorAll<HTMLInputElement>('input[type="range"]')) {
@@ -60,7 +64,7 @@ export function showSettings(root: HTMLElement, current: Settings, store: KeyVal
     output.className = 'slider-value';
     const show = () => {
       const value = Number(range.value);
-      const text = range.max === '1' ? `${Math.round(value * 100)}%` : range.id === 's-fov' ? `${value} degrees` : `${value.toFixed(2)} times`;
+      const text = range.max === '1' || range.id === 's-bright' ? `${Math.round(value * 100)}%` : range.id === 's-fov' ? `${value} degrees` : `${value.toFixed(2)} times`;
       output.textContent = text;
       range.setAttribute('aria-valuetext',text);
     };
@@ -90,6 +94,10 @@ export function showSettings(root: HTMLElement, current: Settings, store: KeyVal
   for (const [id, kind] of [["s-voices", "voices"], ["s-music", "music"], ["s-ambience", "ambience"], ["s-heart", "heartbeat"]] as const) {
     screen.querySelector(`#${id}`)!.addEventListener("change", () => handlers.onPreview?.(kind));
   }
+  bindRange("s-bright", (v) => {
+    s.brightness = v;
+    screen.querySelector<HTMLElement>("#s-bright-sample")!.style.filter = `brightness(${v})`;
+  });
   bindRange("s-fov", (v) => (s.fieldOfView = Math.round(v)));
   bindRange("s-turn", (v) => (s.turningSpeed = v));
   bindCheck("s-mono", (v) => (s.monoAudio = v));
@@ -105,7 +113,5 @@ export function showSettings(root: HTMLElement, current: Settings, store: KeyVal
     page.dispose();
     showSettings(root, s, store, handlers);
   });
-  screen.querySelector("#s-done")!.addEventListener("click", () => {
-    page.close();
-  });
+  for (const close of screen.querySelectorAll("#s-done, #s-close-top")) close.addEventListener("click", () => page.close());
 }

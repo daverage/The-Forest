@@ -38,7 +38,16 @@ export function showIntro(root: HTMLElement, intensity: IntensityName, worstFear
           : `<h1>How to move</h1><p>${c.how}</p><p class="small">${c.hint}</p>
              <div class="demo ${touch ? "touch" : "keys"}" aria-hidden="true"><span class="dot"></span></div>
              <p class="small">You can leave at any time with <strong>Eject</strong> at the top right. You'll be taken somewhere calm.</p>`;
-    screen.innerHTML = `<div class="panel intro-card">${body}<div class="actions"><button type="button" id="intro-next">${last ? "I'm ready" : "Continue"}</button><button type="button" id="intro-cancel">Not today · find support</button></div></div>`;
+    const symbols = {
+      headphones: '<path d="M10 25v-5a14 14 0 0 1 28 0v5M10 22H7v12h8V22Zm28 0h3v12h-8V22Z"/>',
+      worstFear: '<path d="M24 38S7 28 7 17a9 9 0 0 1 17-4 9 9 0 0 1 17 4c0 11-17 21-17 21Z"/>',
+      controls: '<circle cx="24" cy="24" r="17"/><path d="m29 18-3 9-9 3 3-9 9-3Z"/>',
+    };
+    screen.innerHTML = `<div class="panel intro-card">
+      <p class="eyebrow">Before the forest <span aria-hidden="true">/</span> ${i + 1} of ${cards.length}</p>
+      <div class="intro-symbol" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none">${symbols[card]}</svg></div>
+      ${body}<div class="intro-progress" aria-hidden="true">${cards.map((_, index) => `<span class="${index === i ? 'current' : index < i ? 'complete' : ''}"></span>`).join('')}</div>
+      <div class="actions"><button class="button-primary" type="button" id="intro-next">${last ? "I'm ready" : "Continue"} <span aria-hidden="true">→</span></button><button class="button-quiet" type="button" id="intro-cancel">Not today · find support</button></div></div>`;
     if (!page) page = mountScreen(root,screen,{ name:'intro',replace:true,onClose:onCancel });
     screen.querySelector('#intro-cancel')!.addEventListener('click',() => page?.close());
     const next = screen.querySelector<HTMLButtonElement>("#intro-next")!;

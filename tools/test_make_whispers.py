@@ -78,7 +78,37 @@ class WhisperTests(unittest.TestCase):
     def test_default_engine_actually_removes_pitch(self):
         with patch.object(whispers, "ENGINE", "kokoro"), patch.object(whispers, "kokoro_speak", return_value=vowel()):
             y = whispers.whisper_stack("test", np.random.default_rng(5))
-        self.assertLess(whispers.periodicity(y), whispers.periodicity(vowel()) * 0.5)
+        # WORLD's pitch tracker: every frame of the vowel is voiced; almost none of the whisper may be.
+        import pyworld as pw
+        def voiced(x):
+            f0, _ = pw.harvest(np.ascontiguousarray(x, dtype=np.float64), SR, f0_floor=60, f0_ceil=500)
+            return float(np.mean(f0 > 0))
+        self.assertGreater(voiced(vowel()), 0.9)
+        self.assertLess(voiced(y), 0.1)
+
+    def test_world_whisper_has_no_pitch_and_keeps_its_length(self):
+        for pitch in (90, 140, 240):
+            with self.subTest(pitch=pitch):
+                x = vowel(pitch=pitch)
+                y = whispers.world_whisper(x, formant=1.0)  # unshifted, so the whitening filter matches
+                self.assertEqual(len(y), len(x))
+                self.assertTrue(np.isfinite(y).all())
+                self.assertLess(whispers.periodicity(whiten_vowel(y)), 0.5 * whispers.periodicity(whiten_vowel(x)))
+        self.assertFalse(np.any(whispers.world_whisper(np.zeros(100))))
+
+    def test_lines_are_spread_over_many_voices(self):
+        ids = [f"line-{n}" for n in range(75)]
+        voices = whispers.assign_voices(ids)
+        counts = {v: list(voices.values()).count(v) for v in set(voices.values())}
+        self.assertEqual(len(counts), len(whispers.KOKORO_VOICES))
+        self.assertLessEqual(max(counts.values()) - min(counts.values()), 1)
+        self.assertEqual(voices, whispers.assign_voices(list(reversed(ids))))
+        self.assertIn("young", counts)  # the younger voice type gets its share
+
+    def test_young_voice_is_a_kokoro_voice_with_higher_formants(self):
+        kokoro, formant = whispers.VOICE_TYPES["young"]
+        self.assertTrue(kokoro.startswith("bf_"))
+        self.assertGreater(formant, max(f for name, _, f in whispers.KOKORO_VOICES if name != "young") + 0.1)
 
     def test_alignment_matches_internal_speech_transitions(self):
         t = np.arange(int(1.5 * SR)) / SR
@@ -103,7 +133,7 @@ class WhisperTests(unittest.TestCase):
         def track_fit(audio, length):
             fitted_lengths.append(length)
             return original_fit(audio, length)
-        with patch.object(whispers, "ENGINE", "kokoro"), patch.object(whispers, "kokoro_speak", return_value=x), \
+        with patch.object(whispers, "ENGINE", "espeak"), patch.object(whispers, "speak", return_value=x), \
                 patch.object(whispers, "devoice", side_effect=lambda audio, rng: audio), \
                 patch.object(whispers, "fit", side_effect=track_fit):
             mixed = whispers.whisper_stack("test", np.random.default_rng(0))

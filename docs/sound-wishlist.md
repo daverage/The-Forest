@@ -15,7 +15,7 @@ Originals moved from `public/Wishlist Sounds` to ignored `raw-assets/Wishlist So
 - **Birds:** eight 3 s cuts from four recordings; species not identified.
 - **Wind and dark strings:** 57 s beds, each joining two supplied variants with a 3 s crossfade.
 - **Meadow ambience:** 111 s bed joining four 30 s variants, with runtime tail/head crossfade for looping.
-- **Breath, swallow/clothing, ringing:** all twelve variants prepared in `raw-assets/prepared-sounds`; kept out of playback because these mechanics are not yet implemented. Ringing sources are 2.2 s, shorter than requested.
+- **Breath:** the four held-breath variants now ship (`public/audio/supplied/breath-*`) as the watcher's breathing (2026-11-11). **Swallow/clothing, ringing:** prepared in `raw-assets/prepared-sounds`; kept out of playback because these mechanics are not yet implemented. Ringing sources are 2.2 s, shorter than requested.
 
 Effects came from ElevenLabs Sound Effects. **The owner confirmed free-plan generation and a strictly non-commercial release; the supplied effects are now enabled with elevenlabs.io attribution in the title and credits.** The linked ElevenLabs Music Marketplace licences concern purchased songs rather than generated sound effects. Music came from Pixabay under its Content License and is enabled. Decoded Opus/AAC files were checked: maximum true peak −2.07 dBTP; loudness targets −23 LUFS, with a few transient-heavy steps/wind files kept quieter to preserve peak headroom. Automated cuts/levels are technically checked; a listening pass for background content, musical mood and individual cut quality remains needed.
 
@@ -27,7 +27,7 @@ Format for everything: WAV or FLAC if you have it (I encode to Opus and AAC), 44
 
 | # | Sound | Length | Loop? | Notes |
 | --- | --- | --- | --- | --- |
-| 1 | Whispers by real people | 1 to 4 s per line, 81 generated lines now (see `docs/voice-lines-draft.md`; clinical/lived-experience review remains outstanding), 3 to 5 voices | One-shots | Dry, close microphone, no reverb (I add the echo). See `docs/voice-recording-kit.md`. Mono is fine |
+| 1 | Whispers by real people | 1 to 4 s per line, 75 generated lines now (see `docs/voice-lines-draft.md`; clinical/lived-experience review remains outstanding), 3 to 5 voices | One-shots | Dry, close microphone, no reverb (I add the echo). See `docs/voice-recording-kit.md`. Mono is fine |
 | 2 | Footsteps on leaves | 6 to 8 separate steps, 0.3 to 0.6 s each | One-shots | Slow walking pace, soft, no scuffing or voices. Single steps, not a walking loop, so the rhythm follows the player |
 | 3 | Footsteps on grass | Same | One-shots | Same |
 | 4 | Calm daytime meadow bed | 60 s or more (90 to 180 s is better, so the repeat is not noticed) | Loop, crossfaded | Distant birds, never one call repeating, light breeze in grass, a few insects. No traffic, no voices, no dog. Stereo is fine |

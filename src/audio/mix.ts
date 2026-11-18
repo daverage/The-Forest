@@ -25,6 +25,8 @@ export interface MixInput {
   hope?: number;
   /** Highest heartbeat the chosen intensity allows. */
   maxBpm: number;
+  /** 0–1: explore's calm daytime forest. Takes away everything dark (drone, deep, strings, heartbeat, the night bed, rhymes, creaks) and the held pad. Optional (0 when absent). */
+  day?: number;
 }
 
 export interface Mix {
@@ -82,23 +84,27 @@ export function atmosphereMix(i: MixInput, tuning: Tuning): Mix {
   const d = clamp01(i.distress / 100);
   const l = clamp01(i.light / 100);
   const forest = 1 - clamp01(i.field);
+  /** What is left of the dark layers: none at all in explore's daylight. */
+  const dark = forest * (1 - clamp01(i.day ?? 0));
 
   const relief = reliefOf(i.light, i.harmony, tuning);
   const fade = (amount: number) => 1 - clamp01(amount) * relief;
 
-  const drone = forest * lerp(a.droneCalm, a.dronePeak, d) * fade(a.droneRelief);
+  const drone = dark * lerp(a.droneCalm, a.dronePeak, d) * fade(a.droneRelief);
   const deep = drone * smooth(a.deepFromDistress / 100, a.deepFullDistress / 100, d);
   const strings =
-    forest * smooth(a.stringsFromDistress / 100, a.stringsFullDistress / 100, d) * a.stringsLevel * (1 - clamp01(i.rabbit)) * fade(a.stringsRelief) ** 2;
-  const pad = clamp01(forest * (l * a.padWithLight + clamp01(i.harmony) * a.padWithHarmony) + clamp01(i.field) * a.padField);
+    dark * smooth(a.stringsFromDistress / 100, a.stringsFullDistress / 100, d) * a.stringsLevel * (1 - clamp01(i.rabbit)) * fade(a.stringsRelief) ** 2;
+  // The pad is a long held chord: in explore's daylight the music carries the sound instead (a held chord under it reads as a drone).
+  const day = clamp01(i.day ?? 0);
+  const pad = clamp01(forest * (l * a.padWithLight + clamp01(i.harmony) * a.padWithHarmony) + clamp01(i.field) * a.padField) * (1 - day);
   const wind = lerp(a.windForest, a.windField, clamp01(i.field)) * fade(a.windRelief);
-  const night = forest * a.nightLevel * fade(a.nightRelief);
+  const night = dark * a.nightLevel * fade(a.nightRelief);
 
   const muffle = smooth(a.heartbeatMuffleFrom / 100, 1, d);
   // Louder and closer as Distress rises; it fades almost to silence as relief grows and in the meadow.
   // The intensity sets how present the heartbeat is: 100 bpm (Gentle) to 140 bpm (Full) scales it from heartbeatScaleAtGentle to heartbeatScaleAtFull.
   const beatScale = lerp(a.heartbeatScaleAtGentle, a.heartbeatScaleAtFull, clamp01((i.maxBpm - 100) / 40));
-  const heartbeat = forest ** 2 * lerp(a.heartbeatCalm, a.heartbeatPeak, d) * beatScale * fade(a.heartbeatRelief);
+  const heartbeat = forest * dark * lerp(a.heartbeatCalm, a.heartbeatPeak, d) * beatScale * fade(a.heartbeatRelief);
 
   return {
     drone,
@@ -111,8 +117,8 @@ export function atmosphereMix(i: MixInput, tuning: Tuning): Mix {
     heartbeatMuffle: muffle,
     bpm: heartbeatBpm(i.distress, i.light, i.maxBpm, tuning),
     irregular: i.distress > tuning.heartbeat.irregularAbove,
-    rhymesAllowed: forest > 0.2 && i.distress >= a.rhymeFromDistress && relief < a.reliefRhymeCutoff,
-    creaksAllowed: forest > 0.2 && relief < a.reliefCreakCutoff,
+    rhymesAllowed: dark > 0.2 && i.distress >= a.rhymeFromDistress && relief < a.reliefRhymeCutoff,
+    creaksAllowed: dark > 0.2 && relief < a.reliefCreakCutoff,
     relief,
     rhymeLevel: fade(a.rhymeRelief),
     creakLevel: fade(a.creakRelief),

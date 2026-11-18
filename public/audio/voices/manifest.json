@@ -6,21 +6,17 @@
     "mp4"
   ],
   "lines": {
-    "doubt-1-01": {
-      "dry": "voice-t-doubt-1-01",
-      "wet": "voice-t-doubt-1-01-wet"
+    "doubt-2-01": {
+      "dry": "voice-t-doubt-2-01",
+      "wet": "voice-t-doubt-2-01-wet"
     },
     "doubt-1-02": {
       "dry": "voice-t-doubt-1-02",
       "wet": "voice-t-doubt-1-02-wet"
     },
-    "doubt-1-03": {
-      "dry": "voice-t-doubt-1-03",
-      "wet": "voice-t-doubt-1-03-wet"
-    },
-    "doubt-1-04": {
-      "dry": "voice-t-doubt-1-04",
-      "wet": "voice-t-doubt-1-04-wet"
+    "doubt-2-02": {
+      "dry": "voice-t-doubt-2-02",
+      "wet": "voice-t-doubt-2-02-wet"
     },
     "whatif-1-01": {
       "dry": "voice-t-whatif-1-01",
@@ -77,18 +73,6 @@
     "hopelessness-3-02": {
       "dry": "voice-t-hopelessness-3-02",
       "wet": "voice-t-hopelessness-3-02-wet"
-    },
-    "doubt-1-05": {
-      "dry": "voice-t-doubt-1-05",
-      "wet": "voice-t-doubt-1-05-wet"
-    },
-    "doubt-1-06": {
-      "dry": "voice-t-doubt-1-06",
-      "wet": "voice-t-doubt-1-06-wet"
-    },
-    "doubt-1-07": {
-      "dry": "voice-t-doubt-1-07",
-      "wet": "voice-t-doubt-1-07-wet"
     },
     "doubt-1-08": {
       "dry": "voice-t-doubt-1-08",
@@ -194,10 +178,6 @@
       "dry": "voice-t-panic-3-05",
       "wet": "voice-t-panic-3-05-wet"
     },
-    "doubt-1-10": {
-      "dry": "voice-t-doubt-1-10",
-      "wet": "voice-t-doubt-1-10-wet"
-    },
     "doubt-1-11": {
       "dry": "voice-t-doubt-1-11",
       "wet": "voice-t-doubt-1-11-wet"
@@ -205,10 +185,6 @@
     "whatif-1-08": {
       "dry": "voice-t-whatif-1-08",
       "wet": "voice-t-whatif-1-08-wet"
-    },
-    "doubt-1-12": {
-      "dry": "voice-t-doubt-1-12",
-      "wet": "voice-t-doubt-1-12-wet"
     },
     "whatif-1-09": {
       "dry": "voice-t-whatif-1-09",
@@ -336,1138 +312,1279 @@
     "livedExperience": "pending"
   },
   "generation": {
-    "doubt-1-01": {
+    "doubt-2-01": {
       "engine": "kokoro",
+      "voice": "bm_fable",
+      "method": "world-unvoiced",
       "text": "You're making it all up.",
-      "source_sha256": "6961aac6ffe6c41238f8d29c96180689f8537f93ef05090ddc851f8c80053717",
-      "generator_sha256": "940b09a38323baf2e54f43d6d8e2e9f8e7c59b6a3405da7c1ec823ee7af18696",
+      "source_sha256": "a47dfb5a82f86556ce3cdc5cca582e4006dc854087382b00cba8a7269d9184d0",
+      "generator_sha256": "1d1164e845600873e1288484bbecfe21be74919f7d65788d16a81a344dd929d7",
       "model_sha256": "fbae9257e1e05ffc727e951ef9b9c98418e6d79f1c9b6b13bd59f5c9028a1478",
       "dependencies": {
         "numpy": "2.4.6",
         "scipy": "1.17.1",
         "kokoro-onnx": "0.4.9",
         "onnxruntime": "1.31.1",
-        "espeakng-loader": "0.2.4"
+        "espeakng-loader": "0.2.4",
+        "pyworld": "0.3.5"
       }
     },
     "doubt-1-02": {
       "engine": "kokoro",
+      "voice": "bm_daniel",
+      "method": "world-unvoiced",
       "text": "Are you sure?",
-      "source_sha256": "6961aac6ffe6c41238f8d29c96180689f8537f93ef05090ddc851f8c80053717",
-      "generator_sha256": "940b09a38323baf2e54f43d6d8e2e9f8e7c59b6a3405da7c1ec823ee7af18696",
+      "source_sha256": "a47dfb5a82f86556ce3cdc5cca582e4006dc854087382b00cba8a7269d9184d0",
+      "generator_sha256": "1d1164e845600873e1288484bbecfe21be74919f7d65788d16a81a344dd929d7",
       "model_sha256": "fbae9257e1e05ffc727e951ef9b9c98418e6d79f1c9b6b13bd59f5c9028a1478",
       "dependencies": {
         "numpy": "2.4.6",
         "scipy": "1.17.1",
         "kokoro-onnx": "0.4.9",
         "onnxruntime": "1.31.1",
-        "espeakng-loader": "0.2.4"
+        "espeakng-loader": "0.2.4",
+        "pyworld": "0.3.5"
       }
     },
-    "doubt-1-03": {
+    "doubt-2-02": {
       "engine": "kokoro",
-      "text": "Check again.",
-      "source_sha256": "6961aac6ffe6c41238f8d29c96180689f8537f93ef05090ddc851f8c80053717",
-      "generator_sha256": "940b09a38323baf2e54f43d6d8e2e9f8e7c59b6a3405da7c1ec823ee7af18696",
-      "model_sha256": "fbae9257e1e05ffc727e951ef9b9c98418e6d79f1c9b6b13bd59f5c9028a1478",
-      "dependencies": {
-        "numpy": "2.4.6",
-        "scipy": "1.17.1",
-        "kokoro-onnx": "0.4.9",
-        "onnxruntime": "1.31.1",
-        "espeakng-loader": "0.2.4"
-      }
-    },
-    "doubt-1-04": {
-      "engine": "kokoro",
+      "voice": "bm_lewis",
+      "method": "world-unvoiced",
       "text": "You're a liar.",
-      "source_sha256": "6961aac6ffe6c41238f8d29c96180689f8537f93ef05090ddc851f8c80053717",
-      "generator_sha256": "940b09a38323baf2e54f43d6d8e2e9f8e7c59b6a3405da7c1ec823ee7af18696",
+      "source_sha256": "a47dfb5a82f86556ce3cdc5cca582e4006dc854087382b00cba8a7269d9184d0",
+      "generator_sha256": "1d1164e845600873e1288484bbecfe21be74919f7d65788d16a81a344dd929d7",
       "model_sha256": "fbae9257e1e05ffc727e951ef9b9c98418e6d79f1c9b6b13bd59f5c9028a1478",
       "dependencies": {
         "numpy": "2.4.6",
         "scipy": "1.17.1",
         "kokoro-onnx": "0.4.9",
         "onnxruntime": "1.31.1",
-        "espeakng-loader": "0.2.4"
+        "espeakng-loader": "0.2.4",
+        "pyworld": "0.3.5"
       }
     },
     "whatif-1-01": {
       "engine": "kokoro",
+      "voice": "bm_lewis",
+      "method": "world-unvoiced",
       "text": "What if you did it wrong?",
-      "source_sha256": "6961aac6ffe6c41238f8d29c96180689f8537f93ef05090ddc851f8c80053717",
-      "generator_sha256": "940b09a38323baf2e54f43d6d8e2e9f8e7c59b6a3405da7c1ec823ee7af18696",
+      "source_sha256": "a47dfb5a82f86556ce3cdc5cca582e4006dc854087382b00cba8a7269d9184d0",
+      "generator_sha256": "1d1164e845600873e1288484bbecfe21be74919f7d65788d16a81a344dd929d7",
       "model_sha256": "fbae9257e1e05ffc727e951ef9b9c98418e6d79f1c9b6b13bd59f5c9028a1478",
       "dependencies": {
         "numpy": "2.4.6",
         "scipy": "1.17.1",
         "kokoro-onnx": "0.4.9",
         "onnxruntime": "1.31.1",
-        "espeakng-loader": "0.2.4"
+        "espeakng-loader": "0.2.4",
+        "pyworld": "0.3.5"
       }
     },
     "whatif-1-02": {
       "engine": "kokoro",
+      "voice": "bm_george",
+      "method": "world-unvoiced",
       "text": "What if it happens again?",
-      "source_sha256": "6961aac6ffe6c41238f8d29c96180689f8537f93ef05090ddc851f8c80053717",
-      "generator_sha256": "940b09a38323baf2e54f43d6d8e2e9f8e7c59b6a3405da7c1ec823ee7af18696",
+      "source_sha256": "a47dfb5a82f86556ce3cdc5cca582e4006dc854087382b00cba8a7269d9184d0",
+      "generator_sha256": "1d1164e845600873e1288484bbecfe21be74919f7d65788d16a81a344dd929d7",
       "model_sha256": "fbae9257e1e05ffc727e951ef9b9c98418e6d79f1c9b6b13bd59f5c9028a1478",
       "dependencies": {
         "numpy": "2.4.6",
         "scipy": "1.17.1",
         "kokoro-onnx": "0.4.9",
         "onnxruntime": "1.31.1",
-        "espeakng-loader": "0.2.4"
+        "espeakng-loader": "0.2.4",
+        "pyworld": "0.3.5"
       }
     },
     "whatif-1-03": {
       "engine": "kokoro",
+      "voice": "bf_isabella",
+      "method": "world-unvoiced",
       "text": "What if they find out?",
-      "source_sha256": "6961aac6ffe6c41238f8d29c96180689f8537f93ef05090ddc851f8c80053717",
-      "generator_sha256": "940b09a38323baf2e54f43d6d8e2e9f8e7c59b6a3405da7c1ec823ee7af18696",
+      "source_sha256": "a47dfb5a82f86556ce3cdc5cca582e4006dc854087382b00cba8a7269d9184d0",
+      "generator_sha256": "1d1164e845600873e1288484bbecfe21be74919f7d65788d16a81a344dd929d7",
       "model_sha256": "fbae9257e1e05ffc727e951ef9b9c98418e6d79f1c9b6b13bd59f5c9028a1478",
       "dependencies": {
         "numpy": "2.4.6",
         "scipy": "1.17.1",
         "kokoro-onnx": "0.4.9",
         "onnxruntime": "1.31.1",
-        "espeakng-loader": "0.2.4"
+        "espeakng-loader": "0.2.4",
+        "pyworld": "0.3.5"
       }
     },
     "worth-2-01": {
       "engine": "kokoro",
+      "voice": "bm_george",
+      "method": "world-unvoiced",
       "text": "You're worthless.",
-      "source_sha256": "6961aac6ffe6c41238f8d29c96180689f8537f93ef05090ddc851f8c80053717",
-      "generator_sha256": "940b09a38323baf2e54f43d6d8e2e9f8e7c59b6a3405da7c1ec823ee7af18696",
+      "source_sha256": "a47dfb5a82f86556ce3cdc5cca582e4006dc854087382b00cba8a7269d9184d0",
+      "generator_sha256": "1d1164e845600873e1288484bbecfe21be74919f7d65788d16a81a344dd929d7",
       "model_sha256": "fbae9257e1e05ffc727e951ef9b9c98418e6d79f1c9b6b13bd59f5c9028a1478",
       "dependencies": {
         "numpy": "2.4.6",
         "scipy": "1.17.1",
         "kokoro-onnx": "0.4.9",
         "onnxruntime": "1.31.1",
-        "espeakng-loader": "0.2.4"
+        "espeakng-loader": "0.2.4",
+        "pyworld": "0.3.5"
       }
     },
     "worth-2-02": {
       "engine": "kokoro",
+      "voice": "bf_alice",
+      "method": "world-unvoiced",
       "text": "You don't deserve nice things.",
-      "source_sha256": "6961aac6ffe6c41238f8d29c96180689f8537f93ef05090ddc851f8c80053717",
-      "generator_sha256": "940b09a38323baf2e54f43d6d8e2e9f8e7c59b6a3405da7c1ec823ee7af18696",
+      "source_sha256": "a47dfb5a82f86556ce3cdc5cca582e4006dc854087382b00cba8a7269d9184d0",
+      "generator_sha256": "1d1164e845600873e1288484bbecfe21be74919f7d65788d16a81a344dd929d7",
       "model_sha256": "fbae9257e1e05ffc727e951ef9b9c98418e6d79f1c9b6b13bd59f5c9028a1478",
       "dependencies": {
         "numpy": "2.4.6",
         "scipy": "1.17.1",
         "kokoro-onnx": "0.4.9",
         "onnxruntime": "1.31.1",
-        "espeakng-loader": "0.2.4"
+        "espeakng-loader": "0.2.4",
+        "pyworld": "0.3.5"
       }
     },
     "worth-2-03": {
       "engine": "kokoro",
+      "voice": "bm_george",
+      "method": "world-unvoiced",
       "text": "You can't do anything right.",
-      "source_sha256": "6961aac6ffe6c41238f8d29c96180689f8537f93ef05090ddc851f8c80053717",
-      "generator_sha256": "940b09a38323baf2e54f43d6d8e2e9f8e7c59b6a3405da7c1ec823ee7af18696",
+      "source_sha256": "a47dfb5a82f86556ce3cdc5cca582e4006dc854087382b00cba8a7269d9184d0",
+      "generator_sha256": "1d1164e845600873e1288484bbecfe21be74919f7d65788d16a81a344dd929d7",
       "model_sha256": "fbae9257e1e05ffc727e951ef9b9c98418e6d79f1c9b6b13bd59f5c9028a1478",
       "dependencies": {
         "numpy": "2.4.6",
         "scipy": "1.17.1",
         "kokoro-onnx": "0.4.9",
         "onnxruntime": "1.31.1",
-        "espeakng-loader": "0.2.4"
+        "espeakng-loader": "0.2.4",
+        "pyworld": "0.3.5"
       }
     },
     "rejection-2-01": {
       "engine": "kokoro",
+      "voice": "bm_daniel",
+      "method": "world-unvoiced",
       "text": "Everyone hates you.",
-      "source_sha256": "6961aac6ffe6c41238f8d29c96180689f8537f93ef05090ddc851f8c80053717",
-      "generator_sha256": "940b09a38323baf2e54f43d6d8e2e9f8e7c59b6a3405da7c1ec823ee7af18696",
+      "source_sha256": "a47dfb5a82f86556ce3cdc5cca582e4006dc854087382b00cba8a7269d9184d0",
+      "generator_sha256": "1d1164e845600873e1288484bbecfe21be74919f7d65788d16a81a344dd929d7",
       "model_sha256": "fbae9257e1e05ffc727e951ef9b9c98418e6d79f1c9b6b13bd59f5c9028a1478",
       "dependencies": {
         "numpy": "2.4.6",
         "scipy": "1.17.1",
         "kokoro-onnx": "0.4.9",
         "onnxruntime": "1.31.1",
-        "espeakng-loader": "0.2.4"
+        "espeakng-loader": "0.2.4",
+        "pyworld": "0.3.5"
       }
     },
     "rejection-2-02": {
       "engine": "kokoro",
+      "voice": "bm_george",
+      "method": "world-unvoiced",
       "text": "Nobody wants you here.",
-      "source_sha256": "6961aac6ffe6c41238f8d29c96180689f8537f93ef05090ddc851f8c80053717",
-      "generator_sha256": "940b09a38323baf2e54f43d6d8e2e9f8e7c59b6a3405da7c1ec823ee7af18696",
+      "source_sha256": "a47dfb5a82f86556ce3cdc5cca582e4006dc854087382b00cba8a7269d9184d0",
+      "generator_sha256": "1d1164e845600873e1288484bbecfe21be74919f7d65788d16a81a344dd929d7",
       "model_sha256": "fbae9257e1e05ffc727e951ef9b9c98418e6d79f1c9b6b13bd59f5c9028a1478",
       "dependencies": {
         "numpy": "2.4.6",
         "scipy": "1.17.1",
         "kokoro-onnx": "0.4.9",
         "onnxruntime": "1.31.1",
-        "espeakng-loader": "0.2.4"
+        "espeakng-loader": "0.2.4",
+        "pyworld": "0.3.5"
       }
     },
     "rejection-2-03": {
       "engine": "kokoro",
+      "voice": "bm_lewis",
+      "method": "world-unvoiced",
       "text": "They're only pretending to like you.",
-      "source_sha256": "6961aac6ffe6c41238f8d29c96180689f8537f93ef05090ddc851f8c80053717",
-      "generator_sha256": "940b09a38323baf2e54f43d6d8e2e9f8e7c59b6a3405da7c1ec823ee7af18696",
+      "source_sha256": "a47dfb5a82f86556ce3cdc5cca582e4006dc854087382b00cba8a7269d9184d0",
+      "generator_sha256": "1d1164e845600873e1288484bbecfe21be74919f7d65788d16a81a344dd929d7",
       "model_sha256": "fbae9257e1e05ffc727e951ef9b9c98418e6d79f1c9b6b13bd59f5c9028a1478",
       "dependencies": {
         "numpy": "2.4.6",
         "scipy": "1.17.1",
         "kokoro-onnx": "0.4.9",
         "onnxruntime": "1.31.1",
-        "espeakng-loader": "0.2.4"
+        "espeakng-loader": "0.2.4",
+        "pyworld": "0.3.5"
       }
     },
     "guilt-2-01": {
       "engine": "kokoro",
+      "voice": "young",
+      "method": "world-unvoiced",
       "text": "You are a terrible person.",
-      "source_sha256": "6961aac6ffe6c41238f8d29c96180689f8537f93ef05090ddc851f8c80053717",
-      "generator_sha256": "940b09a38323baf2e54f43d6d8e2e9f8e7c59b6a3405da7c1ec823ee7af18696",
+      "source_sha256": "a47dfb5a82f86556ce3cdc5cca582e4006dc854087382b00cba8a7269d9184d0",
+      "generator_sha256": "1d1164e845600873e1288484bbecfe21be74919f7d65788d16a81a344dd929d7",
       "model_sha256": "fbae9257e1e05ffc727e951ef9b9c98418e6d79f1c9b6b13bd59f5c9028a1478",
       "dependencies": {
         "numpy": "2.4.6",
         "scipy": "1.17.1",
         "kokoro-onnx": "0.4.9",
         "onnxruntime": "1.31.1",
-        "espeakng-loader": "0.2.4"
+        "espeakng-loader": "0.2.4",
+        "pyworld": "0.3.5"
       }
     },
     "guilt-2-02": {
       "engine": "kokoro",
+      "voice": "bm_lewis",
+      "method": "world-unvoiced",
       "text": "It's your fault.",
-      "source_sha256": "6961aac6ffe6c41238f8d29c96180689f8537f93ef05090ddc851f8c80053717",
-      "generator_sha256": "940b09a38323baf2e54f43d6d8e2e9f8e7c59b6a3405da7c1ec823ee7af18696",
+      "source_sha256": "a47dfb5a82f86556ce3cdc5cca582e4006dc854087382b00cba8a7269d9184d0",
+      "generator_sha256": "1d1164e845600873e1288484bbecfe21be74919f7d65788d16a81a344dd929d7",
       "model_sha256": "fbae9257e1e05ffc727e951ef9b9c98418e6d79f1c9b6b13bd59f5c9028a1478",
       "dependencies": {
         "numpy": "2.4.6",
         "scipy": "1.17.1",
         "kokoro-onnx": "0.4.9",
         "onnxruntime": "1.31.1",
-        "espeakng-loader": "0.2.4"
+        "espeakng-loader": "0.2.4",
+        "pyworld": "0.3.5"
       }
     },
     "guilt-2-03": {
       "engine": "kokoro",
+      "voice": "bm_daniel",
+      "method": "world-unvoiced",
       "text": "You ruin everything.",
-      "source_sha256": "6961aac6ffe6c41238f8d29c96180689f8537f93ef05090ddc851f8c80053717",
-      "generator_sha256": "940b09a38323baf2e54f43d6d8e2e9f8e7c59b6a3405da7c1ec823ee7af18696",
+      "source_sha256": "a47dfb5a82f86556ce3cdc5cca582e4006dc854087382b00cba8a7269d9184d0",
+      "generator_sha256": "1d1164e845600873e1288484bbecfe21be74919f7d65788d16a81a344dd929d7",
       "model_sha256": "fbae9257e1e05ffc727e951ef9b9c98418e6d79f1c9b6b13bd59f5c9028a1478",
       "dependencies": {
         "numpy": "2.4.6",
         "scipy": "1.17.1",
         "kokoro-onnx": "0.4.9",
         "onnxruntime": "1.31.1",
-        "espeakng-loader": "0.2.4"
+        "espeakng-loader": "0.2.4",
+        "pyworld": "0.3.5"
       }
     },
     "hopelessness-3-01": {
       "engine": "kokoro",
+      "voice": "young",
+      "method": "world-unvoiced",
       "text": "You'll never get out.",
-      "source_sha256": "6961aac6ffe6c41238f8d29c96180689f8537f93ef05090ddc851f8c80053717",
-      "generator_sha256": "940b09a38323baf2e54f43d6d8e2e9f8e7c59b6a3405da7c1ec823ee7af18696",
+      "source_sha256": "a47dfb5a82f86556ce3cdc5cca582e4006dc854087382b00cba8a7269d9184d0",
+      "generator_sha256": "1d1164e845600873e1288484bbecfe21be74919f7d65788d16a81a344dd929d7",
       "model_sha256": "fbae9257e1e05ffc727e951ef9b9c98418e6d79f1c9b6b13bd59f5c9028a1478",
       "dependencies": {
         "numpy": "2.4.6",
         "scipy": "1.17.1",
         "kokoro-onnx": "0.4.9",
         "onnxruntime": "1.31.1",
-        "espeakng-loader": "0.2.4"
+        "espeakng-loader": "0.2.4",
+        "pyworld": "0.3.5"
       }
     },
     "hopelessness-3-02": {
       "engine": "kokoro",
+      "voice": "bm_fable",
+      "method": "world-unvoiced",
       "text": "It will always be like this.",
-      "source_sha256": "6961aac6ffe6c41238f8d29c96180689f8537f93ef05090ddc851f8c80053717",
-      "generator_sha256": "940b09a38323baf2e54f43d6d8e2e9f8e7c59b6a3405da7c1ec823ee7af18696",
+      "source_sha256": "a47dfb5a82f86556ce3cdc5cca582e4006dc854087382b00cba8a7269d9184d0",
+      "generator_sha256": "1d1164e845600873e1288484bbecfe21be74919f7d65788d16a81a344dd929d7",
       "model_sha256": "fbae9257e1e05ffc727e951ef9b9c98418e6d79f1c9b6b13bd59f5c9028a1478",
       "dependencies": {
         "numpy": "2.4.6",
         "scipy": "1.17.1",
         "kokoro-onnx": "0.4.9",
         "onnxruntime": "1.31.1",
-        "espeakng-loader": "0.2.4"
-      }
-    },
-    "doubt-1-05": {
-      "engine": "kokoro",
-      "text": "Did you lock it?",
-      "source_sha256": "6961aac6ffe6c41238f8d29c96180689f8537f93ef05090ddc851f8c80053717",
-      "generator_sha256": "940b09a38323baf2e54f43d6d8e2e9f8e7c59b6a3405da7c1ec823ee7af18696",
-      "model_sha256": "fbae9257e1e05ffc727e951ef9b9c98418e6d79f1c9b6b13bd59f5c9028a1478",
-      "dependencies": {
-        "numpy": "2.4.6",
-        "scipy": "1.17.1",
-        "kokoro-onnx": "0.4.9",
-        "onnxruntime": "1.31.1",
-        "espeakng-loader": "0.2.4"
-      }
-    },
-    "doubt-1-06": {
-      "engine": "kokoro",
-      "text": "You didn't check properly.",
-      "source_sha256": "6961aac6ffe6c41238f8d29c96180689f8537f93ef05090ddc851f8c80053717",
-      "generator_sha256": "940b09a38323baf2e54f43d6d8e2e9f8e7c59b6a3405da7c1ec823ee7af18696",
-      "model_sha256": "fbae9257e1e05ffc727e951ef9b9c98418e6d79f1c9b6b13bd59f5c9028a1478",
-      "dependencies": {
-        "numpy": "2.4.6",
-        "scipy": "1.17.1",
-        "kokoro-onnx": "0.4.9",
-        "onnxruntime": "1.31.1",
-        "espeakng-loader": "0.2.4"
-      }
-    },
-    "doubt-1-07": {
-      "engine": "kokoro",
-      "text": "Just once more.",
-      "source_sha256": "6961aac6ffe6c41238f8d29c96180689f8537f93ef05090ddc851f8c80053717",
-      "generator_sha256": "940b09a38323baf2e54f43d6d8e2e9f8e7c59b6a3405da7c1ec823ee7af18696",
-      "model_sha256": "fbae9257e1e05ffc727e951ef9b9c98418e6d79f1c9b6b13bd59f5c9028a1478",
-      "dependencies": {
-        "numpy": "2.4.6",
-        "scipy": "1.17.1",
-        "kokoro-onnx": "0.4.9",
-        "onnxruntime": "1.31.1",
-        "espeakng-loader": "0.2.4"
+        "espeakng-loader": "0.2.4",
+        "pyworld": "0.3.5"
       }
     },
     "doubt-1-08": {
       "engine": "kokoro",
+      "voice": "bf_emma",
+      "method": "world-unvoiced",
       "text": "Was that really okay?",
-      "source_sha256": "6961aac6ffe6c41238f8d29c96180689f8537f93ef05090ddc851f8c80053717",
-      "generator_sha256": "940b09a38323baf2e54f43d6d8e2e9f8e7c59b6a3405da7c1ec823ee7af18696",
+      "source_sha256": "a47dfb5a82f86556ce3cdc5cca582e4006dc854087382b00cba8a7269d9184d0",
+      "generator_sha256": "1d1164e845600873e1288484bbecfe21be74919f7d65788d16a81a344dd929d7",
       "model_sha256": "fbae9257e1e05ffc727e951ef9b9c98418e6d79f1c9b6b13bd59f5c9028a1478",
       "dependencies": {
         "numpy": "2.4.6",
         "scipy": "1.17.1",
         "kokoro-onnx": "0.4.9",
         "onnxruntime": "1.31.1",
-        "espeakng-loader": "0.2.4"
+        "espeakng-loader": "0.2.4",
+        "pyworld": "0.3.5"
       }
     },
     "doubt-1-09": {
       "engine": "kokoro",
+      "voice": "bm_daniel",
+      "method": "world-unvoiced",
       "text": "You can't be certain.",
-      "source_sha256": "6961aac6ffe6c41238f8d29c96180689f8537f93ef05090ddc851f8c80053717",
-      "generator_sha256": "940b09a38323baf2e54f43d6d8e2e9f8e7c59b6a3405da7c1ec823ee7af18696",
+      "source_sha256": "a47dfb5a82f86556ce3cdc5cca582e4006dc854087382b00cba8a7269d9184d0",
+      "generator_sha256": "1d1164e845600873e1288484bbecfe21be74919f7d65788d16a81a344dd929d7",
       "model_sha256": "fbae9257e1e05ffc727e951ef9b9c98418e6d79f1c9b6b13bd59f5c9028a1478",
       "dependencies": {
         "numpy": "2.4.6",
         "scipy": "1.17.1",
         "kokoro-onnx": "0.4.9",
         "onnxruntime": "1.31.1",
-        "espeakng-loader": "0.2.4"
+        "espeakng-loader": "0.2.4",
+        "pyworld": "0.3.5"
       }
     },
     "whatif-1-04": {
       "engine": "kokoro",
+      "voice": "bm_fable",
+      "method": "world-unvoiced",
       "text": "What if you missed something?",
-      "source_sha256": "6961aac6ffe6c41238f8d29c96180689f8537f93ef05090ddc851f8c80053717",
-      "generator_sha256": "940b09a38323baf2e54f43d6d8e2e9f8e7c59b6a3405da7c1ec823ee7af18696",
+      "source_sha256": "a47dfb5a82f86556ce3cdc5cca582e4006dc854087382b00cba8a7269d9184d0",
+      "generator_sha256": "1d1164e845600873e1288484bbecfe21be74919f7d65788d16a81a344dd929d7",
       "model_sha256": "fbae9257e1e05ffc727e951ef9b9c98418e6d79f1c9b6b13bd59f5c9028a1478",
       "dependencies": {
         "numpy": "2.4.6",
         "scipy": "1.17.1",
         "kokoro-onnx": "0.4.9",
         "onnxruntime": "1.31.1",
-        "espeakng-loader": "0.2.4"
+        "espeakng-loader": "0.2.4",
+        "pyworld": "0.3.5"
       }
     },
     "whatif-1-05": {
       "engine": "kokoro",
+      "voice": "bf_isabella",
+      "method": "world-unvoiced",
       "text": "What if it's already too late?",
-      "source_sha256": "6961aac6ffe6c41238f8d29c96180689f8537f93ef05090ddc851f8c80053717",
-      "generator_sha256": "940b09a38323baf2e54f43d6d8e2e9f8e7c59b6a3405da7c1ec823ee7af18696",
+      "source_sha256": "a47dfb5a82f86556ce3cdc5cca582e4006dc854087382b00cba8a7269d9184d0",
+      "generator_sha256": "1d1164e845600873e1288484bbecfe21be74919f7d65788d16a81a344dd929d7",
       "model_sha256": "fbae9257e1e05ffc727e951ef9b9c98418e6d79f1c9b6b13bd59f5c9028a1478",
       "dependencies": {
         "numpy": "2.4.6",
         "scipy": "1.17.1",
         "kokoro-onnx": "0.4.9",
         "onnxruntime": "1.31.1",
-        "espeakng-loader": "0.2.4"
+        "espeakng-loader": "0.2.4",
+        "pyworld": "0.3.5"
       }
     },
     "whatif-1-06": {
       "engine": "kokoro",
+      "voice": "bf_emma",
+      "method": "world-unvoiced",
       "text": "What if you can't stop thinking?",
-      "source_sha256": "6961aac6ffe6c41238f8d29c96180689f8537f93ef05090ddc851f8c80053717",
-      "generator_sha256": "940b09a38323baf2e54f43d6d8e2e9f8e7c59b6a3405da7c1ec823ee7af18696",
+      "source_sha256": "a47dfb5a82f86556ce3cdc5cca582e4006dc854087382b00cba8a7269d9184d0",
+      "generator_sha256": "1d1164e845600873e1288484bbecfe21be74919f7d65788d16a81a344dd929d7",
       "model_sha256": "fbae9257e1e05ffc727e951ef9b9c98418e6d79f1c9b6b13bd59f5c9028a1478",
       "dependencies": {
         "numpy": "2.4.6",
         "scipy": "1.17.1",
         "kokoro-onnx": "0.4.9",
         "onnxruntime": "1.31.1",
-        "espeakng-loader": "0.2.4"
+        "espeakng-loader": "0.2.4",
+        "pyworld": "0.3.5"
       }
     },
     "whatif-1-07": {
       "engine": "kokoro",
+      "voice": "bm_george",
+      "method": "world-unvoiced",
       "text": "What if they notice?",
-      "source_sha256": "6961aac6ffe6c41238f8d29c96180689f8537f93ef05090ddc851f8c80053717",
-      "generator_sha256": "940b09a38323baf2e54f43d6d8e2e9f8e7c59b6a3405da7c1ec823ee7af18696",
+      "source_sha256": "a47dfb5a82f86556ce3cdc5cca582e4006dc854087382b00cba8a7269d9184d0",
+      "generator_sha256": "1d1164e845600873e1288484bbecfe21be74919f7d65788d16a81a344dd929d7",
       "model_sha256": "fbae9257e1e05ffc727e951ef9b9c98418e6d79f1c9b6b13bd59f5c9028a1478",
       "dependencies": {
         "numpy": "2.4.6",
         "scipy": "1.17.1",
         "kokoro-onnx": "0.4.9",
         "onnxruntime": "1.31.1",
-        "espeakng-loader": "0.2.4"
+        "espeakng-loader": "0.2.4",
+        "pyworld": "0.3.5"
       }
     },
     "worth-2-04": {
       "engine": "kokoro",
+      "voice": "bm_george",
+      "method": "world-unvoiced",
       "text": "Nobody would notice if you stayed quiet.",
-      "source_sha256": "6961aac6ffe6c41238f8d29c96180689f8537f93ef05090ddc851f8c80053717",
-      "generator_sha256": "940b09a38323baf2e54f43d6d8e2e9f8e7c59b6a3405da7c1ec823ee7af18696",
+      "source_sha256": "a47dfb5a82f86556ce3cdc5cca582e4006dc854087382b00cba8a7269d9184d0",
+      "generator_sha256": "1d1164e845600873e1288484bbecfe21be74919f7d65788d16a81a344dd929d7",
       "model_sha256": "fbae9257e1e05ffc727e951ef9b9c98418e6d79f1c9b6b13bd59f5c9028a1478",
       "dependencies": {
         "numpy": "2.4.6",
         "scipy": "1.17.1",
         "kokoro-onnx": "0.4.9",
         "onnxruntime": "1.31.1",
-        "espeakng-loader": "0.2.4"
+        "espeakng-loader": "0.2.4",
+        "pyworld": "0.3.5"
       }
     },
     "worth-2-05": {
       "engine": "kokoro",
+      "voice": "bf_lily",
+      "method": "world-unvoiced",
       "text": "You always get it wrong.",
-      "source_sha256": "6961aac6ffe6c41238f8d29c96180689f8537f93ef05090ddc851f8c80053717",
-      "generator_sha256": "940b09a38323baf2e54f43d6d8e2e9f8e7c59b6a3405da7c1ec823ee7af18696",
+      "source_sha256": "a47dfb5a82f86556ce3cdc5cca582e4006dc854087382b00cba8a7269d9184d0",
+      "generator_sha256": "1d1164e845600873e1288484bbecfe21be74919f7d65788d16a81a344dd929d7",
       "model_sha256": "fbae9257e1e05ffc727e951ef9b9c98418e6d79f1c9b6b13bd59f5c9028a1478",
       "dependencies": {
         "numpy": "2.4.6",
         "scipy": "1.17.1",
         "kokoro-onnx": "0.4.9",
         "onnxruntime": "1.31.1",
-        "espeakng-loader": "0.2.4"
+        "espeakng-loader": "0.2.4",
+        "pyworld": "0.3.5"
       }
     },
     "worth-2-06": {
       "engine": "kokoro",
+      "voice": "bf_alice",
+      "method": "world-unvoiced",
       "text": "They talk about you when you leave.",
-      "source_sha256": "6961aac6ffe6c41238f8d29c96180689f8537f93ef05090ddc851f8c80053717",
-      "generator_sha256": "940b09a38323baf2e54f43d6d8e2e9f8e7c59b6a3405da7c1ec823ee7af18696",
+      "source_sha256": "a47dfb5a82f86556ce3cdc5cca582e4006dc854087382b00cba8a7269d9184d0",
+      "generator_sha256": "1d1164e845600873e1288484bbecfe21be74919f7d65788d16a81a344dd929d7",
       "model_sha256": "fbae9257e1e05ffc727e951ef9b9c98418e6d79f1c9b6b13bd59f5c9028a1478",
       "dependencies": {
         "numpy": "2.4.6",
         "scipy": "1.17.1",
         "kokoro-onnx": "0.4.9",
         "onnxruntime": "1.31.1",
-        "espeakng-loader": "0.2.4"
+        "espeakng-loader": "0.2.4",
+        "pyworld": "0.3.5"
       }
     },
     "worth-2-07": {
       "engine": "kokoro",
+      "voice": "young",
+      "method": "world-unvoiced",
       "text": "You're too much.",
-      "source_sha256": "6961aac6ffe6c41238f8d29c96180689f8537f93ef05090ddc851f8c80053717",
-      "generator_sha256": "940b09a38323baf2e54f43d6d8e2e9f8e7c59b6a3405da7c1ec823ee7af18696",
+      "source_sha256": "a47dfb5a82f86556ce3cdc5cca582e4006dc854087382b00cba8a7269d9184d0",
+      "generator_sha256": "1d1164e845600873e1288484bbecfe21be74919f7d65788d16a81a344dd929d7",
       "model_sha256": "fbae9257e1e05ffc727e951ef9b9c98418e6d79f1c9b6b13bd59f5c9028a1478",
       "dependencies": {
         "numpy": "2.4.6",
         "scipy": "1.17.1",
         "kokoro-onnx": "0.4.9",
         "onnxruntime": "1.31.1",
-        "espeakng-loader": "0.2.4"
+        "espeakng-loader": "0.2.4",
+        "pyworld": "0.3.5"
       }
     },
     "worth-2-08": {
       "engine": "kokoro",
+      "voice": "bm_george",
+      "method": "world-unvoiced",
       "text": "You're not enough.",
-      "source_sha256": "6961aac6ffe6c41238f8d29c96180689f8537f93ef05090ddc851f8c80053717",
-      "generator_sha256": "940b09a38323baf2e54f43d6d8e2e9f8e7c59b6a3405da7c1ec823ee7af18696",
+      "source_sha256": "a47dfb5a82f86556ce3cdc5cca582e4006dc854087382b00cba8a7269d9184d0",
+      "generator_sha256": "1d1164e845600873e1288484bbecfe21be74919f7d65788d16a81a344dd929d7",
       "model_sha256": "fbae9257e1e05ffc727e951ef9b9c98418e6d79f1c9b6b13bd59f5c9028a1478",
       "dependencies": {
         "numpy": "2.4.6",
         "scipy": "1.17.1",
         "kokoro-onnx": "0.4.9",
         "onnxruntime": "1.31.1",
-        "espeakng-loader": "0.2.4"
+        "espeakng-loader": "0.2.4",
+        "pyworld": "0.3.5"
       }
     },
     "guilt-2-04": {
       "engine": "kokoro",
+      "voice": "bm_lewis",
+      "method": "world-unvoiced",
       "text": "You should have known.",
-      "source_sha256": "6961aac6ffe6c41238f8d29c96180689f8537f93ef05090ddc851f8c80053717",
-      "generator_sha256": "940b09a38323baf2e54f43d6d8e2e9f8e7c59b6a3405da7c1ec823ee7af18696",
+      "source_sha256": "a47dfb5a82f86556ce3cdc5cca582e4006dc854087382b00cba8a7269d9184d0",
+      "generator_sha256": "1d1164e845600873e1288484bbecfe21be74919f7d65788d16a81a344dd929d7",
       "model_sha256": "fbae9257e1e05ffc727e951ef9b9c98418e6d79f1c9b6b13bd59f5c9028a1478",
       "dependencies": {
         "numpy": "2.4.6",
         "scipy": "1.17.1",
         "kokoro-onnx": "0.4.9",
         "onnxruntime": "1.31.1",
-        "espeakng-loader": "0.2.4"
+        "espeakng-loader": "0.2.4",
+        "pyworld": "0.3.5"
       }
     },
     "guilt-2-05": {
       "engine": "kokoro",
+      "voice": "young",
+      "method": "world-unvoiced",
       "text": "You let everyone down.",
-      "source_sha256": "6961aac6ffe6c41238f8d29c96180689f8537f93ef05090ddc851f8c80053717",
-      "generator_sha256": "940b09a38323baf2e54f43d6d8e2e9f8e7c59b6a3405da7c1ec823ee7af18696",
+      "source_sha256": "a47dfb5a82f86556ce3cdc5cca582e4006dc854087382b00cba8a7269d9184d0",
+      "generator_sha256": "1d1164e845600873e1288484bbecfe21be74919f7d65788d16a81a344dd929d7",
       "model_sha256": "fbae9257e1e05ffc727e951ef9b9c98418e6d79f1c9b6b13bd59f5c9028a1478",
       "dependencies": {
         "numpy": "2.4.6",
         "scipy": "1.17.1",
         "kokoro-onnx": "0.4.9",
         "onnxruntime": "1.31.1",
-        "espeakng-loader": "0.2.4"
+        "espeakng-loader": "0.2.4",
+        "pyworld": "0.3.5"
       }
     },
     "guilt-2-06": {
       "engine": "kokoro",
+      "voice": "young",
+      "method": "world-unvoiced",
       "text": "You never learn.",
-      "source_sha256": "6961aac6ffe6c41238f8d29c96180689f8537f93ef05090ddc851f8c80053717",
-      "generator_sha256": "940b09a38323baf2e54f43d6d8e2e9f8e7c59b6a3405da7c1ec823ee7af18696",
+      "source_sha256": "a47dfb5a82f86556ce3cdc5cca582e4006dc854087382b00cba8a7269d9184d0",
+      "generator_sha256": "1d1164e845600873e1288484bbecfe21be74919f7d65788d16a81a344dd929d7",
       "model_sha256": "fbae9257e1e05ffc727e951ef9b9c98418e6d79f1c9b6b13bd59f5c9028a1478",
       "dependencies": {
         "numpy": "2.4.6",
         "scipy": "1.17.1",
         "kokoro-onnx": "0.4.9",
         "onnxruntime": "1.31.1",
-        "espeakng-loader": "0.2.4"
+        "espeakng-loader": "0.2.4",
+        "pyworld": "0.3.5"
       }
     },
     "guilt-2-07": {
       "engine": "kokoro",
+      "voice": "bf_alice",
+      "method": "world-unvoiced",
       "text": "You always make it worse.",
-      "source_sha256": "6961aac6ffe6c41238f8d29c96180689f8537f93ef05090ddc851f8c80053717",
-      "generator_sha256": "940b09a38323baf2e54f43d6d8e2e9f8e7c59b6a3405da7c1ec823ee7af18696",
+      "source_sha256": "a47dfb5a82f86556ce3cdc5cca582e4006dc854087382b00cba8a7269d9184d0",
+      "generator_sha256": "1d1164e845600873e1288484bbecfe21be74919f7d65788d16a81a344dd929d7",
       "model_sha256": "fbae9257e1e05ffc727e951ef9b9c98418e6d79f1c9b6b13bd59f5c9028a1478",
       "dependencies": {
         "numpy": "2.4.6",
         "scipy": "1.17.1",
         "kokoro-onnx": "0.4.9",
         "onnxruntime": "1.31.1",
-        "espeakng-loader": "0.2.4"
+        "espeakng-loader": "0.2.4",
+        "pyworld": "0.3.5"
       }
     },
     "hopelessness-3-03": {
       "engine": "kokoro",
+      "voice": "bm_daniel",
+      "method": "world-unvoiced",
       "text": "It's never going to change.",
-      "source_sha256": "6961aac6ffe6c41238f8d29c96180689f8537f93ef05090ddc851f8c80053717",
-      "generator_sha256": "940b09a38323baf2e54f43d6d8e2e9f8e7c59b6a3405da7c1ec823ee7af18696",
+      "source_sha256": "a47dfb5a82f86556ce3cdc5cca582e4006dc854087382b00cba8a7269d9184d0",
+      "generator_sha256": "1d1164e845600873e1288484bbecfe21be74919f7d65788d16a81a344dd929d7",
       "model_sha256": "fbae9257e1e05ffc727e951ef9b9c98418e6d79f1c9b6b13bd59f5c9028a1478",
       "dependencies": {
         "numpy": "2.4.6",
         "scipy": "1.17.1",
         "kokoro-onnx": "0.4.9",
         "onnxruntime": "1.31.1",
-        "espeakng-loader": "0.2.4"
+        "espeakng-loader": "0.2.4",
+        "pyworld": "0.3.5"
       }
     },
     "hopelessness-3-04": {
       "engine": "kokoro",
+      "voice": "bm_fable",
+      "method": "world-unvoiced",
       "text": "This is just who you are.",
-      "source_sha256": "6961aac6ffe6c41238f8d29c96180689f8537f93ef05090ddc851f8c80053717",
-      "generator_sha256": "940b09a38323baf2e54f43d6d8e2e9f8e7c59b6a3405da7c1ec823ee7af18696",
+      "source_sha256": "a47dfb5a82f86556ce3cdc5cca582e4006dc854087382b00cba8a7269d9184d0",
+      "generator_sha256": "1d1164e845600873e1288484bbecfe21be74919f7d65788d16a81a344dd929d7",
       "model_sha256": "fbae9257e1e05ffc727e951ef9b9c98418e6d79f1c9b6b13bd59f5c9028a1478",
       "dependencies": {
         "numpy": "2.4.6",
         "scipy": "1.17.1",
         "kokoro-onnx": "0.4.9",
         "onnxruntime": "1.31.1",
-        "espeakng-loader": "0.2.4"
+        "espeakng-loader": "0.2.4",
+        "pyworld": "0.3.5"
       }
     },
     "hopelessness-3-05": {
       "engine": "kokoro",
+      "voice": "bm_george",
+      "method": "world-unvoiced",
       "text": "There's no point trying.",
-      "source_sha256": "6961aac6ffe6c41238f8d29c96180689f8537f93ef05090ddc851f8c80053717",
-      "generator_sha256": "940b09a38323baf2e54f43d6d8e2e9f8e7c59b6a3405da7c1ec823ee7af18696",
+      "source_sha256": "a47dfb5a82f86556ce3cdc5cca582e4006dc854087382b00cba8a7269d9184d0",
+      "generator_sha256": "1d1164e845600873e1288484bbecfe21be74919f7d65788d16a81a344dd929d7",
       "model_sha256": "fbae9257e1e05ffc727e951ef9b9c98418e6d79f1c9b6b13bd59f5c9028a1478",
       "dependencies": {
         "numpy": "2.4.6",
         "scipy": "1.17.1",
         "kokoro-onnx": "0.4.9",
         "onnxruntime": "1.31.1",
-        "espeakng-loader": "0.2.4"
+        "espeakng-loader": "0.2.4",
+        "pyworld": "0.3.5"
       }
     },
     "hopelessness-3-06": {
       "engine": "kokoro",
+      "voice": "bf_emma",
+      "method": "world-unvoiced",
       "text": "You've been here before.",
-      "source_sha256": "6961aac6ffe6c41238f8d29c96180689f8537f93ef05090ddc851f8c80053717",
-      "generator_sha256": "940b09a38323baf2e54f43d6d8e2e9f8e7c59b6a3405da7c1ec823ee7af18696",
+      "source_sha256": "a47dfb5a82f86556ce3cdc5cca582e4006dc854087382b00cba8a7269d9184d0",
+      "generator_sha256": "1d1164e845600873e1288484bbecfe21be74919f7d65788d16a81a344dd929d7",
       "model_sha256": "fbae9257e1e05ffc727e951ef9b9c98418e6d79f1c9b6b13bd59f5c9028a1478",
       "dependencies": {
         "numpy": "2.4.6",
         "scipy": "1.17.1",
         "kokoro-onnx": "0.4.9",
         "onnxruntime": "1.31.1",
-        "espeakng-loader": "0.2.4"
+        "espeakng-loader": "0.2.4",
+        "pyworld": "0.3.5"
       }
     },
     "hopelessness-3-07": {
       "engine": "kokoro",
+      "voice": "bf_isabella",
+      "method": "world-unvoiced",
       "text": "Nothing helps.",
-      "source_sha256": "6961aac6ffe6c41238f8d29c96180689f8537f93ef05090ddc851f8c80053717",
-      "generator_sha256": "940b09a38323baf2e54f43d6d8e2e9f8e7c59b6a3405da7c1ec823ee7af18696",
+      "source_sha256": "a47dfb5a82f86556ce3cdc5cca582e4006dc854087382b00cba8a7269d9184d0",
+      "generator_sha256": "1d1164e845600873e1288484bbecfe21be74919f7d65788d16a81a344dd929d7",
       "model_sha256": "fbae9257e1e05ffc727e951ef9b9c98418e6d79f1c9b6b13bd59f5c9028a1478",
       "dependencies": {
         "numpy": "2.4.6",
         "scipy": "1.17.1",
         "kokoro-onnx": "0.4.9",
         "onnxruntime": "1.31.1",
-        "espeakng-loader": "0.2.4"
+        "espeakng-loader": "0.2.4",
+        "pyworld": "0.3.5"
       }
     },
     "hopelessness-3-08": {
       "engine": "kokoro",
+      "voice": "young",
+      "method": "world-unvoiced",
       "text": "You'll always be stuck.",
-      "source_sha256": "6961aac6ffe6c41238f8d29c96180689f8537f93ef05090ddc851f8c80053717",
-      "generator_sha256": "940b09a38323baf2e54f43d6d8e2e9f8e7c59b6a3405da7c1ec823ee7af18696",
+      "source_sha256": "a47dfb5a82f86556ce3cdc5cca582e4006dc854087382b00cba8a7269d9184d0",
+      "generator_sha256": "1d1164e845600873e1288484bbecfe21be74919f7d65788d16a81a344dd929d7",
       "model_sha256": "fbae9257e1e05ffc727e951ef9b9c98418e6d79f1c9b6b13bd59f5c9028a1478",
       "dependencies": {
         "numpy": "2.4.6",
         "scipy": "1.17.1",
         "kokoro-onnx": "0.4.9",
         "onnxruntime": "1.31.1",
-        "espeakng-loader": "0.2.4"
+        "espeakng-loader": "0.2.4",
+        "pyworld": "0.3.5"
       }
     },
     "panic-3-01": {
       "engine": "kokoro",
+      "voice": "bf_emma",
+      "method": "world-unvoiced",
       "text": "Something is wrong with you.",
-      "source_sha256": "6961aac6ffe6c41238f8d29c96180689f8537f93ef05090ddc851f8c80053717",
-      "generator_sha256": "940b09a38323baf2e54f43d6d8e2e9f8e7c59b6a3405da7c1ec823ee7af18696",
+      "source_sha256": "a47dfb5a82f86556ce3cdc5cca582e4006dc854087382b00cba8a7269d9184d0",
+      "generator_sha256": "1d1164e845600873e1288484bbecfe21be74919f7d65788d16a81a344dd929d7",
       "model_sha256": "fbae9257e1e05ffc727e951ef9b9c98418e6d79f1c9b6b13bd59f5c9028a1478",
       "dependencies": {
         "numpy": "2.4.6",
         "scipy": "1.17.1",
         "kokoro-onnx": "0.4.9",
         "onnxruntime": "1.31.1",
-        "espeakng-loader": "0.2.4"
+        "espeakng-loader": "0.2.4",
+        "pyworld": "0.3.5"
       }
     },
     "panic-3-02": {
       "engine": "kokoro",
+      "voice": "bf_lily",
+      "method": "world-unvoiced",
       "text": "Your heart is going too fast.",
-      "source_sha256": "6961aac6ffe6c41238f8d29c96180689f8537f93ef05090ddc851f8c80053717",
-      "generator_sha256": "940b09a38323baf2e54f43d6d8e2e9f8e7c59b6a3405da7c1ec823ee7af18696",
+      "source_sha256": "a47dfb5a82f86556ce3cdc5cca582e4006dc854087382b00cba8a7269d9184d0",
+      "generator_sha256": "1d1164e845600873e1288484bbecfe21be74919f7d65788d16a81a344dd929d7",
       "model_sha256": "fbae9257e1e05ffc727e951ef9b9c98418e6d79f1c9b6b13bd59f5c9028a1478",
       "dependencies": {
         "numpy": "2.4.6",
         "scipy": "1.17.1",
         "kokoro-onnx": "0.4.9",
         "onnxruntime": "1.31.1",
-        "espeakng-loader": "0.2.4"
+        "espeakng-loader": "0.2.4",
+        "pyworld": "0.3.5"
       }
     },
     "panic-3-03": {
       "engine": "kokoro",
+      "voice": "bm_fable",
+      "method": "world-unvoiced",
       "text": "You can't breathe properly.",
-      "source_sha256": "6961aac6ffe6c41238f8d29c96180689f8537f93ef05090ddc851f8c80053717",
-      "generator_sha256": "940b09a38323baf2e54f43d6d8e2e9f8e7c59b6a3405da7c1ec823ee7af18696",
+      "source_sha256": "a47dfb5a82f86556ce3cdc5cca582e4006dc854087382b00cba8a7269d9184d0",
+      "generator_sha256": "1d1164e845600873e1288484bbecfe21be74919f7d65788d16a81a344dd929d7",
       "model_sha256": "fbae9257e1e05ffc727e951ef9b9c98418e6d79f1c9b6b13bd59f5c9028a1478",
       "dependencies": {
         "numpy": "2.4.6",
         "scipy": "1.17.1",
         "kokoro-onnx": "0.4.9",
         "onnxruntime": "1.31.1",
-        "espeakng-loader": "0.2.4"
+        "espeakng-loader": "0.2.4",
+        "pyworld": "0.3.5"
       }
     },
     "panic-3-04": {
       "engine": "kokoro",
+      "voice": "bm_lewis",
+      "method": "world-unvoiced",
       "text": "You're losing control.",
-      "source_sha256": "6961aac6ffe6c41238f8d29c96180689f8537f93ef05090ddc851f8c80053717",
-      "generator_sha256": "940b09a38323baf2e54f43d6d8e2e9f8e7c59b6a3405da7c1ec823ee7af18696",
+      "source_sha256": "a47dfb5a82f86556ce3cdc5cca582e4006dc854087382b00cba8a7269d9184d0",
+      "generator_sha256": "1d1164e845600873e1288484bbecfe21be74919f7d65788d16a81a344dd929d7",
       "model_sha256": "fbae9257e1e05ffc727e951ef9b9c98418e6d79f1c9b6b13bd59f5c9028a1478",
       "dependencies": {
         "numpy": "2.4.6",
         "scipy": "1.17.1",
         "kokoro-onnx": "0.4.9",
         "onnxruntime": "1.31.1",
-        "espeakng-loader": "0.2.4"
+        "espeakng-loader": "0.2.4",
+        "pyworld": "0.3.5"
       }
     },
     "panic-3-05": {
       "engine": "kokoro",
+      "voice": "bf_isabella",
+      "method": "world-unvoiced",
       "text": "Everyone can see.",
-      "source_sha256": "6961aac6ffe6c41238f8d29c96180689f8537f93ef05090ddc851f8c80053717",
-      "generator_sha256": "940b09a38323baf2e54f43d6d8e2e9f8e7c59b6a3405da7c1ec823ee7af18696",
+      "source_sha256": "a47dfb5a82f86556ce3cdc5cca582e4006dc854087382b00cba8a7269d9184d0",
+      "generator_sha256": "1d1164e845600873e1288484bbecfe21be74919f7d65788d16a81a344dd929d7",
       "model_sha256": "fbae9257e1e05ffc727e951ef9b9c98418e6d79f1c9b6b13bd59f5c9028a1478",
       "dependencies": {
         "numpy": "2.4.6",
         "scipy": "1.17.1",
         "kokoro-onnx": "0.4.9",
         "onnxruntime": "1.31.1",
-        "espeakng-loader": "0.2.4"
-      }
-    },
-    "doubt-1-10": {
-      "engine": "kokoro",
-      "text": "Did you turn it off?",
-      "source_sha256": "6961aac6ffe6c41238f8d29c96180689f8537f93ef05090ddc851f8c80053717",
-      "generator_sha256": "940b09a38323baf2e54f43d6d8e2e9f8e7c59b6a3405da7c1ec823ee7af18696",
-      "model_sha256": "fbae9257e1e05ffc727e951ef9b9c98418e6d79f1c9b6b13bd59f5c9028a1478",
-      "dependencies": {
-        "numpy": "2.4.6",
-        "scipy": "1.17.1",
-        "kokoro-onnx": "0.4.9",
-        "onnxruntime": "1.31.1",
-        "espeakng-loader": "0.2.4"
+        "espeakng-loader": "0.2.4",
+        "pyworld": "0.3.5"
       }
     },
     "doubt-1-11": {
       "engine": "kokoro",
+      "voice": "bm_daniel",
+      "method": "world-unvoiced",
       "text": "Are you sure you're sure?",
-      "source_sha256": "6961aac6ffe6c41238f8d29c96180689f8537f93ef05090ddc851f8c80053717",
-      "generator_sha256": "940b09a38323baf2e54f43d6d8e2e9f8e7c59b6a3405da7c1ec823ee7af18696",
+      "source_sha256": "a47dfb5a82f86556ce3cdc5cca582e4006dc854087382b00cba8a7269d9184d0",
+      "generator_sha256": "1d1164e845600873e1288484bbecfe21be74919f7d65788d16a81a344dd929d7",
       "model_sha256": "fbae9257e1e05ffc727e951ef9b9c98418e6d79f1c9b6b13bd59f5c9028a1478",
       "dependencies": {
         "numpy": "2.4.6",
         "scipy": "1.17.1",
         "kokoro-onnx": "0.4.9",
         "onnxruntime": "1.31.1",
-        "espeakng-loader": "0.2.4"
+        "espeakng-loader": "0.2.4",
+        "pyworld": "0.3.5"
       }
     },
     "whatif-1-08": {
       "engine": "kokoro",
+      "voice": "bm_daniel",
+      "method": "world-unvoiced",
       "text": "What if it was you?",
-      "source_sha256": "6961aac6ffe6c41238f8d29c96180689f8537f93ef05090ddc851f8c80053717",
-      "generator_sha256": "940b09a38323baf2e54f43d6d8e2e9f8e7c59b6a3405da7c1ec823ee7af18696",
+      "source_sha256": "a47dfb5a82f86556ce3cdc5cca582e4006dc854087382b00cba8a7269d9184d0",
+      "generator_sha256": "1d1164e845600873e1288484bbecfe21be74919f7d65788d16a81a344dd929d7",
       "model_sha256": "fbae9257e1e05ffc727e951ef9b9c98418e6d79f1c9b6b13bd59f5c9028a1478",
       "dependencies": {
         "numpy": "2.4.6",
         "scipy": "1.17.1",
         "kokoro-onnx": "0.4.9",
         "onnxruntime": "1.31.1",
-        "espeakng-loader": "0.2.4"
-      }
-    },
-    "doubt-1-12": {
-      "engine": "kokoro",
-      "text": "Check once more.",
-      "source_sha256": "6961aac6ffe6c41238f8d29c96180689f8537f93ef05090ddc851f8c80053717",
-      "generator_sha256": "940b09a38323baf2e54f43d6d8e2e9f8e7c59b6a3405da7c1ec823ee7af18696",
-      "model_sha256": "fbae9257e1e05ffc727e951ef9b9c98418e6d79f1c9b6b13bd59f5c9028a1478",
-      "dependencies": {
-        "numpy": "2.4.6",
-        "scipy": "1.17.1",
-        "kokoro-onnx": "0.4.9",
-        "onnxruntime": "1.31.1",
-        "espeakng-loader": "0.2.4"
+        "espeakng-loader": "0.2.4",
+        "pyworld": "0.3.5"
       }
     },
     "whatif-1-09": {
       "engine": "kokoro",
+      "voice": "young",
+      "method": "world-unvoiced",
       "text": "What if you said the wrong thing?",
-      "source_sha256": "6961aac6ffe6c41238f8d29c96180689f8537f93ef05090ddc851f8c80053717",
-      "generator_sha256": "940b09a38323baf2e54f43d6d8e2e9f8e7c59b6a3405da7c1ec823ee7af18696",
+      "source_sha256": "a47dfb5a82f86556ce3cdc5cca582e4006dc854087382b00cba8a7269d9184d0",
+      "generator_sha256": "1d1164e845600873e1288484bbecfe21be74919f7d65788d16a81a344dd929d7",
       "model_sha256": "fbae9257e1e05ffc727e951ef9b9c98418e6d79f1c9b6b13bd59f5c9028a1478",
       "dependencies": {
         "numpy": "2.4.6",
         "scipy": "1.17.1",
         "kokoro-onnx": "0.4.9",
         "onnxruntime": "1.31.1",
-        "espeakng-loader": "0.2.4"
+        "espeakng-loader": "0.2.4",
+        "pyworld": "0.3.5"
       }
     },
     "doubt-1-13": {
       "engine": "kokoro",
+      "voice": "bm_lewis",
+      "method": "world-unvoiced",
       "text": "Was that right?",
-      "source_sha256": "6961aac6ffe6c41238f8d29c96180689f8537f93ef05090ddc851f8c80053717",
-      "generator_sha256": "940b09a38323baf2e54f43d6d8e2e9f8e7c59b6a3405da7c1ec823ee7af18696",
+      "source_sha256": "a47dfb5a82f86556ce3cdc5cca582e4006dc854087382b00cba8a7269d9184d0",
+      "generator_sha256": "1d1164e845600873e1288484bbecfe21be74919f7d65788d16a81a344dd929d7",
       "model_sha256": "fbae9257e1e05ffc727e951ef9b9c98418e6d79f1c9b6b13bd59f5c9028a1478",
       "dependencies": {
         "numpy": "2.4.6",
         "scipy": "1.17.1",
         "kokoro-onnx": "0.4.9",
         "onnxruntime": "1.31.1",
-        "espeakng-loader": "0.2.4"
+        "espeakng-loader": "0.2.4",
+        "pyworld": "0.3.5"
       }
     },
     "doubt-1-14": {
       "engine": "kokoro",
+      "voice": "bf_alice",
+      "method": "world-unvoiced",
       "text": "Did you really?",
-      "source_sha256": "6961aac6ffe6c41238f8d29c96180689f8537f93ef05090ddc851f8c80053717",
-      "generator_sha256": "940b09a38323baf2e54f43d6d8e2e9f8e7c59b6a3405da7c1ec823ee7af18696",
+      "source_sha256": "a47dfb5a82f86556ce3cdc5cca582e4006dc854087382b00cba8a7269d9184d0",
+      "generator_sha256": "1d1164e845600873e1288484bbecfe21be74919f7d65788d16a81a344dd929d7",
       "model_sha256": "fbae9257e1e05ffc727e951ef9b9c98418e6d79f1c9b6b13bd59f5c9028a1478",
       "dependencies": {
         "numpy": "2.4.6",
         "scipy": "1.17.1",
         "kokoro-onnx": "0.4.9",
         "onnxruntime": "1.31.1",
-        "espeakng-loader": "0.2.4"
+        "espeakng-loader": "0.2.4",
+        "pyworld": "0.3.5"
       }
     },
     "whatif-1-10": {
       "engine": "kokoro",
+      "voice": "bf_emma",
+      "method": "world-unvoiced",
       "text": "What if it's not over?",
-      "source_sha256": "6961aac6ffe6c41238f8d29c96180689f8537f93ef05090ddc851f8c80053717",
-      "generator_sha256": "940b09a38323baf2e54f43d6d8e2e9f8e7c59b6a3405da7c1ec823ee7af18696",
+      "source_sha256": "a47dfb5a82f86556ce3cdc5cca582e4006dc854087382b00cba8a7269d9184d0",
+      "generator_sha256": "1d1164e845600873e1288484bbecfe21be74919f7d65788d16a81a344dd929d7",
       "model_sha256": "fbae9257e1e05ffc727e951ef9b9c98418e6d79f1c9b6b13bd59f5c9028a1478",
       "dependencies": {
         "numpy": "2.4.6",
         "scipy": "1.17.1",
         "kokoro-onnx": "0.4.9",
         "onnxruntime": "1.31.1",
-        "espeakng-loader": "0.2.4"
+        "espeakng-loader": "0.2.4",
+        "pyworld": "0.3.5"
       }
     },
     "worth-2-09": {
       "engine": "kokoro",
+      "voice": "bf_emma",
+      "method": "world-unvoiced",
       "text": "Why can't you just be normal?",
-      "source_sha256": "6961aac6ffe6c41238f8d29c96180689f8537f93ef05090ddc851f8c80053717",
-      "generator_sha256": "940b09a38323baf2e54f43d6d8e2e9f8e7c59b6a3405da7c1ec823ee7af18696",
+      "source_sha256": "a47dfb5a82f86556ce3cdc5cca582e4006dc854087382b00cba8a7269d9184d0",
+      "generator_sha256": "1d1164e845600873e1288484bbecfe21be74919f7d65788d16a81a344dd929d7",
       "model_sha256": "fbae9257e1e05ffc727e951ef9b9c98418e6d79f1c9b6b13bd59f5c9028a1478",
       "dependencies": {
         "numpy": "2.4.6",
         "scipy": "1.17.1",
         "kokoro-onnx": "0.4.9",
         "onnxruntime": "1.31.1",
-        "espeakng-loader": "0.2.4"
+        "espeakng-loader": "0.2.4",
+        "pyworld": "0.3.5"
       }
     },
     "rejection-2-04": {
       "engine": "kokoro",
+      "voice": "bf_isabella",
+      "method": "world-unvoiced",
       "text": "They're talking about you.",
-      "source_sha256": "6961aac6ffe6c41238f8d29c96180689f8537f93ef05090ddc851f8c80053717",
-      "generator_sha256": "940b09a38323baf2e54f43d6d8e2e9f8e7c59b6a3405da7c1ec823ee7af18696",
+      "source_sha256": "a47dfb5a82f86556ce3cdc5cca582e4006dc854087382b00cba8a7269d9184d0",
+      "generator_sha256": "1d1164e845600873e1288484bbecfe21be74919f7d65788d16a81a344dd929d7",
       "model_sha256": "fbae9257e1e05ffc727e951ef9b9c98418e6d79f1c9b6b13bd59f5c9028a1478",
       "dependencies": {
         "numpy": "2.4.6",
         "scipy": "1.17.1",
         "kokoro-onnx": "0.4.9",
         "onnxruntime": "1.31.1",
-        "espeakng-loader": "0.2.4"
+        "espeakng-loader": "0.2.4",
+        "pyworld": "0.3.5"
       }
     },
     "worth-2-10": {
       "engine": "kokoro",
+      "voice": "bm_fable",
+      "method": "world-unvoiced",
       "text": "You're not good enough.",
-      "source_sha256": "6961aac6ffe6c41238f8d29c96180689f8537f93ef05090ddc851f8c80053717",
-      "generator_sha256": "940b09a38323baf2e54f43d6d8e2e9f8e7c59b6a3405da7c1ec823ee7af18696",
+      "source_sha256": "a47dfb5a82f86556ce3cdc5cca582e4006dc854087382b00cba8a7269d9184d0",
+      "generator_sha256": "1d1164e845600873e1288484bbecfe21be74919f7d65788d16a81a344dd929d7",
       "model_sha256": "fbae9257e1e05ffc727e951ef9b9c98418e6d79f1c9b6b13bd59f5c9028a1478",
       "dependencies": {
         "numpy": "2.4.6",
         "scipy": "1.17.1",
         "kokoro-onnx": "0.4.9",
         "onnxruntime": "1.31.1",
-        "espeakng-loader": "0.2.4"
+        "espeakng-loader": "0.2.4",
+        "pyworld": "0.3.5"
       }
     },
     "worth-2-11": {
       "engine": "kokoro",
+      "voice": "bf_lily",
+      "method": "world-unvoiced",
       "text": "Everyone can see it.",
-      "source_sha256": "6961aac6ffe6c41238f8d29c96180689f8537f93ef05090ddc851f8c80053717",
-      "generator_sha256": "940b09a38323baf2e54f43d6d8e2e9f8e7c59b6a3405da7c1ec823ee7af18696",
+      "source_sha256": "a47dfb5a82f86556ce3cdc5cca582e4006dc854087382b00cba8a7269d9184d0",
+      "generator_sha256": "1d1164e845600873e1288484bbecfe21be74919f7d65788d16a81a344dd929d7",
       "model_sha256": "fbae9257e1e05ffc727e951ef9b9c98418e6d79f1c9b6b13bd59f5c9028a1478",
       "dependencies": {
         "numpy": "2.4.6",
         "scipy": "1.17.1",
         "kokoro-onnx": "0.4.9",
         "onnxruntime": "1.31.1",
-        "espeakng-loader": "0.2.4"
+        "espeakng-loader": "0.2.4",
+        "pyworld": "0.3.5"
       }
     },
     "guilt-2-08": {
       "engine": "kokoro",
+      "voice": "bf_lily",
+      "method": "world-unvoiced",
       "text": "You should have known better.",
-      "source_sha256": "6961aac6ffe6c41238f8d29c96180689f8537f93ef05090ddc851f8c80053717",
-      "generator_sha256": "940b09a38323baf2e54f43d6d8e2e9f8e7c59b6a3405da7c1ec823ee7af18696",
+      "source_sha256": "a47dfb5a82f86556ce3cdc5cca582e4006dc854087382b00cba8a7269d9184d0",
+      "generator_sha256": "1d1164e845600873e1288484bbecfe21be74919f7d65788d16a81a344dd929d7",
       "model_sha256": "fbae9257e1e05ffc727e951ef9b9c98418e6d79f1c9b6b13bd59f5c9028a1478",
       "dependencies": {
         "numpy": "2.4.6",
         "scipy": "1.17.1",
         "kokoro-onnx": "0.4.9",
         "onnxruntime": "1.31.1",
-        "espeakng-loader": "0.2.4"
+        "espeakng-loader": "0.2.4",
+        "pyworld": "0.3.5"
       }
     },
     "worth-2-12": {
       "engine": "kokoro",
+      "voice": "bf_isabella",
+      "method": "world-unvoiced",
       "text": "What kind of person thinks that?",
-      "source_sha256": "6961aac6ffe6c41238f8d29c96180689f8537f93ef05090ddc851f8c80053717",
-      "generator_sha256": "940b09a38323baf2e54f43d6d8e2e9f8e7c59b6a3405da7c1ec823ee7af18696",
+      "source_sha256": "a47dfb5a82f86556ce3cdc5cca582e4006dc854087382b00cba8a7269d9184d0",
+      "generator_sha256": "1d1164e845600873e1288484bbecfe21be74919f7d65788d16a81a344dd929d7",
       "model_sha256": "fbae9257e1e05ffc727e951ef9b9c98418e6d79f1c9b6b13bd59f5c9028a1478",
       "dependencies": {
         "numpy": "2.4.6",
         "scipy": "1.17.1",
         "kokoro-onnx": "0.4.9",
         "onnxruntime": "1.31.1",
-        "espeakng-loader": "0.2.4"
+        "espeakng-loader": "0.2.4",
+        "pyworld": "0.3.5"
       }
     },
     "rejection-2-05": {
       "engine": "kokoro",
+      "voice": "bf_lily",
+      "method": "world-unvoiced",
       "text": "They're only being kind.",
-      "source_sha256": "6961aac6ffe6c41238f8d29c96180689f8537f93ef05090ddc851f8c80053717",
-      "generator_sha256": "940b09a38323baf2e54f43d6d8e2e9f8e7c59b6a3405da7c1ec823ee7af18696",
+      "source_sha256": "a47dfb5a82f86556ce3cdc5cca582e4006dc854087382b00cba8a7269d9184d0",
+      "generator_sha256": "1d1164e845600873e1288484bbecfe21be74919f7d65788d16a81a344dd929d7",
       "model_sha256": "fbae9257e1e05ffc727e951ef9b9c98418e6d79f1c9b6b13bd59f5c9028a1478",
       "dependencies": {
         "numpy": "2.4.6",
         "scipy": "1.17.1",
         "kokoro-onnx": "0.4.9",
         "onnxruntime": "1.31.1",
-        "espeakng-loader": "0.2.4"
+        "espeakng-loader": "0.2.4",
+        "pyworld": "0.3.5"
       }
     },
     "worth-2-13": {
       "engine": "kokoro",
+      "voice": "bm_fable",
+      "method": "world-unvoiced",
       "text": "You embarrass yourself.",
-      "source_sha256": "6961aac6ffe6c41238f8d29c96180689f8537f93ef05090ddc851f8c80053717",
-      "generator_sha256": "940b09a38323baf2e54f43d6d8e2e9f8e7c59b6a3405da7c1ec823ee7af18696",
+      "source_sha256": "a47dfb5a82f86556ce3cdc5cca582e4006dc854087382b00cba8a7269d9184d0",
+      "generator_sha256": "1d1164e845600873e1288484bbecfe21be74919f7d65788d16a81a344dd929d7",
       "model_sha256": "fbae9257e1e05ffc727e951ef9b9c98418e6d79f1c9b6b13bd59f5c9028a1478",
       "dependencies": {
         "numpy": "2.4.6",
         "scipy": "1.17.1",
         "kokoro-onnx": "0.4.9",
         "onnxruntime": "1.31.1",
-        "espeakng-loader": "0.2.4"
+        "espeakng-loader": "0.2.4",
+        "pyworld": "0.3.5"
       }
     },
     "rejection-2-06": {
       "engine": "kokoro",
+      "voice": "bm_daniel",
+      "method": "world-unvoiced",
       "text": "Why would anyone like you?",
-      "source_sha256": "6961aac6ffe6c41238f8d29c96180689f8537f93ef05090ddc851f8c80053717",
-      "generator_sha256": "940b09a38323baf2e54f43d6d8e2e9f8e7c59b6a3405da7c1ec823ee7af18696",
+      "source_sha256": "a47dfb5a82f86556ce3cdc5cca582e4006dc854087382b00cba8a7269d9184d0",
+      "generator_sha256": "1d1164e845600873e1288484bbecfe21be74919f7d65788d16a81a344dd929d7",
       "model_sha256": "fbae9257e1e05ffc727e951ef9b9c98418e6d79f1c9b6b13bd59f5c9028a1478",
       "dependencies": {
         "numpy": "2.4.6",
         "scipy": "1.17.1",
         "kokoro-onnx": "0.4.9",
         "onnxruntime": "1.31.1",
-        "espeakng-loader": "0.2.4"
+        "espeakng-loader": "0.2.4",
+        "pyworld": "0.3.5"
       }
     },
     "worth-2-14": {
       "engine": "kokoro",
+      "voice": "young",
+      "method": "world-unvoiced",
       "text": "You're pretending.",
-      "source_sha256": "6961aac6ffe6c41238f8d29c96180689f8537f93ef05090ddc851f8c80053717",
-      "generator_sha256": "940b09a38323baf2e54f43d6d8e2e9f8e7c59b6a3405da7c1ec823ee7af18696",
+      "source_sha256": "a47dfb5a82f86556ce3cdc5cca582e4006dc854087382b00cba8a7269d9184d0",
+      "generator_sha256": "1d1164e845600873e1288484bbecfe21be74919f7d65788d16a81a344dd929d7",
       "model_sha256": "fbae9257e1e05ffc727e951ef9b9c98418e6d79f1c9b6b13bd59f5c9028a1478",
       "dependencies": {
         "numpy": "2.4.6",
         "scipy": "1.17.1",
         "kokoro-onnx": "0.4.9",
         "onnxruntime": "1.31.1",
-        "espeakng-loader": "0.2.4"
+        "espeakng-loader": "0.2.4",
+        "pyworld": "0.3.5"
       }
     },
     "worth-2-15": {
       "engine": "kokoro",
+      "voice": "bf_alice",
+      "method": "world-unvoiced",
       "text": "They'll find out what you're really like.",
-      "source_sha256": "6961aac6ffe6c41238f8d29c96180689f8537f93ef05090ddc851f8c80053717",
-      "generator_sha256": "940b09a38323baf2e54f43d6d8e2e9f8e7c59b6a3405da7c1ec823ee7af18696",
+      "source_sha256": "a47dfb5a82f86556ce3cdc5cca582e4006dc854087382b00cba8a7269d9184d0",
+      "generator_sha256": "1d1164e845600873e1288484bbecfe21be74919f7d65788d16a81a344dd929d7",
       "model_sha256": "fbae9257e1e05ffc727e951ef9b9c98418e6d79f1c9b6b13bd59f5c9028a1478",
       "dependencies": {
         "numpy": "2.4.6",
         "scipy": "1.17.1",
         "kokoro-onnx": "0.4.9",
         "onnxruntime": "1.31.1",
-        "espeakng-loader": "0.2.4"
+        "espeakng-loader": "0.2.4",
+        "pyworld": "0.3.5"
       }
     },
     "rejection-2-07": {
       "engine": "kokoro",
+      "voice": "bf_emma",
+      "method": "world-unvoiced",
       "text": "They don't really want you here.",
-      "source_sha256": "6961aac6ffe6c41238f8d29c96180689f8537f93ef05090ddc851f8c80053717",
-      "generator_sha256": "940b09a38323baf2e54f43d6d8e2e9f8e7c59b6a3405da7c1ec823ee7af18696",
+      "source_sha256": "a47dfb5a82f86556ce3cdc5cca582e4006dc854087382b00cba8a7269d9184d0",
+      "generator_sha256": "1d1164e845600873e1288484bbecfe21be74919f7d65788d16a81a344dd929d7",
       "model_sha256": "fbae9257e1e05ffc727e951ef9b9c98418e6d79f1c9b6b13bd59f5c9028a1478",
       "dependencies": {
         "numpy": "2.4.6",
         "scipy": "1.17.1",
         "kokoro-onnx": "0.4.9",
         "onnxruntime": "1.31.1",
-        "espeakng-loader": "0.2.4"
+        "espeakng-loader": "0.2.4",
+        "pyworld": "0.3.5"
       }
     },
     "worth-2-16": {
       "engine": "kokoro",
+      "voice": "bf_alice",
+      "method": "world-unvoiced",
       "text": "You can't cope with this.",
-      "source_sha256": "6961aac6ffe6c41238f8d29c96180689f8537f93ef05090ddc851f8c80053717",
-      "generator_sha256": "940b09a38323baf2e54f43d6d8e2e9f8e7c59b6a3405da7c1ec823ee7af18696",
+      "source_sha256": "a47dfb5a82f86556ce3cdc5cca582e4006dc854087382b00cba8a7269d9184d0",
+      "generator_sha256": "1d1164e845600873e1288484bbecfe21be74919f7d65788d16a81a344dd929d7",
       "model_sha256": "fbae9257e1e05ffc727e951ef9b9c98418e6d79f1c9b6b13bd59f5c9028a1478",
       "dependencies": {
         "numpy": "2.4.6",
         "scipy": "1.17.1",
         "kokoro-onnx": "0.4.9",
         "onnxruntime": "1.31.1",
-        "espeakng-loader": "0.2.4"
+        "espeakng-loader": "0.2.4",
+        "pyworld": "0.3.5"
       }
     },
     "worth-2-17": {
       "engine": "kokoro",
+      "voice": "bf_lily",
+      "method": "world-unvoiced",
       "text": "Something's wrong.",
-      "source_sha256": "6961aac6ffe6c41238f8d29c96180689f8537f93ef05090ddc851f8c80053717",
-      "generator_sha256": "940b09a38323baf2e54f43d6d8e2e9f8e7c59b6a3405da7c1ec823ee7af18696",
+      "source_sha256": "a47dfb5a82f86556ce3cdc5cca582e4006dc854087382b00cba8a7269d9184d0",
+      "generator_sha256": "1d1164e845600873e1288484bbecfe21be74919f7d65788d16a81a344dd929d7",
       "model_sha256": "fbae9257e1e05ffc727e951ef9b9c98418e6d79f1c9b6b13bd59f5c9028a1478",
       "dependencies": {
         "numpy": "2.4.6",
         "scipy": "1.17.1",
         "kokoro-onnx": "0.4.9",
         "onnxruntime": "1.31.1",
-        "espeakng-loader": "0.2.4"
+        "espeakng-loader": "0.2.4",
+        "pyworld": "0.3.5"
       }
     },
     "worth-2-18": {
       "engine": "kokoro",
+      "voice": "bf_emma",
+      "method": "world-unvoiced",
       "text": "Something terrible is going to happen.",
-      "source_sha256": "6961aac6ffe6c41238f8d29c96180689f8537f93ef05090ddc851f8c80053717",
-      "generator_sha256": "940b09a38323baf2e54f43d6d8e2e9f8e7c59b6a3405da7c1ec823ee7af18696",
+      "source_sha256": "a47dfb5a82f86556ce3cdc5cca582e4006dc854087382b00cba8a7269d9184d0",
+      "generator_sha256": "1d1164e845600873e1288484bbecfe21be74919f7d65788d16a81a344dd929d7",
       "model_sha256": "fbae9257e1e05ffc727e951ef9b9c98418e6d79f1c9b6b13bd59f5c9028a1478",
       "dependencies": {
         "numpy": "2.4.6",
         "scipy": "1.17.1",
         "kokoro-onnx": "0.4.9",
         "onnxruntime": "1.31.1",
-        "espeakng-loader": "0.2.4"
+        "espeakng-loader": "0.2.4",
+        "pyworld": "0.3.5"
       }
     },
     "worth-2-19": {
       "engine": "kokoro",
+      "voice": "bm_lewis",
+      "method": "world-unvoiced",
       "text": "It's all going to fall apart.",
-      "source_sha256": "6961aac6ffe6c41238f8d29c96180689f8537f93ef05090ddc851f8c80053717",
-      "generator_sha256": "940b09a38323baf2e54f43d6d8e2e9f8e7c59b6a3405da7c1ec823ee7af18696",
+      "source_sha256": "a47dfb5a82f86556ce3cdc5cca582e4006dc854087382b00cba8a7269d9184d0",
+      "generator_sha256": "1d1164e845600873e1288484bbecfe21be74919f7d65788d16a81a344dd929d7",
       "model_sha256": "fbae9257e1e05ffc727e951ef9b9c98418e6d79f1c9b6b13bd59f5c9028a1478",
       "dependencies": {
         "numpy": "2.4.6",
         "scipy": "1.17.1",
         "kokoro-onnx": "0.4.9",
         "onnxruntime": "1.31.1",
-        "espeakng-loader": "0.2.4"
+        "espeakng-loader": "0.2.4",
+        "pyworld": "0.3.5"
       }
     },
     "worth-2-20": {
       "engine": "kokoro",
+      "voice": "bf_isabella",
+      "method": "world-unvoiced",
       "text": "You'll get it wrong again.",
-      "source_sha256": "6961aac6ffe6c41238f8d29c96180689f8537f93ef05090ddc851f8c80053717",
-      "generator_sha256": "940b09a38323baf2e54f43d6d8e2e9f8e7c59b6a3405da7c1ec823ee7af18696",
+      "source_sha256": "a47dfb5a82f86556ce3cdc5cca582e4006dc854087382b00cba8a7269d9184d0",
+      "generator_sha256": "1d1164e845600873e1288484bbecfe21be74919f7d65788d16a81a344dd929d7",
       "model_sha256": "fbae9257e1e05ffc727e951ef9b9c98418e6d79f1c9b6b13bd59f5c9028a1478",
       "dependencies": {
         "numpy": "2.4.6",
         "scipy": "1.17.1",
         "kokoro-onnx": "0.4.9",
         "onnxruntime": "1.31.1",
-        "espeakng-loader": "0.2.4"
+        "espeakng-loader": "0.2.4",
+        "pyworld": "0.3.5"
       }
     },
     "guilt-2-09": {
       "engine": "kokoro",
+      "voice": "bf_alice",
+      "method": "world-unvoiced",
       "text": "You should have done more.",
-      "source_sha256": "6961aac6ffe6c41238f8d29c96180689f8537f93ef05090ddc851f8c80053717",
-      "generator_sha256": "940b09a38323baf2e54f43d6d8e2e9f8e7c59b6a3405da7c1ec823ee7af18696",
+      "source_sha256": "a47dfb5a82f86556ce3cdc5cca582e4006dc854087382b00cba8a7269d9184d0",
+      "generator_sha256": "1d1164e845600873e1288484bbecfe21be74919f7d65788d16a81a344dd929d7",
       "model_sha256": "fbae9257e1e05ffc727e951ef9b9c98418e6d79f1c9b6b13bd59f5c9028a1478",
       "dependencies": {
         "numpy": "2.4.6",
         "scipy": "1.17.1",
         "kokoro-onnx": "0.4.9",
         "onnxruntime": "1.31.1",
-        "espeakng-loader": "0.2.4"
+        "espeakng-loader": "0.2.4",
+        "pyworld": "0.3.5"
       }
     },
     "rejection-2-08": {
       "engine": "kokoro",
+      "voice": "bf_lily",
+      "method": "world-unvoiced",
       "text": "You don't belong here.",
-      "source_sha256": "6961aac6ffe6c41238f8d29c96180689f8537f93ef05090ddc851f8c80053717",
-      "generator_sha256": "940b09a38323baf2e54f43d6d8e2e9f8e7c59b6a3405da7c1ec823ee7af18696",
+      "source_sha256": "a47dfb5a82f86556ce3cdc5cca582e4006dc854087382b00cba8a7269d9184d0",
+      "generator_sha256": "1d1164e845600873e1288484bbecfe21be74919f7d65788d16a81a344dd929d7",
       "model_sha256": "fbae9257e1e05ffc727e951ef9b9c98418e6d79f1c9b6b13bd59f5c9028a1478",
       "dependencies": {
         "numpy": "2.4.6",
         "scipy": "1.17.1",
         "kokoro-onnx": "0.4.9",
         "onnxruntime": "1.31.1",
-        "espeakng-loader": "0.2.4"
+        "espeakng-loader": "0.2.4",
+        "pyworld": "0.3.5"
       }
     },
     "rejection-2-09": {
       "engine": "kokoro",
+      "voice": "bf_alice",
+      "method": "world-unvoiced",
       "text": "They're laughing at you.",
-      "source_sha256": "6961aac6ffe6c41238f8d29c96180689f8537f93ef05090ddc851f8c80053717",
-      "generator_sha256": "940b09a38323baf2e54f43d6d8e2e9f8e7c59b6a3405da7c1ec823ee7af18696",
+      "source_sha256": "a47dfb5a82f86556ce3cdc5cca582e4006dc854087382b00cba8a7269d9184d0",
+      "generator_sha256": "1d1164e845600873e1288484bbecfe21be74919f7d65788d16a81a344dd929d7",
       "model_sha256": "fbae9257e1e05ffc727e951ef9b9c98418e6d79f1c9b6b13bd59f5c9028a1478",
       "dependencies": {
         "numpy": "2.4.6",
         "scipy": "1.17.1",
         "kokoro-onnx": "0.4.9",
         "onnxruntime": "1.31.1",
-        "espeakng-loader": "0.2.4"
+        "espeakng-loader": "0.2.4",
+        "pyworld": "0.3.5"
       }
     },
     "worth-2-21": {
       "engine": "kokoro",
+      "voice": "bm_fable",
+      "method": "world-unvoiced",
       "text": "You can't trust yourself.",
-      "source_sha256": "6961aac6ffe6c41238f8d29c96180689f8537f93ef05090ddc851f8c80053717",
-      "generator_sha256": "940b09a38323baf2e54f43d6d8e2e9f8e7c59b6a3405da7c1ec823ee7af18696",
+      "source_sha256": "a47dfb5a82f86556ce3cdc5cca582e4006dc854087382b00cba8a7269d9184d0",
+      "generator_sha256": "1d1164e845600873e1288484bbecfe21be74919f7d65788d16a81a344dd929d7",
       "model_sha256": "fbae9257e1e05ffc727e951ef9b9c98418e6d79f1c9b6b13bd59f5c9028a1478",
       "dependencies": {
         "numpy": "2.4.6",
         "scipy": "1.17.1",
         "kokoro-onnx": "0.4.9",
         "onnxruntime": "1.31.1",
-        "espeakng-loader": "0.2.4"
+        "espeakng-loader": "0.2.4",
+        "pyworld": "0.3.5"
       }
     },
     "hopelessness-3-09": {
       "engine": "kokoro",
+      "voice": "bf_lily",
+      "method": "world-unvoiced",
       "text": "It won't ever get better.",
-      "source_sha256": "6961aac6ffe6c41238f8d29c96180689f8537f93ef05090ddc851f8c80053717",
-      "generator_sha256": "940b09a38323baf2e54f43d6d8e2e9f8e7c59b6a3405da7c1ec823ee7af18696",
+      "source_sha256": "a47dfb5a82f86556ce3cdc5cca582e4006dc854087382b00cba8a7269d9184d0",
+      "generator_sha256": "1d1164e845600873e1288484bbecfe21be74919f7d65788d16a81a344dd929d7",
       "model_sha256": "fbae9257e1e05ffc727e951ef9b9c98418e6d79f1c9b6b13bd59f5c9028a1478",
       "dependencies": {
         "numpy": "2.4.6",
         "scipy": "1.17.1",
         "kokoro-onnx": "0.4.9",
         "onnxruntime": "1.31.1",
-        "espeakng-loader": "0.2.4"
+        "espeakng-loader": "0.2.4",
+        "pyworld": "0.3.5"
       }
     },
     "hopelessness-3-10": {
       "engine": "kokoro",
+      "voice": "bf_emma",
+      "method": "world-unvoiced",
       "text": "You've tried before and it didn't work.",
-      "source_sha256": "6961aac6ffe6c41238f8d29c96180689f8537f93ef05090ddc851f8c80053717",
-      "generator_sha256": "940b09a38323baf2e54f43d6d8e2e9f8e7c59b6a3405da7c1ec823ee7af18696",
+      "source_sha256": "a47dfb5a82f86556ce3cdc5cca582e4006dc854087382b00cba8a7269d9184d0",
+      "generator_sha256": "1d1164e845600873e1288484bbecfe21be74919f7d65788d16a81a344dd929d7",
       "model_sha256": "fbae9257e1e05ffc727e951ef9b9c98418e6d79f1c9b6b13bd59f5c9028a1478",
       "dependencies": {
         "numpy": "2.4.6",
         "scipy": "1.17.1",
         "kokoro-onnx": "0.4.9",
         "onnxruntime": "1.31.1",
-        "espeakng-loader": "0.2.4"
+        "espeakng-loader": "0.2.4",
+        "pyworld": "0.3.5"
       }
     },
     "hopelessness-3-11": {
       "engine": "kokoro",
+      "voice": "bf_isabella",
+      "method": "world-unvoiced",
       "text": "Nothing will change.",
-      "source_sha256": "6961aac6ffe6c41238f8d29c96180689f8537f93ef05090ddc851f8c80053717",
-      "generator_sha256": "940b09a38323baf2e54f43d6d8e2e9f8e7c59b6a3405da7c1ec823ee7af18696",
+      "source_sha256": "a47dfb5a82f86556ce3cdc5cca582e4006dc854087382b00cba8a7269d9184d0",
+      "generator_sha256": "1d1164e845600873e1288484bbecfe21be74919f7d65788d16a81a344dd929d7",
       "model_sha256": "fbae9257e1e05ffc727e951ef9b9c98418e6d79f1c9b6b13bd59f5c9028a1478",
       "dependencies": {
         "numpy": "2.4.6",
         "scipy": "1.17.1",
         "kokoro-onnx": "0.4.9",
         "onnxruntime": "1.31.1",
-        "espeakng-loader": "0.2.4"
+        "espeakng-loader": "0.2.4",
+        "pyworld": "0.3.5"
       }
     },
     "hopelessness-3-12": {
       "engine": "kokoro",
+      "voice": "bf_isabella",
+      "method": "world-unvoiced",
       "text": "You'll always feel like this.",
-      "source_sha256": "6961aac6ffe6c41238f8d29c96180689f8537f93ef05090ddc851f8c80053717",
-      "generator_sha256": "940b09a38323baf2e54f43d6d8e2e9f8e7c59b6a3405da7c1ec823ee7af18696",
+      "source_sha256": "a47dfb5a82f86556ce3cdc5cca582e4006dc854087382b00cba8a7269d9184d0",
+      "generator_sha256": "1d1164e845600873e1288484bbecfe21be74919f7d65788d16a81a344dd929d7",
       "model_sha256": "fbae9257e1e05ffc727e951ef9b9c98418e6d79f1c9b6b13bd59f5c9028a1478",
       "dependencies": {
         "numpy": "2.4.6",
         "scipy": "1.17.1",
         "kokoro-onnx": "0.4.9",
         "onnxruntime": "1.31.1",
-        "espeakng-loader": "0.2.4"
+        "espeakng-loader": "0.2.4",
+        "pyworld": "0.3.5"
       }
     },
     "hopelessness-3-13": {
       "engine": "kokoro",
+      "voice": "bm_george",
+      "method": "world-unvoiced",
       "text": "There's no way out of this.",
-      "source_sha256": "6961aac6ffe6c41238f8d29c96180689f8537f93ef05090ddc851f8c80053717",
-      "generator_sha256": "940b09a38323baf2e54f43d6d8e2e9f8e7c59b6a3405da7c1ec823ee7af18696",
+      "source_sha256": "a47dfb5a82f86556ce3cdc5cca582e4006dc854087382b00cba8a7269d9184d0",
+      "generator_sha256": "1d1164e845600873e1288484bbecfe21be74919f7d65788d16a81a344dd929d7",
       "model_sha256": "fbae9257e1e05ffc727e951ef9b9c98418e6d79f1c9b6b13bd59f5c9028a1478",
       "dependencies": {
         "numpy": "2.4.6",
         "scipy": "1.17.1",
         "kokoro-onnx": "0.4.9",
         "onnxruntime": "1.31.1",
-        "espeakng-loader": "0.2.4"
+        "espeakng-loader": "0.2.4",
+        "pyworld": "0.3.5"
       }
     }
   }
