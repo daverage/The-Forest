@@ -20,11 +20,14 @@ if (css.includes("url(")) throw new Error("CSS references files; inline them fir
 const head = html.match(/<head>([\s\S]*?)<\/head>/)[1];
 const tags = [...head.matchAll(/<script type="module"[^>]*><\/script>|<link rel="modulepreload"[^>]*>/g)].map((m) => m[0]);
 
+// The @font-face rules sit in the page's head, beside the fonts they point to.
+const fontStyle = head.match(/<style[\s\S]*?<\/style>/)?.[0] ?? "";
+
 rmSync(out, { recursive: true, force: true });
 mkdirSync(join(out, "assets"), { recursive: true });
 writeFileSync(
   join(out, "index.html"),
-  `${head.match(/<title>([\s\S]*?)<\/title>/)?.[0] ?? "<title>The Forest — Sound effects by elevenlabs.io</title>"}\n<style>\n${css}\n</style>\n<canvas id="scene" aria-hidden="true"></canvas>\n<main id="ui" aria-label="The Forest"></main>\n${tags.join("\n")}\n`,
+  `${head.match(/<title>([\s\S]*?)<\/title>/)?.[0] ?? "<title>The Forest — Sound effects by elevenlabs.io</title>"}\n${fontStyle}\n<style>\n${css}\n</style>\n<canvas id="scene" aria-hidden="true"></canvas>\n<main id="ui" aria-label="The Forest"></main>\n${tags.join("\n")}\n`,
 );
 
 const files = [];
@@ -45,7 +48,7 @@ const walk = (dir) =>
     if (name.startsWith(".")) return [];
     return statSync(join(dist, rel)).isDirectory() ? walk(rel) : [rel];
   });
-for (const rel of [...walk("audio"), ...walk("textures"), ...walk("models")]) {
+for (const rel of [...walk("fonts"), ...walk("audio"), ...walk("textures"), ...walk("models")]) {
   mkdirSync(join(out, rel, ".."), { recursive: true });
   copyFileSync(join(dist, rel), join(out, rel));
   files.push({ path: rel.split("\\").join("/") });

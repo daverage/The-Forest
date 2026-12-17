@@ -10,6 +10,7 @@ Every third-party file used in The Forest gets a row here, added in the same com
 
 | File | Source URL | Author | Licence | Downloaded | Changes |
 | --- | --- | --- | --- | --- | --- |
+| `public/fonts/EvenTypeFocus-*.woff2` | https://github.com/daverage/EvenType | Andrzej Marczewski; built on Inter 4.1 by Rasmus Andersson and the Inter Project Authors | SIL OFL 1.1 (`public/fonts/OFL.txt`) | 2026-12-17 | Unchanged files |
 | `public/icons/*` | Own work: drawn by `tools/make-icons.py` | Andrzej Marczewski | Project copyright | 2026-12-17 | None |
 | `public/social-card.jpg` | Own work: a frame rendered by the experience | Andrzej Marczewski | Project copyright; shows `fox.glb` (CC0 / CC-BY 4.0, below) and the CC0 textures listed here | 2026-12-17 | Brightened, left side darkened, title added, 1200 × 630 JPEG |
 | `public/textures/forest_leaves_02_*.jpg` | https://polyhaven.com/a/forest_leaves_02 | Rob Tuytel, Poly Haven | CC0 | 2026-11-13 | Woodland moss, leaves and twigs; 1024 px diffuse / 512 px OpenGL normal JPEG; 3 m repeat; `tools/make-textures.py --only forest_leaves_02` |

@@ -7,7 +7,8 @@
   --line: #405349;
   --button-ink: #14231d;
   --font-display: Georgia, 'Times New Roman', serif;
-  font-family: "Atkinson Hyperlegible", system-ui, sans-serif;
+  --font-body: "Even Type Focus", system-ui, sans-serif; /* loaded in index.html */
+  font-family: var(--font-body);
   color-scheme: dark;
 }
 
@@ -258,7 +259,7 @@ h1:focus, h2:focus { outline: none; }
 .title-heading { position: relative; padding-bottom: 2rem; border-bottom: 1px solid var(--line); }
 .page-shell .title-heading h1 { font-size: clamp(4rem, 9vw, 7.5rem); margin-bottom: .6rem; }
 .title-heading .page-lead { margin-top: 1.6rem; }
-.page-shell .title-attribution { display: block; margin-top: 1.25rem; font-family: system-ui, sans-serif; font-size: .8rem; line-height: 1.5; letter-spacing: 0; color: var(--muted); }
+.page-shell .title-attribution { display: block; margin-top: 1.25rem; font-family: var(--font-body); font-size: .8rem; line-height: 1.5; letter-spacing: 0; color: var(--muted); }
 .page-shell .quiet-note { font-size: .8rem; color: var(--muted); margin: 1.4rem 0 0; }
 .quiet-note span { padding-inline: .5rem; }
 .title-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(2rem, 5vw, 5rem); align-items: start; }
