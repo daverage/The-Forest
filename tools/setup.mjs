@@ -68,7 +68,7 @@ const missing = { models: [], textures: [], voices: [], ambience: [], music: [],
 
 for (const m of ["fox", "rabbit", "deer"]) if (size(`public/models/${m}.glb`) < 1000) missing.models.push(`public/models/${m}.glb`);
 for (const f of ["src/visual/butterflyData.json", "src/visual/foliageCards.json"]) if (size(f) < 100) missing.data.push(f);
-for (const f of ["public/icons/icon-192.png", "public/icons/icon-512.png", "public/manifest.webmanifest"]) if (size(f) === 0) missing.icons.push(f);
+for (const f of ["public/icons/icon-192.png", "public/icons/icon-512.png", "public/icons/icon.svg", "public/icons/favicon-32.png", "public/icons/apple-touch-icon.png", "public/social-card.jpg", "public/manifest.webmanifest"]) if (size(f) === 0) missing.icons.push(f);
 
 try {
   const t = json("public/textures/manifest.json");

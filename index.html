@@ -3,12 +3,56 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="description" content="The Forest: an experience about anxiety, OCD and intrusive thoughts, and the way out." />
-    <meta name="theme-color" content="#0f1416" />
-    <link rel="manifest" href="./manifest.webmanifest" />
-    <link rel="icon" type="image/png" href="./icons/icon-192.png" />
-    <link rel="apple-touch-icon" href="./icons/icon-192.png" />
     <title>The Forest — Sound effects by elevenlabs.io</title>
+    <meta name="description" content="A short first-person walk through a dark forest that shows what anxiety, OCD and intrusive thoughts can feel like, and that there is a way out. Free, in your browser." />
+    <meta name="author" content="Andrzej Marczewski and Olivia" />
+    <meta name="theme-color" content="#0f1416" />
+    <meta name="color-scheme" content="dark" />
+    <!-- The public address is filled in by vite.config.ts (SITE_URL): link previews need absolute addresses. -->
+    <link rel="canonical" href="__SITE_URL__" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="icon" type="image/png" sizes="32x32" href="./icons/favicon-32.png" />
+    <link rel="icon" type="image/svg+xml" sizes="any" href="./icons/icon.svg" />
+    <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png" />
+    <meta name="apple-mobile-web-app-title" content="The Forest · elevenlabs.io" />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="The Forest" />
+    <meta property="og:locale" content="en_GB" />
+    <meta property="og:url" content="__SITE_URL__" />
+    <meta property="og:title" content="The Forest — Sound effects by elevenlabs.io" />
+    <meta property="og:description" content="A short first-person walk through a dark forest that shows what anxiety, OCD and intrusive thoughts can feel like, and that there is a way out. Free, in your browser." />
+    <meta property="og:image" content="__SITE_URL__social-card.jpg" />
+    <meta property="og:image:type" content="image/jpeg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="A glowing orange fox walks through a dark, misty forest. The words read: The Forest. A walk through anxiety, and a way towards relief." />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="The Forest — Sound effects by elevenlabs.io" />
+    <meta name="twitter:description" content="A short first-person walk through a dark forest that shows what anxiety, OCD and intrusive thoughts can feel like, and that there is a way out. Free, in your browser." />
+    <meta name="twitter:image" content="__SITE_URL__social-card.jpg" />
+    <meta name="twitter:image:alt" content="A glowing orange fox walks through a dark, misty forest. The words read: The Forest. A walk through anxiety, and a way towards relief." />
+
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "CreativeWork",
+        "name": "The Forest — Sound effects by elevenlabs.io",
+        "description": "A short first-person walk through a dark forest that shows what anxiety, OCD and intrusive thoughts can feel like, and that there is a way out. Free, in your browser.",
+        "url": "__SITE_URL__",
+        "image": "__SITE_URL__social-card.jpg",
+        "inLanguage": "en-GB",
+        "isAccessibleForFree": true,
+        "typicalAgeRange": "14-",
+        "about": ["Anxiety", "Obsessive-compulsive disorder", "Intrusive thoughts"],
+        "creator": [
+          { "@type": "Person", "name": "Andrzej Marczewski" },
+          { "@type": "Person", "name": "Olivia" }
+        ],
+        "copyrightHolder": { "@type": "Person", "name": "Andrzej Marczewski" },
+        "copyrightYear": 2026
+      }
+    </script>
     <link rel="stylesheet" href="/src/ui/style.css" />
   </head>
   <body>

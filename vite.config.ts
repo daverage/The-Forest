@@ -1,7 +1,23 @@
 import { defineConfig, type Plugin } from "vite";
 import { createHash } from "node:crypto";
-import { readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { join, relative } from "node:path";
+
+/**
+ * The public address. Link previews and the canonical link need absolute addresses, so a build for another host must set it:
+ *   SITE_URL=https://example.org/forest/ npm run build
+ */
+const SITE_URL = new URL(process.env.SITE_URL || "https://marczewski.me.uk/theforest/").href.replace(/\/*$/, "/");
+
+function siteAddress(): Plugin {
+  return {
+    name: "forest-site-address",
+    transformIndexHtml: { order: "pre", handler: (html) => html.replaceAll("__SITE_URL__", SITE_URL) },
+  };
+}
+
+/** Only link previews fetch these, so nobody has to download them to play offline. */
+const NOT_CACHED = new Set(["social-card.jpg"]);
 
 /**
  * Offline support without a dependency: cache the shell, graphics and small models ahead of time, then audio as it is used.
@@ -22,12 +38,16 @@ function offlineWorker(): Plugin {
       const walk = (dir: string) => {
         for (const name of readdirSync(dir)) {
           const full = join(dir, name);
+          if (name === ".DS_Store") {
+            rmSync(full); // macOS folder settings copied from public/: not for the public site
+            continue;
+          }
           if (statSync(full).isDirectory()) walk(full);
           else {
             const rel = relative(outDir, full).split("\\").join("/");
             if (!name.startsWith(".") && !rel.endsWith(".map") && rel !== "sw.js") {
               versionFiles.push(rel);
-              if (!rel.startsWith("audio/")) files.push(rel);
+              if (!rel.startsWith("audio/") && !NOT_CACHED.has(rel)) files.push(rel);
             }
           }
         }
@@ -78,7 +98,7 @@ self.addEventListener("fetch", (event) => {
 // Relative base so the build works on any static host (GitHub Pages sub-paths included).
 export default defineConfig({
   base: "./",
-  plugins: [offlineWorker()],
+  plugins: [siteAddress(), offlineWorker()],
   build: {
     target: "es2022",
     sourcemap: true,

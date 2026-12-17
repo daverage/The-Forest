@@ -39,6 +39,8 @@ npm test          # unit tests
 npm run build     # production build in dist/
 ```
 
+The page title, description and social card live in `index.html` and `public/social-card.jpg` (1200 × 630). Link previews need absolute addresses: the build uses `https://marczewski.me.uk/theforest/`. For another host, run `SITE_URL=https://example.org/forest/ npm run build`.
+
 Built with [Babylon.js](https://www.babylonjs.com) 9, TypeScript and Vite. Gameplay numbers live in [`src/state/tuning.json`](src/state/tuning.json) and can be changed without touching code. See [CLAUDE.md](CLAUDE.md) for architecture and contribution rules.
 
 Use headphones. Audio carries most of the experience.
